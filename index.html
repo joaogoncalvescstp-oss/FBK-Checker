@@ -288,7 +288,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="asBtn" title="Restore work auto-saved in this browser (last 5 jobs)">🕘 Restore</button>
     <button class="btn ghost" id="helpBtn" title="Help — quick start, tool reference, description-key codes, and the built-in curb cross-section database">❓ Help</button>
     <button class="btn gold sideToggle" id="sideToggleBtn" title="Show inspector">☰ Inspector</button>
-    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍒 CHERRY</span>
+    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍑 PEACH</span>
   </div>
 
   <div class="main">
@@ -650,9 +650,28 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
       <div id="lazSuggestMsg" style="font-size:11px;color:var(--mut);margin-top:4px;line-height:1.45"></div>
     </div>
     <div class="field3">
-      <div class="field"><label>Colour by</label><select id="lazColor" class="mSel"><option value="elev">elevation</option><option value="int">intensity</option><option value="rgb">RGB (from file)</option><option value="cls">classification</option></select></div>
+      <div class="field"><label>Colour by</label><select id="lazColor" class="mSel"><option value="elev">elevation</option><option value="int">intensity</option><option value="rgb">RGB (from file)</option><option value="aer">aerial photo</option><option value="cls">classification</option></select></div>
       <div class="field" style="max-width:90px"><label>Point size</label><select id="lazSize" class="mSel"><option value="1">1 px</option><option value="2">2 px</option><option value="3">3 px</option></select></div>
     </div>
+    <details id="lazAerBox" style="margin:0 0 10px;border:1px solid var(--line);border-radius:6px;padding:6px 8px">
+      <summary style="cursor:pointer;font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)">🎨 Colour from aerial photo</summary>
+      <div class="field3" style="margin-top:8px">
+        <div class="field"><label>Photo source</label><select id="lazAerSrc" class="mSel"><option value="auto">Auto (county → Esri → USGS NAIP)</option><option value="ramsey">Ramsey County 2024</option><option value="esri">Esri World Imagery</option><option value="naip">USGS NAIP</option></select></div>
+        <div class="field" style="max-width:110px"><label>Pixel size (ft)</label><input type="text" inputmode="decimal" id="lazAerRes" value="0.5" autocomplete="off"></div>
+      </div>
+      <div class="field3">
+        <div class="field"><label>Area</label><select id="lazAerArea" class="mSel"><option value="all">whole cloud</option><option value="view">current 2D view only</option></select></div>
+        <div class="field"><label>Points with no photo</label><select id="lazAerNone" class="mSel"><option value="elev">elevation colour</option><option value="grey">grey</option><option value="hide">hide</option></select></div>
+      </div>
+      <div class="field3">
+        <div class="field"><label>Brightness <span id="lazAerBV">0</span></label><input type="range" id="lazAerB" min="-60" max="60" value="0"></div>
+        <div class="field"><label>Contrast <span id="lazAerCV">0</span></label><input type="range" id="lazAerC" min="-60" max="60" value="0"></div>
+        <div class="field"><label>Saturation <span id="lazAerSV">0</span></label><input type="range" id="lazAerS" min="-100" max="100" value="0"></div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center"><button class="btn gold" id="lazAerGo" title="Download the aerial photo under the cloud and give every point the colour of the pixel it sits on">🎨 Colour points from photo</button><button class="btn ghost" id="lazAerStop" style="display:none">Stop</button></div>
+      <div id="lazAerMsg" style="font-size:11px;color:var(--mut);margin-top:6px;line-height:1.45"></div>
+      <div class="hint" style="margin-top:4px">The photo shows the top surface, so points under trees or bridges get the canopy / deck colour. Needs the cloud in the right place first (coordinate system / shift). The county server may not allow its pixels to be read; Auto then uses Esri, then NAIP.</div>
+    </details>
     <div class="field"><label>Coordinate system → app (Ramsey County ft)</label><select id="lazUnits" class="mSel">
       <option value="file">From the file's coordinate system → Ramsey County ft</option>
       <option value="utm15">UTM zone 15N NAD83 (metres) → Ramsey County ft</option>
@@ -995,7 +1014,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const FRUITS=['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍌','🍐','🥥'];
 // VERSION MARKER — bumped on every push so you can confirm the page isn't cached.
 // If the badge below matches what Claude said it pushed, you have the latest build.
-const VERSION={fruit:'🍒',name:'CHERRY',build:143};
+const VERSION={fruit:'🍑',name:'PEACH',build:144};
 function randomFruit(){return FRUITS[Math.floor(Math.random()*FRUITS.length)];}
 function rotateFruit(){const badge=$('fruitBadge');badge.style.transform='rotate(360deg)';setTimeout(()=>{badge.style.transform='rotate(0deg)';},200);}
 function showVersion(){const b=$('fruitBadge');b.textContent=`${VERSION.fruit} ${VERSION.name}`;b.title=`Build ${VERSION.build} · ${VERSION.name} — if this matches what Claude pushed, you're on the latest (no cache)`;}
@@ -5700,7 +5719,7 @@ const HELP_TOOLBAR=[
   ['📂 Job','Trimble job viewer: every point record (code edits, deletes, raw HA/VA/SD, target height), station setups and field notes. Click a point row to zoom to it.'],
   ['↥ Import CSV','Import a comma-delimited PNEZD file (point#, N, E, Z, description) — a header row is auto-detected, points are appended to whatever is loaded.'],
   ['☁ Load LAZ/LAS','Load a lidar point cloud (.laz or .las, LAS 1.0–1.4). It reads the file\'s own coordinate system (WKT or GeoTIFF keys — e.g. MnTopo\'s UTM zone 15N metres) and converts the points to Ramsey County ft so they land on the survey; with no coordinate system in the file it guesses (UTM 15N, as-is, or metres→ft), and you can change it or add an E/N shift. It also asks for the elevation adjustment (added to every lidar Z — <i>Suggest from survey</i> compares your shots with the nearest lidar ground point), colour (elevation / intensity / RGB / class), point size and which classes show. Pick one file or many at once (all the tiles of a job load into one cloud; ＋ Add files in the ☁ panel adds more later); over 8 million points in total, every file is thinned evenly on load. The floating ☁ panel\'s <i>Shown</i> slider sets how many of the loaded points are drawn (default 10%). The cloud is view-only — never exported in the FBK/CSV/DXF.'],
-  ['☁ Cloud','Reopen the point cloud settings (elevation adjustment, units, colour, classes) or unload it, and show the floating ☁ panel (density slider, ＋ Add files).'],
+  ['☁ Cloud','Reopen the point cloud settings (elevation adjustment, units, colour, classes) or unload it, and show the floating ☁ panel (density slider, ＋ Add files). 🎨 Colour from aerial photo gives every point the colour of the aerial pixel under it (county → Esri → USGS NAIP), with pixel size, area, brightness / contrast / saturation and what to do with points that have no photo.'],
   ['⊡ Fit','Frame the whole survey (F).'],
   ['↻ Refresh','Force a full rebuild of the linework and curb offset lanes from the current point data — use if the drawing (especially the green offset lines) looks stale after an edit.'],
   ['↶ Undo / ↷ Redo','Step edit history back/forward (Ctrl+Z / Ctrl+Y) — covers point moves, code edits, deletes, Knockdown, UGW→CPN, and inserts.'],
@@ -6104,7 +6123,9 @@ function cloudSetXf(c,xf,dE,dN){if(xf===c.xf&&dE===c.dE&&dN===c.dN)return false;
   for(let i=0;i<c.n;i++){let E=c.E[i]-c.dE,N=c.N[i]-c.dN;
     if(!same){const r=A.i(E,N),q=B.f(r[0],r[1]);E=q[0];N=q[1];}
     c.E[i]=E+dE;c.N[i]=N+dN;if(zr!==1)c.Z[i]*=zr;}
-  c.xf=xf;c.dE=dE;c.dN=dN;cloudBounds(c);c.col=null;return true;}
+  c.xf=xf;c.dE=dE;c.dN=dN;cloudBounds(c);c.col=null;
+  if(c.AER){c.AER=null;c.aerHas=null;if(c.colorBy==='aer')c.colorBy='elev';hud('cloud moved — photo colours cleared; colour from the photo again');}
+  return true;}
 // where a transform would put the cloud (file bbox corners), for the auto-guess
 function cloudXfBox(c,xf){const m=c.hdr.mx,T=cloudXf(c,xf),pts=[[m.minX,m.minY],[m.maxX,m.minY],[m.minX,m.maxY],[m.maxX,m.maxY]].map(p=>T.f(p[0],p[1]));
   return{minE:Math.min(...pts.map(p=>p[0])),maxE:Math.max(...pts.map(p=>p[0])),minN:Math.min(...pts.map(p=>p[1])),maxN:Math.max(...pts.map(p=>p[1]))};}
@@ -6190,16 +6211,24 @@ function hexRGB(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),pa
 function hslRGB(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));
   return[Math.round(255*f(0)),Math.round(255*f(8)),Math.round(255*f(4))];}
 const px32=(r,g,b)=>((255<<24)|(b<<16)|(g<<8)|r)>>>0;
+function cloudElevCol(c,col){const n=c.n,[lo,hi]=cloudPct(c.Z,n,0.02,0.98),sp=(hi-lo)||1,lut=new Uint32Array(256);
+  for(let k=0;k<256;k++){const t=k/255,[r,g,b]=hslRGB(210-180*t,75,42+22*t);lut[k]=px32(r,g,b);}
+  for(let i=0;i<n;i++){const t=Math.max(0,Math.min(1,(c.Z[i]-lo)/sp));col[i]=lut[(t*255)|0];}}
 function cloudRecolor(c){const n=c.n,col=new Uint32Array(n);
-  if(c.colorBy==='rgb'&&c.RGB){let mx=0;for(let i=0;i<Math.min(n*3,300000);i++)if(c.RGB[i]>mx)mx=c.RGB[i];const sh=mx>255?8:0;
+  if(c.colorBy==='aer'&&c.AER){const a=c.aerAdj||{b:0,c:0,s:0,none:'elev'};
+    if(a.none==='elev')cloudElevCol(c,col);else if(a.none==='grey')col.fill(px32(122,130,148));
+    const k=(100+a.c)/100,off=a.b*2.55,lut=new Float32Array(256);for(let v=0;v<256;v++)lut[v]=(v-128)*k+128+off;
+    const sf=1+a.s/100,A=c.AER,H=c.aerHas,cl=v=>v<0?0:v>255?255:v|0;
+    for(let i=0;i<n;i++){if(!H[i])continue;let r=lut[A[i*3]],g=lut[A[i*3+1]],b=lut[A[i*3+2]];
+      if(sf!==1){const l=.299*r+.587*g+.114*b;r=l+(r-l)*sf;g=l+(g-l)*sf;b=l+(b-l)*sf;}
+      col[i]=px32(cl(r),cl(g),cl(b));}}
+  else if(c.colorBy==='rgb'&&c.RGB){let mx=0;for(let i=0;i<Math.min(n*3,300000);i++)if(c.RGB[i]>mx)mx=c.RGB[i];const sh=mx>255?8:0;
     for(let i=0;i<n;i++)col[i]=px32(c.RGB[i*3]>>sh,c.RGB[i*3+1]>>sh,c.RGB[i*3+2]>>sh);}
   else if(c.colorBy==='int'){const[lo,hi]=cloudPct(c.I,n,0.02,0.98),sp=(hi-lo)||1;
     for(let i=0;i<n;i++){const t=Math.max(0,Math.min(1,(c.I[i]-lo)/sp)),g=(40+215*t)|0;col[i]=px32(g,g,g);}}
   else if(c.colorBy==='cls'){const lut={};Object.keys(LAS_CLASS_COL).forEach(k=>{const[r,g,b]=hexRGB(LAS_CLASS_COL[k]);lut[k]=px32(r,g,b);});const def=lut[0];
     for(let i=0;i<n;i++)col[i]=lut[c.C[i]]||def;}
-  else{const[lo,hi]=cloudPct(c.Z,n,0.02,0.98),sp=(hi-lo)||1,lut=new Uint32Array(256);
-    for(let k=0;k<256;k++){const t=k/255,[r,g,b]=hslRGB(210-180*t,75,42+22*t);lut[k]=px32(r,g,b);}
-    for(let i=0;i<n;i++){const t=Math.max(0,Math.min(1,(c.Z[i]-lo)/sp));col[i]=lut[(t*255)|0];}}
+  else cloudElevCol(c,col);
   c.col=col;}
 let cloudOff=null,cloudImg=null;
 function drawCloud(){const c=cloud;if(!c||!c.show||!c.n)return;if(!c.col)cloudRecolor(c);
@@ -6213,12 +6242,12 @@ function drawCloud(){const c=cloud;if(!c||!c.show||!c.n)return;if(!c.col)cloudRe
     for(let dy=0;dy<sz;dy++){const y=iy+dy;if(y<0||y>=H)continue;for(let dx=0;dx<sz;dx++){const x=ix+dx;if(x>=0&&x<W)buf[y*W+x]=v;}}};
   if(!is3D){const a=view.s*dpr,bx=view.x*dpr,by=view.y*dpr;
     for(let i=0;i<c.n;i+=step){if(anyHid&&hid.has(C[i]))continue;
-      const ix=(E[i]*a+bx)|0,iy=(-N[i]*a+by)|0;if(ix<-3||iy<-3||ix>=W||iy>=H)continue;put(ix,iy,col[i]);}}
+      const ix=(E[i]*a+bx)|0,iy=(-N[i]*a+by)|0;if(ix<-3||iy<-3||ix>=W||iy>=H)continue;const v=col[i];if(v)put(ix,iy,v);}}
   else{const w=W/dpr,h=H/dpr,cA=Math.cos(orbit.az),sA=Math.sin(orbit.az),cE=Math.cos(orbit.el),sE=Math.sin(orbit.el),s=orbit.s,ve=orbit.ve,
       cx=orbit.cx,cy=orbit.cy,cz=orbit.cz,ox=w/2+orbit.ox,oy=h/2+orbit.oy;
     for(let i=0;i<c.n;i+=step){if(anyHid&&hid.has(C[i]))continue;
       const e=E[i]-cx,n=N[i]-cy,u=(Z[i]+za-cz)*ve,x1=e*cA+n*sA,y1=-e*sA+n*cA;
-      const ix=((x1*s+ox)*dpr)|0,iy=((-(y1*sE+u*cE)*s+oy)*dpr)|0;if(ix<-3||iy<-3||ix>=W||iy>=H)continue;put(ix,iy,col[i]);}}
+      const ix=((x1*s+ox)*dpr)|0,iy=((-(y1*sE+u*cE)*s+oy)*dpr)|0;if(ix<-3||iy<-3||ix>=W||iy>=H)continue;const v=col[i];if(v)put(ix,iy,v);}}
   cloudOff.getContext('2d').putImageData(cloudImg,0,0);
   ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(cloudOff,0,0);ctx.restore();}
 // spatial grid over the cloud (counting sort) for nearest-point lookups
@@ -6256,7 +6285,8 @@ function openCloudDialog(isNew){const c=cloud;if(!c){hud('load a .laz or .las fi
     msg=g.why&&g.xf!=='asis'?`Picked “${CLOUD_XF[u]}” — ${g.why}. Change it if that is wrong.`:(PTS.length?'No setting puts the cloud on the loaded survey — pick the coordinate system by hand or use the E/N shift.':'');}
   $('lazUnits').value=u;$('lazUnitMsg').textContent=msg;$('lazDE').value=(c.dE||0).toFixed(3);$('lazDN').value=(c.dN||0).toFixed(3);
   $('lazZAdj').value=(c.zAdj||0).toFixed(3);
-  $('lazColor').value=c.colorBy;$('lazColor').querySelector('option[value=rgb]').disabled=!c.RGB;
+  $('lazColor').value=c.colorBy;$('lazColor').querySelector('option[value=rgb]').disabled=!c.RGB;$('lazColor').querySelector('option[value=aer]').disabled=!c.AER;
+  cloudDlg.aer0=Object.assign({},c.aerAdj||AER_ADJ0);aerSyncUI(c);
   $('lazSize').value=String(c.size);$('lazShow').checked=c.show;
   const cls=Object.keys(c.clsCount).map(Number).sort((a,b)=>a-b);
   $('lazCls').innerHTML=cls.map(k=>`<label style="display:flex;align-items:center;gap:6px;font-size:11px"><input type="checkbox" data-c="${k}" ${c.hidden.has(k)?'':'checked'}>`+
@@ -6264,7 +6294,8 @@ function openCloudDialog(isNew){const c=cloud;if(!c){hud('load a .laz or .las fi
   $('lazSuggestMsg').textContent=PTS.some(p=>!p.deleted)?'':'Load the survey (FBK/CSV) to get a suggested adjustment from the shots.';
   $('lazSuggest').disabled=!PTS.some(p=>!p.deleted);
   $('lazScrim').classList.add('show');setTimeout(()=>{$('lazZAdj').focus();$('lazZAdj').select();},30);}
-function closeCloudDialog(){$('lazScrim').classList.remove('show');
+function closeCloudDialog(){$('lazScrim').classList.remove('show');aerStop();
+  if(cloudDlg&&cloud&&cloudDlg.aer0){cloud.aerAdj=cloudDlg.aer0;if(cloud.colorBy==='aer')cloud.col=null;}
   if(cloudDlg&&cloud&&!cloudDlg.isNew&&cloudSetXf(cloud,cloudDlg.xf0,cloudDlg.dE0,cloudDlg.dN0))draw();   // Cancel undoes a Suggest preview
   if(cloudDlg&&cloudDlg.isNew&&cloud){cloudFirstShow();hud(`point cloud loaded — elevation adjustment ${(cloud.zAdj>=0?'+':'')+cloud.zAdj.toFixed(3)} · ☁ Cloud to change`);}cloudDlg=null;}
 function cloudFirstShow(){$('fitBtn').disabled=false;if(!PTS.some(p=>!p.deleted)||!onScreen(cloud))fit();else draw();}
@@ -6273,6 +6304,7 @@ function applyCloudDialog(){const c=cloud;if(!c)return;const z=parseFloat($('laz
   const dE=parseFloat($('lazDE').value)||0,dN=parseFloat($('lazDN').value)||0;
   const moved=cloudSetXf(c,$('lazUnits').value,dE,dN)||(cloudDlg&&(cloudDlg.xf0!==c.xf||cloudDlg.dE0!==dE||cloudDlg.dN0!==dN));c.zAdj=isFinite(z)?z:0;
   const cb=$('lazColor').value;if(cb!==c.colorBy){c.colorBy=cb;c.col=null;}
+  c.aerAdj=aerReadUI();if(c.colorBy==='aer')c.col=null;aerStop();
   c.size=+$('lazSize').value||1;c.show=$('lazShow').checked;
   c.hidden=new Set();$('lazCls').querySelectorAll('input[data-c]').forEach(x=>{if(!x.checked)c.hidden.add(+x.dataset.c);});
   if(cloudDlg&&cloudDlg.isNew)cloudFirstShow();else if(moved&&!onScreen(c))fit();cloudDlg=null;$('lazScrim').classList.remove('show');
@@ -6286,6 +6318,95 @@ function cloudSuggestClick(){const c=cloud;if(!c)return;
     if(!r){$('lazSuggestMsg').textContent='No survey shot has a lidar point within 1 ft — nothing to compare (check the coordinate system / E-N shift).';return;}
     $('lazZAdj').value=r.dz.toFixed(3);
     $('lazSuggestMsg').textContent=`Suggested ${(r.dz>=0?'+':'')+r.dz.toFixed(3)} — median of ${r.n} shot(s) vs the nearest lidar ${r.gnd?'ground ':''}point (spread ${r.iqr.toFixed(3)} middle half). Apply to use it.`;},20);}
+/* ---------- colour the point cloud from the aerial photo (build 144) ----------
+   The photo under the cloud is downloaded in tiles (≤2048 px) with crossOrigin so its pixels can be read;
+   each point takes the colour of the pixel it sits on. County tiles are in the app's own coordinates;
+   Esri / NAIP tiles are Web Mercator, mapped per tile by bilinear interpolation of the 4 exact corner
+   transforms (error well under 0.01 ft over a tile). Colours live in c.AER (RGB bytes) + c.aerHas. */
+const AER_SRC={ramsey:'Ramsey County 2024',esri:'Esri World Imagery',naip:'USGS NAIP'},AER_TILE_PX=2048,AER_MAX_TILES=100,AER_ADJ0={b:0,c:0,s:0,none:'elev'};
+let aerJob=null;
+function aerReadUI(){return{b:+$('lazAerB').value||0,c:+$('lazAerC').value||0,s:+$('lazAerS').value||0,none:$('lazAerNone').value};}
+function aerSyncUI(c){const a=c.aerAdj||AER_ADJ0;$('lazAerB').value=a.b;$('lazAerC').value=a.c;$('lazAerS').value=a.s;$('lazAerNone').value=a.none;
+  $('lazAerBV').textContent=a.b;$('lazAerCV').textContent=a.c;$('lazAerSV').textContent=a.s;
+  $('lazAerArea').querySelector('option[value=view]').disabled=is3D;if(is3D)$('lazAerArea').value='all';
+  $('lazAerMsg').textContent=c.AER?`Coloured from ${AER_SRC[c.aerSrc]||c.aerSrc} at ${c.aerRes} ft/px — ${(c.aerCount||0).toLocaleString()} point(s) have a photo colour.`:'';
+  if(c.aerAdj||c.AER)$('lazAerBox').open=true;}
+function aerLive(){const c=cloud;if(!c)return;const a=aerReadUI();$('lazAerBV').textContent=a.b;$('lazAerCV').textContent=a.c;$('lazAerSV').textContent=a.s;
+  c.aerAdj=a;if(c.colorBy==='aer'||$('lazColor').value==='aer'){if(c.AER){c.colorBy='aer';c.col=null;draw();}}}
+function aerStop(){if(aerJob){aerJob.cancel=true;aerJob=null;}$('lazAerGo').disabled=false;$('lazAerStop').style.display='none';}
+// survey E/N → Web Mercator metres (exact)
+function aerMerc(E,N){const[la,lo]=surveyToLL(E,N);return llToMerc(la,lo);}
+function aerTileReq(src,t){const{e0,e1,n0,n1,pw,ph}=t;
+  if(src==='ramsey')return{url:`${RAMSEY_IMG_URL}/exportImage?bbox=${e0},${n0},${e1},${n1}&size=${pw},${ph}&format=jpgpng&adjustAspectRatio=false&f=image`,w:pw,h:ph,
+    uv:(E,N)=>[(E-e0)/(e1-e0)*pw,(n1-N)/(n1-n0)*ph]};
+  const c00=aerMerc(e0,n0),c10=aerMerc(e1,n0),c01=aerMerc(e0,n1),c11=aerMerc(e1,n1);
+  const xs=[c00[0],c10[0],c01[0],c11[0]],ys=[c00[1],c10[1],c01[1],c11[1]];
+  const mxn=Math.min(...xs),mxx=Math.max(...xs),myn=Math.min(...ys),myx=Math.max(...ys);
+  const ew=Math.hypot(c10[0]-c00[0],c10[1]-c00[1]),nh=Math.hypot(c01[0]-c00[0],c01[1]-c00[1]);
+  const w=Math.min(4096,Math.max(1,Math.ceil(pw*(mxx-mxn)/ew))),h=Math.min(4096,Math.max(1,Math.ceil(ph*(myx-myn)/nh)));
+  const toUV=m=>[(m[0]-mxn)/(mxx-mxn)*w,(myx-m[1])/(myx-myn)*h],u00=toUV(c00),u10=toUV(c10),u01=toUV(c01),u11=toUV(c11);
+  const url=src==='esri'
+    ?`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=${mxn},${myn},${mxx},${myx}&bboxSR=3857&imageSR=3857&size=${w},${h}&format=jpg&adjustAspectRatio=false&f=image`
+    :`https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox=${mxn},${myn},${mxx},${myx}&bboxSR=3857&imageSR=3857&size=${w},${h}&format=jpg&adjustAspectRatio=false&f=image`;
+  return{url,w,h,uv:(E,N)=>{const s=(E-e0)/(e1-e0),q=(N-n0)/(n1-n0),a=(1-s)*(1-q),b=s*(1-q),cc=(1-s)*q,d=s*q;
+    return[a*u00[0]+b*u10[0]+cc*u01[0]+d*u11[0],a*u00[1]+b*u10[1]+cc*u01[1]+d*u11[1]];}};}
+// load one tile's pixels; resolves {data,w,h} or null (blocked / no CORS / timeout)
+function aerLoad(req){return new Promise(res=>{const img=new Image();let done=false;
+  const fin=v=>{if(done)return;done=true;clearTimeout(tm);res(v);};const tm=setTimeout(()=>fin(null),90000);
+  img.crossOrigin='anonymous';
+  img.onload=()=>{try{const cv2=document.createElement('canvas');cv2.width=req.w;cv2.height=req.h;const g=cv2.getContext('2d',{willReadFrequently:true});
+      g.drawImage(img,0,0,req.w,req.h);fin({data:g.getImageData(0,0,req.w,req.h).data,w:req.w,h:req.h});}catch(e){fin(null);}};
+  img.onerror=()=>fin(null);img.src=req.url;});}
+async function cloudColorFromAerial(){const c=cloud;if(!c||!c.n)return;if(aerJob){hud('already colouring from the photo');return;}
+  const msg=t=>{$('lazAerMsg').textContent=t;};
+  // use the dialog's coordinate settings first (like Suggest), so the photo lines up with what you see
+  if(cloudSetXf(c,$('lazUnits').value,parseFloat($('lazDE').value)||0,parseFloat($('lazDN').value)||0))draw();
+  let res=parseFloat($('lazAerRes').value);if(!isFinite(res)||res<=0){msg('pixel size must be a positive number of feet');return;}res=Math.max(0.1,res);
+  let b={minE:c.b.minE,maxE:c.b.maxE,minN:c.b.minN,maxN:c.b.maxN};const area=is3D?'all':$('lazAerArea').value;
+  if(area==='view'){const v=viewportBounds();b={minE:Math.max(b.minE,v.minE),maxE:Math.min(b.maxE,v.maxE),minN:Math.max(b.minN,v.minN),maxN:Math.min(b.maxN,v.maxN)};
+    if(b.minE>=b.maxE||b.minN>=b.maxN){msg('the cloud is not in the current view');return;}}
+  const pad=Math.max(1,res*2);b.minE-=pad;b.maxE+=pad;b.minN-=pad;b.maxN+=pad;
+  const W=b.maxE-b.minE,Hh=b.maxN-b.minN;let note='';
+  let nx=Math.ceil(W/(AER_TILE_PX*res)),ny=Math.ceil(Hh/(AER_TILE_PX*res));
+  if(nx*ny>AER_MAX_TILES){const r2=Math.ceil(Math.sqrt(W*Hh/AER_MAX_TILES)/AER_TILE_PX*100+1)/100;note=` (pixel size raised to ${r2} ft — the area is too big for ${res} ft)`;res=r2;
+    nx=Math.ceil(W/(AER_TILE_PX*res));ny=Math.ceil(Hh/(AER_TILE_PX*res));}
+  const tw=W/nx,th=Hh/ny,pw=Math.ceil(tw/res),ph=Math.ceil(th/res),NT=nx*ny;
+  // bucket the points by tile (counting sort)
+  const n=c.n,tile=new Int32Array(n).fill(-1),start=new Int32Array(NT+1);
+  for(let i=0;i<n;i++){const E=c.E[i],N=c.N[i];if(E<b.minE||E>b.maxE||N<b.minN||N>b.maxN)continue;
+    const tx=Math.min(nx-1,Math.floor((E-b.minE)/tw)),ty=Math.min(ny-1,Math.floor((N-b.minN)/th)),k=ty*nx+tx;tile[i]=k;start[k+1]++;}
+  for(let k=0;k<NT;k++)start[k+1]+=start[k];const fill=start.slice(0,NT),idx=new Int32Array(start[NT]);
+  for(let i=0;i<n;i++)if(tile[i]>=0)idx[fill[tile[i]]++]=i;
+  const tiles=[];for(let ty=0;ty<ny;ty++)for(let tx=0;tx<nx;tx++){const k=ty*nx+tx;if(start[k+1]>start[k])
+    tiles.push({k,e0:b.minE+tx*tw,e1:b.minE+(tx+1)*tw,n0:b.minN+ty*th,n1:b.minN+(ty+1)*th,pw,ph});}
+  // work on fresh arrays so Stop / a failed run leaves the old colours untouched; "view" keeps colours outside the view
+  const L=c.E.length,AER=new Uint8Array(L*3),HAS=new Uint8Array(L);
+  if(area==='view'&&c.AER){AER.set(c.AER.subarray(0,Math.min(c.AER.length,L*3)));HAS.set(c.aerHas.subarray(0,Math.min(c.aerHas.length,L)));}
+  const job={cancel:false};aerJob=job;$('lazAerGo').disabled=true;$('lazAerStop').style.display='';
+  let got=0,failed=0,doneT=0;
+  const sample=(t,px,req)=>{const d=px.data,w=px.w,h=px.h;for(let j=start[t.k];j<start[t.k+1];j++){const i=idx[j],uv=req.uv(c.E[i],c.N[i]);
+      const x=uv[0]|0,y=uv[1]|0;if(x<0||y<0||x>=w||y>=h)continue;const o=(y*w+x)*4;if(d[o+3]<8)continue;   // transparent = no photo there
+      AER[i*3]=d[o];AER[i*3+1]=d[o+1];AER[i*3+2]=d[o+2];HAS[i]=1;got++;}};
+  const order=$('lazAerSrc').value==='auto'?['ramsey','esri','naip']:[$('lazAerSrc').value];let src=null;
+  msg(`${NT>1?NT+' tiles':'1 tile'} at ${res} ft/px${note} — finding a photo source that allows colour reading…`);
+  // first tile picks the source (no mixing sources — it would give a patchwork)
+  if(!tiles.length){aerStop();msg('no points in that area');return;}
+  for(const sname of order){if(job.cancel)return;msg(`trying ${AER_SRC[sname]}…`);const req=aerTileReq(sname,tiles[0]),px=await aerLoad(req);if(job.cancel)return;
+    if(px){src=sname;sample(tiles[0],px,req);doneT=1;break;}}
+  if(!src){aerStop();msg(order.length>1?'Could not read any photo: the county, Esri and NAIP servers were all blocked or refused to share their pixels (no network, or no CORS). Try again later or pick a source by hand.'
+      :`Could not read the ${AER_SRC[order[0]]} photo (blocked, offline, or the server does not allow its pixels to be read — no CORS). Try Auto or another source.`);return;}
+  let next=1;const worker=async()=>{while(!job.cancel&&next<tiles.length){const t=tiles[next++],req=aerTileReq(src,t);let px=await aerLoad(req);if(!px&&!job.cancel)px=await aerLoad(req);
+      if(job.cancel)return;if(px)sample(t,px,req);else failed++;doneT++;msg(`${AER_SRC[src]}: tile ${doneT} of ${tiles.length}${failed?` (${failed} failed)`:''}…`);}};
+  await Promise.all([worker(),worker(),worker(),worker()]);
+  if(job.cancel)return;aerJob=null;$('lazAerGo').disabled=false;$('lazAerStop').style.display='none';
+  let cnt=0;for(let i=0;i<n;i++)if(HAS[i])cnt++;
+  c.AER=AER;c.aerHas=HAS;c.aerSrc=src;c.aerRes=res;c.aerCount=cnt;c.aerAdj=aerReadUI();c.colorBy='aer';c.col=null;
+  $('lazColor').querySelector('option[value=aer]').disabled=false;$('lazColor').value='aer';
+  msg(`Coloured ${got.toLocaleString()} point(s) from ${AER_SRC[src]} at ${res} ft/px${note}${failed?` — ${failed} tile(s) failed, those points keep the no-photo colour`:''}. ${cnt.toLocaleString()} of ${n.toLocaleString()} points now have a photo colour. Adjust brightness / contrast / saturation above, then Apply.`);
+  draw();hud(`point cloud coloured from ${AER_SRC[src]}`);}
+$('lazAerGo').onclick=()=>{cloudColorFromAerial();};
+$('lazAerStop').onclick=()=>{aerStop();$('lazAerMsg').textContent='stopped — nothing was changed';};
+['lazAerB','lazAerC','lazAerS'].forEach(id=>$(id).addEventListener('input',aerLive));$('lazAerNone').onchange=aerLive;
 function unloadCloud(){if(!cloud)return;if(!confirm('Unload the point cloud?'))return;cloud=null;cloudImg=null;closeCloudDialog();syncCloudBox();if(xsTool)endXsTool(true);surfRes=null;surfImg=null;$('surfScrim').classList.remove('show');ctrRes=null;ctrCtx=null;$('ctrScrim').classList.remove('show');$('cloudBtn').disabled=true;
   if(!PTS.length)$('fitBtn').disabled=true;draw();hud('point cloud unloaded');}
 function cloudFilesChosen(fs){if(!fs.length)return;
@@ -6674,6 +6795,7 @@ async function loadCloudFiles(files,add){
       :{name:'',hdr:null,files:[],n:0,col:null,zAdj:0,xf:'asis',dE:0,dN:0,colorBy:'elev',size:1,show:true,hidden:new Set(),stride:1,grid:null,dens:CLOUD_DEFAULT_DENS};
     c.cap=cap;c.n=have;c.E=grow(Float64Array,base&&base.E,cap);c.N=grow(Float64Array,base&&base.N,cap);c.Z=grow(Float32Array,base&&base.Z,cap);
     c.I=grow(Uint16Array,base&&base.I,cap);c.C=grow(Uint8Array,base&&base.C,cap);c.RGB=anyRGB?grow(Uint16Array,base&&base.RGB,cap*3):null;
+    if(base&&base.AER){c.AER=grow(Uint8Array,base.AER,cap*3);c.aerHas=grow(Uint8Array,base.aerHas,cap);}
     const moveNew=base&&(c.xf!=='asis'||c.dE||c.dN),T=moveNew?cloudXf(c,c.xf):null;
     for(let fi=0;fi<heads.length;fi++){const f=heads[fi].f;
       try{hud(`reading ${f.name} (${fi+1} of ${heads.length})…`);const buf=await f.arrayBuffer(),h=lasHeader(buf),k0=c.n;
