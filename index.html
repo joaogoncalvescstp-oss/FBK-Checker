@@ -288,7 +288,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="asBtn" title="Restore work auto-saved in this browser (last 5 jobs)">🕘 Restore</button>
     <button class="btn ghost" id="helpBtn" title="Help — quick start, tool reference, description-key codes, and the built-in curb cross-section database">❓ Help</button>
     <button class="btn gold sideToggle" id="sideToggleBtn" title="Show inspector">☰ Inspector</button>
-    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍑 PEACH</span>
+    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍊 ORANGE</span>
   </div>
 
   <div class="main">
@@ -804,13 +804,18 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
       <div class="field"><label>Cell elevation from</label><select id="surfZMode" class="mSel"><option value="median">median of lidar points</option><option value="avg">average of lidar points</option><option value="low">lowest lidar point</option></select></div>
     </div>
     <div class="field3">
+      <div class="field"><label>Surface type</label><select id="surfMethod" class="mSel"><option value="tin">Adaptive TIN — dense at breaks, sparse on flat ground (small file)</option><option value="grid">Uniform grid — every cell (large file)</option></select></div>
+      <div class="field" id="surfTolF" style="max-width:150px"><label>Vertical tolerance (ft)</label><input type="number" id="surfTol" value="0.1" min="0.005" step="0.01"></div>
+      <div class="field" id="surfMaxF" style="max-width:130px"><label>Max points</label><input type="number" id="surfMax" value="250000" min="100" step="10000"></div>
+    </div>
+    <div class="field3">
       <div class="field"><label>Remove spikes over (ft, 0 = off)</label><input type="number" id="surfSpike" value="0.5" min="0" step="0.1"></div>
       <div class="field"><label>Smoothing passes</label><input type="number" id="surfSmooth" value="1" min="0" max="10" step="1"></div>
       <div class="field"><label>Fill gaps up to (cells)</label><input type="number" id="surfFill" value="3" min="0" step="1"></div>
     </div>
     <label id="surfGndRow" style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" id="surfGnd" checked>Ground class only</label>
     <label style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" id="surfShade" checked>Show a shaded preview on the drawing</label>
-    <div class="hint" style="margin-top:6px">Noise control, in order: each grid cell takes the median (or average / lowest) of the lidar points in it; holes are filled from their neighbours; a cell that differs from the median of its 8 neighbours by more than the spike limit is replaced by that median (removes stray tree/car/bird hits); then the grid is smoothed (each pass is a 3×3 1-2-1 average — more passes = smoother, but softer curbs and edges). Cells outside the polygon are dropped. The surface is written as a TIN (two triangles per grid cell, split along the flatter diagonal) in LandXML 1.2, US survey feet, N E Z — import it in Civil 3D with Insert → LandXML. Z includes the cloud's elevation adjustment.</div>
+    <div class="hint" style="margin-top:6px">Noise control, in order: each grid cell takes the median (or average / lowest) of the lidar points in it; holes are filled from their neighbours; a cell that differs from the median of its 8 neighbours by more than the spike limit is replaced by that median (removes stray tree/car/bird hits); then the grid is smoothed (each pass is a 3×3 1-2-1 average — more passes = smoother, but softer curbs and edges). Cells outside the polygon are dropped. <b>Adaptive TIN</b> (feature-based thinning): starting from the polygon edge, it keeps adding the grid point that is furthest above or below the surface built so far, until every grid point is within the vertical tolerance (or the point limit is reached) — flat ground gets a few large triangles, curbs, breaks and mounds get dense ones, so detail stays and the file shrinks. Use a fine grid spacing for detail; the tolerance decides how much is kept. <b>Uniform grid</b> writes two triangles per grid cell (split along the flatter diagonal). Either way the surface is a TIN in LandXML 1.2, US survey feet, N E Z — import it in Civil 3D with Insert → LandXML. Z includes the cloud's elevation adjustment.</div>
     <div id="surfMsg" style="font-size:11px;color:var(--ink);margin-top:8px;line-height:1.5"></div>
     <div class="row">
       <button class="btn ghost" id="surfClear" title="Remove the shaded preview">Clear preview</button>
@@ -1014,7 +1019,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const FRUITS=['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍌','🍐','🥥'];
 // VERSION MARKER — bumped on every push so you can confirm the page isn't cached.
 // If the badge below matches what Claude said it pushed, you have the latest build.
-const VERSION={fruit:'🍑',name:'PEACH',build:144};
+const VERSION={fruit:'🍊',name:'ORANGE',build:145};
 function randomFruit(){return FRUITS[Math.floor(Math.random()*FRUITS.length)];}
 function rotateFruit(){const badge=$('fruitBadge');badge.style.transform='rotate(360deg)';setTimeout(()=>{badge.style.transform='rotate(0deg)';},200);}
 function showVersion(){const b=$('fruitBadge');b.textContent=`${VERSION.fruit} ${VERSION.name}`;b.title=`Build ${VERSION.build} · ${VERSION.name} — if this matches what Claude pushed, you're on the latest (no cache)`;}
@@ -5748,7 +5753,7 @@ const HELP_CANVAS_TOOLS=[
   ['⊙ CTR','Place a new point at the circumcircle center of 3 clicked points, or of an existing CIR-coded line\'s own first 3 vertices.'],
   ['⟋ TMP','Temp line (L) — click two spots (full snap) to draw a dashed construction line for computing. It snaps like any other line, so two temp lines give an intersection to place a point on. Click it (SEL) to see bearing/length, edit its ends (or azimuth + length), and create points along it — divide, every interval, or at a distance, with an optional offset and code; tick “make linework” to give the new points B/E so they draw a line. Temp lines are not exported.'],
   ['✎ DRAW','Draw line (D): asks for the figure code (plus optional extra text for the first point, e.g. a curb code) and the first point #. Click points in 2D or 3D — clicks snap to existing points and lines and take their elevation; a free click uses the Z in the floating box (in 3D it lands on that elevation). Dragging still pans (2D) / orbits (3D). The floating box puts BC / OC / EC on the last vertex, ↶ Undo (Backspace) removes it, End (Enter) writes E on the last point, Close writes CLS. The first point gets B. The vertices become new NEZ points written at the end of the FBK (numbers in use are skipped); Ctrl+Z undoes the whole line.'],
-  ['⬠ POLY','Polygon select (Y): click the corners; double-click, Enter or click the first corner to close (Backspace removes the last corner, Esc cancels). Then choose lidar points (shown classes, optional minimum spacing, numbering and description) and/or survey points inside, and export them as a PNEZD CSV — lidar Z includes the elevation adjustment. 〰 Contours… (also 〰 Contours in the ☁ panel) makes contour lines from the lidar inside the polygon: interval, major every N, grid cell, average/lowest, gap filling, smoothing, simplify; preview in 2D/3D, ↓ Export DXF (CONTOUR-MAJOR/MINOR) or ＋ Add as linework (NEZ points, one B…E / CLS line per contour). △ Surface… (also △ Surface in the ☁ panel) makes a LandXML 1.2 TIN surface from the lidar inside the polygon, with noise control: grid spacing, median/average/lowest per cell, spike removal, smoothing passes, gap filling; shaded preview; ↓ Export LandXML for Civil 3D.'],
+  ['⬠ POLY','Polygon select (Y): click the corners; double-click, Enter or click the first corner to close (Backspace removes the last corner, Esc cancels). Then choose lidar points (shown classes, optional minimum spacing, numbering and description) and/or survey points inside, and export them as a PNEZD CSV — lidar Z includes the elevation adjustment. 〰 Contours… (also 〰 Contours in the ☁ panel) makes contour lines from the lidar inside the polygon: interval, major every N, grid cell, average/lowest, gap filling, smoothing, simplify; preview in 2D/3D, ↓ Export DXF (CONTOUR-MAJOR/MINOR) or ＋ Add as linework (NEZ points, one B…E / CLS line per contour). △ Surface… (also △ Surface in the ☁ panel) makes a LandXML 1.2 TIN surface from the lidar inside the polygon, with noise control: grid spacing, median/average/lowest per cell, spike removal, smoothing passes, gap filling; Surface type Adaptive TIN (default — keeps grid points only where the ground changes, within a vertical tolerance, so breaks stay sharp and flat ground uses few triangles) or Uniform grid; shaded preview with the TIN wireframe; ↓ Export LandXML for Civil 3D.'],
   ['⫴ XSEC','Cross sections from the point cloud (X): click the alignment points (2D, with snap; double-click / Enter finishes) — or select a line first and use it. Set the section width (total, centred), the interval along the line, the point spacing across, the search radius and how Z is taken (nearest / average / lowest lidar point, ground class only by default). Preview the sections, then ＋ Create points (new NEZ points, one B…E line per section, at the end of the FBK; Ctrl+Z undoes) and/or ↓ Export CSV.'],
   ['➤ DIR','Toggle direction arrows on the linework (A).'],
   ['🗺 MAP','Toggle the aerial imagery background (2D only).'],
@@ -6691,16 +6696,105 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ctrScrim').classLi
    difference; a cell with 3 valid corners gives one triangle) and written as a LandXML 1.2 TIN in
    US survey feet. A shaded relief preview of the grid is drawn under the linework while the dialog
    is open (and after Close until Clear preview). Uses every loaded point, whatever the display density. */
+/* ---------- build 145 — adaptive (feature-based) TIN from the filtered grid ----------
+   Greedy insertion (Garland–Heckbert): start from the polygon edge, then keep adding the grid node
+   that is furthest (vertically) from the current TIN until every node is within the tolerance or the
+   point budget is used. Flat ground ends up with a few big triangles; curbs, breaks and mounds get
+   dense ones. The triangulation is Delaunay (Lawson flips). Everything runs in grid-index space with
+   integer coordinates, so the orientation / in-circle tests are exact (grid side ≤ TIN_MAX_DIM). */
+const TIN_MAX_DIM=5000;
+function tinHeapPush(H,e,t,s){const E=H.e,T=H.t,S=H.s;let i=E.length;E.push(e);T.push(t);S.push(s);
+  while(i>0){const p=(i-1)>>1;if(E[p]>=e)break;E[i]=E[p];T[i]=T[p];S[i]=S[p];i=p;}E[i]=e;T[i]=t;S[i]=s;}
+function tinHeapPop(H){const E=H.e,T=H.t,S=H.s,top={e:E[0],t:T[0],s:S[0]},le=E.pop(),lt=T.pop(),ls=S.pop(),n=E.length;
+  if(n){let i=0;while(true){let c=2*i+1;if(c>=n)break;if(c+1<n&&E[c+1]>E[c])c++;if(E[c]<=le)break;E[i]=E[c];T[i]=T[c];S[i]=S[c];i=c;}E[i]=le;T[i]=lt;S[i]=ls;}
+  return top;}
+function tinStart(G,opt){const{z,nx,ny}=G;
+  if(Math.max(nx,ny)>TIN_MAX_DIM)return{err:`the grid is ${nx}×${ny} — the adaptive TIN needs ≤ ${TIN_MAX_DIM} cells a side; raise the grid spacing`};
+  const NN=nx*ny,valid=k=>z[k]===z[k];
+  // edge points: valid nodes next to an invalid one / the grid edge, thinned to one per bs×bs block
+  const bs=Math.max(1,opt.edge|0),seen=new Set(),edge=[];
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i;if(!valid(k))continue;
+    if(i>0&&i<nx-1&&j>0&&j<ny-1&&valid(k-1)&&valid(k+1)&&valid(k-nx)&&valid(k+nx))continue;
+    const key=((j/bs)|0)*1e5+((i/bs)|0);if(seen.has(key))continue;seen.add(key);edge.push(k);}
+  const cap=opt.maxPts+edge.length+8,tcap=2*cap+8;
+  const S={G,opt,nx,ny,z,px:new Int32Array(cap),py:new Int32Array(cap),pz:new Float64Array(cap),virt:new Uint8Array(cap),np:0,
+    TV:new Int32Array(3*tcap),TN:new Int32Array(3*tcap),cand:new Int32Array(tcap),cerr:new Float64Array(tcap),stamp:new Uint32Array(tcap),nt:0,
+    ins:new Uint8Array(NN),H:{e:[],t:[],s:[]},touched:[],stk:[],last:0,done:false,maxErr:0,nEdge:edge.length,inserted:0};
+  let zs=0,zn=0;for(let k=0;k<NN;k+=7)if(valid(k)){zs+=z[k];zn++;}const zMean=zn?zs/zn:0;
+  const corner=(i,j)=>{const k=j*nx+i;S.ins[k]=1;return tinAddPt(S,i,j,valid(k)?z[k]:zMean,!valid(k));};
+  const p0=corner(0,0),p1=corner(nx-1,0),p2=corner(nx-1,ny-1),p3=corner(0,ny-1);
+  tinSetTri(S,S.nt++,p0,p1,p2,-1,1,-1);tinSetTri(S,S.nt++,p0,p2,p3,-1,-1,0);
+  for(const k of edge){if(S.ins[k])continue;S.ins[k]=1;const p=tinAddPt(S,k%nx,(k/nx)|0,z[k],false);tinInsert(S,tinLocate(S,p),p);}
+  S.touched.length=0;for(let t=0;t<S.nt;t++)tinScan(S,t);
+  return S;}
+function tinAddPt(S,x,y,z,v){const p=S.np++;S.px[p]=x;S.py[p]=y;S.pz[p]=z;S.virt[p]=v?1:0;return p;}
+function tinSetTri(S,t,a,b,c,n0,n1,n2){const o=3*t;S.TV[o]=a;S.TV[o+1]=b;S.TV[o+2]=c;S.TN[o]=n0;S.TN[o+1]=n1;S.TN[o+2]=n2;}
+function tinOrient(S,a,b,p){return (S.px[b]-S.px[a])*(S.py[p]-S.py[a])-(S.py[b]-S.py[a])*(S.px[p]-S.px[a]);}
+function tinInCircle(S,a,b,c,d){const X=S.px,Y=S.py,adx=X[a]-X[d],ady=Y[a]-Y[d],bdx=X[b]-X[d],bdy=Y[b]-Y[d],cdx=X[c]-X[d],cdy=Y[c]-Y[d];
+  return (adx*adx+ady*ady)*(bdx*cdy-cdx*bdy)+(bdx*bdx+bdy*bdy)*(cdx*ady-adx*cdy)+(cdx*cdx+cdy*cdy)*(adx*bdy-bdx*ady);}
+function tinRepl(S,x,old,nw){if(x<0)return;const o=3*x;for(let k=0;k<3;k++)if(S.TN[o+k]===old){S.TN[o+k]=nw;return;}}
+function tinLocate(S,p){let t=S.last,g=0;const TV=S.TV,TN=S.TN;
+  while(t>=0&&g++<S.nt+20){const o=3*t,A=TV[o],B=TV[o+1],C=TV[o+2];
+    if(tinOrient(S,B,C,p)<0)t=TN[o];else if(tinOrient(S,C,A,p)<0)t=TN[o+1];else if(tinOrient(S,A,B,p)<0)t=TN[o+2];else return t;}
+  for(t=0;t<S.nt;t++){const o=3*t;if(tinOrient(S,TV[o+1],TV[o+2],p)>=0&&tinOrient(S,TV[o+2],TV[o],p)>=0&&tinOrient(S,TV[o],TV[o+1],p)>=0)return t;}
+  throw new Error('TIN: point outside the triangulation');}
+function tinInsert(S,t,p){const TV=S.TV,TN=S.TN,o=3*t,ov=[tinOrient(S,TV[o+1],TV[o+2],p),tinOrient(S,TV[o+2],TV[o],p),tinOrient(S,TV[o],TV[o+1],p)];
+  let e=-1;for(let k=0;k<3;k++)if(ov[k]===0)e=k;const stk=S.stk,tc=S.touched;
+  if(e<0){const a=TV[o],b=TV[o+1],c=TV[o+2],Na=TN[o],Nb=TN[o+1],Nc=TN[o+2],t1=S.nt++,t2=S.nt++;
+    tinSetTri(S,t,p,b,c,Na,t1,t2);tinSetTri(S,t1,p,c,a,Nb,t2,t);tinSetTri(S,t2,p,a,b,Nc,t,t1);tinRepl(S,Nb,t,t1);tinRepl(S,Nc,t,t2);
+    stk.push(t,0,t1,0,t2,0);tc.push(t,t1,t2);}
+  else{const r=e,a=TV[o+r],b=TV[o+(r+1)%3],c=TV[o+(r+2)%3],u=TN[o+r],Nb=TN[o+(r+1)%3],Nc=TN[o+(r+2)%3],T2=S.nt++;
+    if(u<0){tinSetTri(S,t,a,b,p,-1,T2,Nc);tinSetTri(S,T2,a,p,c,-1,Nb,t);tinRepl(S,Nb,t,T2);stk.push(t,2,T2,1);tc.push(t,T2);}
+    else{const ou=3*u;let j=0;while(TN[ou+j]!==t)j++;const d=TV[ou+j],Uc=TN[ou+(j+1)%3],Ub=TN[ou+(j+2)%3],T4=S.nt++;
+      tinSetTri(S,t,a,b,p,T4,T2,Nc);tinSetTri(S,T2,a,p,c,u,Nb,t);tinSetTri(S,u,d,c,p,T2,T4,Ub);tinSetTri(S,T4,d,p,b,t,Uc,u);
+      tinRepl(S,Nb,t,T2);tinRepl(S,Uc,u,T4);stk.push(t,2,T2,1,u,2,T4,1);tc.push(t,T2,u,T4);}}
+  while(stk.length){const k=stk.pop(),tt=stk.pop(),ot=3*tt,pp=TV[ot+k],x=TV[ot+(k+1)%3],y=TV[ot+(k+2)%3],q0=TN[ot+k];if(q0<0)continue;
+    const oq=3*q0;let j=0;while(j<3&&TN[oq+j]!==tt)j++;if(j>2)continue;const q=TV[oq+j];
+    if(tinInCircle(S,pp,x,y,q)<=0)continue;
+    const A=TN[ot+(k+1)%3],B=TN[ot+(k+2)%3],C=TN[oq+(j+1)%3],D=TN[oq+(j+2)%3];
+    tinSetTri(S,tt,pp,x,q,C,q0,B);tinSetTri(S,q0,pp,q,y,D,A,tt);tinRepl(S,C,q0,tt);tinRepl(S,A,tt,q0);
+    stk.push(tt,0,q0,0);tc.push(tt,q0);}
+  S.last=t;}
+// largest vertical error of the grid nodes inside triangle t → heap
+function tinScan(S,t){const TV=S.TV,o=3*t,a=TV[o],b=TV[o+1],c=TV[o+2],X=S.px,Y=S.py,Z=S.pz,z=S.z,nx=S.nx,ins=S.ins;
+  const ax=X[a],ay=Y[a],bx=X[b],by=Y[b],cx=X[c],cy=Y[c],ux=bx-ax,uy=by-ay,uz=Z[b]-Z[a],vx=cx-ax,vy=cy-ay,vz=Z[c]-Z[a];
+  const nX=uy*vz-uz*vy,nY=uz*vx-ux*vz,nZ=ux*vy-uy*vx;S.stamp[t]++;S.cand[t]=-1;S.cerr[t]=0;if(nZ<=0)return;
+  const gx=-nX/nZ,gy=-nY/nZ,x0=Math.max(0,Math.min(ax,bx,cx)),x1=Math.min(nx-1,Math.max(ax,bx,cx)),y0=Math.max(0,Math.min(ay,by,cy)),y1=Math.min(S.ny-1,Math.max(ay,by,cy));
+  let best=-1,be=0;
+  for(let y=y0;y<=y1;y++){let w0=(cx-bx)*(y-by)-(cy-by)*(x0-bx),w1=(ax-cx)*(y-cy)-(ay-cy)*(x0-cx),w2=(bx-ax)*(y-ay)-(by-ay)*(x0-ax);
+    const d0=-(cy-by),d1=-(ay-cy),d2=-(by-ay),row=y*nx;let zp=Z[a]+gx*(x0-ax)+gy*(y-ay);
+    for(let x=x0;x<=x1;x++,w0+=d0,w1+=d1,w2+=d2,zp+=gx){if(w0<0||w1<0||w2<0)continue;const k=row+x;if(ins[k])continue;const v=z[k];if(v!==v)continue;
+      const e=v>zp?v-zp:zp-v;if(e>be){be=e;best=k;}}}
+  S.cand[t]=best;S.cerr[t]=be;if(best>=0&&be>S.opt.tol)tinHeapPush(S.H,be,t,S.stamp[t]);}
+// run greedy insertions for up to ms milliseconds; returns true when finished
+function tinStep(S,ms){const t0=performance.now(),H=S.H,lim=S.opt.maxPts+S.nEdge+4;
+  while(H.e.length){if((S.inserted&255)===0&&performance.now()-t0>ms)return false;
+    if(H.s[0]!==S.stamp[H.t[0]]){tinHeapPop(H);continue;}
+    if(S.np>=lim){S.capped=true;break;}
+    const top=tinHeapPop(H),t=top.t,k=S.cand[t];S.ins[k]=1;
+    const p=tinAddPt(S,k%S.nx,(k/S.nx)|0,S.z[k],false);S.touched.length=0;tinInsert(S,t,p);S.inserted++;
+    const tc=S.touched,seen=new Set();for(const tt of tc){if(seen.has(tt))continue;seen.add(tt);tinScan(S,tt);}}
+  let m=0;for(let t=0;t<S.nt;t++)if(S.cerr[t]>m)m=S.cerr[t];S.maxErr=m;S.done=true;return true;}
+// final output: drop triangles on the virtual corners or outside the polygon; compact the points
+function tinResult(S,poly){const{G,TV,px,py,pz,virt}=S,cs=G.cs,x0=G.x0,y0=G.y0,id=new Int32Array(S.np).fill(-1),pts=[],tris=[];let a2=0;
+  for(let t=0;t<S.nt;t++){const o=3*t,a=TV[o],b=TV[o+1],c=TV[o+2];if(virt[a]||virt[b]||virt[c])continue;
+    const ce=x0+cs*(px[a]+px[b]+px[c])/3,cn=y0+cs*(py[a]+py[b]+py[c])/3;if(!inPoly(ce,cn,poly))continue;
+    for(const v of[a,b,c])if(id[v]<0){id[v]=pts.length;pts.push(v);}
+    tris.push(id[a],id[b],id[c]);a2+=tinOrient(S,a,b,c)*cs*cs/2;}
+  const E=new Float64Array(pts.length),N=new Float64Array(pts.length),Z=new Float64Array(pts.length);
+  pts.forEach((v,i)=>{E[i]=x0+px[v]*cs;N[i]=y0+py[v]*cs;Z[i]=pz[v];});
+  return{E,N,Z,tri:Int32Array.from(tris),nPt:pts.length,nTri:tris.length/3,area:a2,maxErr:S.maxErr,capped:!!S.capped,nEdge:S.nEdge};}
 const SURF_MAX_TRI=4000000;
 function surfParams(){const v=id=>parseFloat($(id).value);
   return{cs:v('surfCell'),mode:$('surfZMode').value,fill:Math.max(0,Math.round(v('surfFill'))||0),smooth:Math.max(0,Math.min(10,Math.round(v('surfSmooth'))||0)),
-    spike:Math.max(0,v('surfSpike')||0),gnd:$('surfGnd').checked&&!$('surfGndRow').hidden,name:($('surfName').value.trim()||'LIDAR')};}
+    spike:Math.max(0,v('surfSpike')||0),gnd:$('surfGnd').checked&&!$('surfGndRow').hidden,name:($('surfName').value.trim()||'LIDAR'),
+    method:$('surfMethod').value,tol:Math.max(0.005,v('surfTol')||0.1),maxPts:Math.max(100,Math.round(v('surfMax'))||250000)};}
 function surfCompute(){const P=surfParams(),t0=performance.now(),G=cloudDEM(P);if(G.err)return{err:G.err,P};
   const{z,nx,ny}=G;let nTri=0,nPt=0;const ok=k=>z[k]===z[k];
   for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,c4=[a,a+1,a+nx+1,a+nx].filter(ok).length;nTri+=c4===4?2:c4===3?1:0;}
   for(let k=0;k<nx*ny;k++)if(ok(k))nPt++;
   let sd=0,nd=0;for(let j=1;j<ny-1;j+=Math.max(1,Math.floor(ny/200)))for(let i=1;i<nx-1;i++){const k=j*nx+i;if(!ok(k)||!ok(k+1))continue;sd+=Math.abs(z[k+1]-z[k]);nd++;}
-  return{...G,P,nTri,nPt,rough:nd?sd/nd:0,ms:performance.now()-t0};}
+  return{...G,P,nTri,nPt,rough:nd?sd/nd:0,ms:performance.now()-t0,poly:polyShape.map(p=>({E:p.E,N:p.N}))};}
 function surfShadeImage(R){const{z,nx,ny,cs,zmin,zmax}=R,cv2=document.createElement('canvas');cv2.width=nx;cv2.height=ny;const g=cv2.getContext('2d'),im=g.createImageData(nx,ny),d=im.data;
   const span=Math.max(1e-6,zmax-zmin),L=[-0.5,0.5,0.707];                           // light from the NW, 45°
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i,v=z[k];const o=((ny-1-j)*nx+i)*4;if(v!==v){d[o+3]=0;continue;}
@@ -6711,16 +6805,44 @@ function surfShadeImage(R){const{z,nx,ny,cs,zmin,zmax}=R,cv2=document.createElem
   g.putImageData(im,0,0);return cv2;}
 function drawSurfPreview(){const R=surfRes;if(!R||!surfImg||is3D||!$('surfShade').checked)return;
   const[x1,y1]=W2S(R.x0-R.cs/2,R.y0+(R.ny-0.5)*R.cs),[x2,y2]=W2S(R.x0+(R.nx-0.5)*R.cs,R.y0-R.cs/2);
-  ctx.save();ctx.imageSmoothingEnabled=view.s*R.cs<3;ctx.drawImage(surfImg,x1,y1,x2-x1,y2-y1);ctx.restore();}
+  ctx.save();ctx.imageSmoothingEnabled=view.s*R.cs<3;ctx.drawImage(surfImg,x1,y1,x2-x1,y2-y1);ctx.restore();
+  const T=R.P.method==='tin'&&R.tin;if(!T)return;const w=cv.width/devicePixelRatio,h=cv.height/devicePixelRatio,n=T.nPt,sx=new Float32Array(n),sy=new Float32Array(n);
+  for(let i=0;i<n;i++){const q=W2S(T.E[i],T.N[i]);sx[i]=q[0];sy[i]=q[1];}
+  ctx.save();ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=0.6;ctx.beginPath();const tr=T.tri;
+  for(let t=0;t<tr.length;t+=3){const a=tr[t],b=tr[t+1],c=tr[t+2];
+    if(Math.max(sx[a],sx[b],sx[c])<0||Math.min(sx[a],sx[b],sx[c])>w||Math.max(sy[a],sy[b],sy[c])<0||Math.min(sy[a],sy[b],sy[c])>h)continue;
+    ctx.moveTo(sx[a],sy[a]);ctx.lineTo(sx[b],sy[b]);ctx.lineTo(sx[c],sy[c]);ctx.closePath();}
+  ctx.stroke();ctx.restore();}
 function surfRefresh(now){clearTimeout(surfTimer);const run=()=>{if(!$('surfScrim').classList.contains('show'))return;$('surfMsg').textContent='computing…';
     setTimeout(()=>{const R=surfCompute();
       if(R.err){surfRes=null;surfImg=null;$('surfMsg').textContent='⚠ '+R.err;$('surfExport').disabled=true;draw();return;}
-      surfRes=R;surfImg=surfShadeImage(R);
-      $('surfMsg').innerHTML=`<b>${R.nPt.toLocaleString()}</b> surface points · <b>${R.nTri.toLocaleString()}</b> triangles from ${R.used.toLocaleString()} lidar point(s) · grid ${R.nx}×${R.ny} @ ${R.cs} ft · Z ${R.zmin.toFixed(2)}–${R.zmax.toFixed(2)}`+
-        `${R.P.spike>0?` · ${R.nSpike.toLocaleString()} spike(s) removed`:''} · roughness ${R.rough.toFixed(3)} ft/cell · ${Math.round(R.ms)} ms · Z includes the ${(cloud.zAdj>=0?'+':'')+cloud.zAdj.toFixed(3)} adjustment`+
-        (R.nTri>SURF_MAX_TRI?` · <span style="color:var(--gold)">too many triangles to export — raise the grid spacing</span>`:R.nTri>1000000?` · <span style="color:var(--gold)">large file (~${Math.round(R.nTri*45/1e6)} MB)</span>`:'');
-      $('surfExport').disabled=!R.nTri||R.nTri>SURF_MAX_TRI;draw();},10);};
+      surfRes=R;surfImg=surfShadeImage(R);surfShowMsg(R);
+      if(R.P.method==='tin')surfTinRun(R);else{if(surfTinJob)surfTinJob.cancel=true;surfTinJob=null;}
+      draw();},10);};
   if(now)run();else surfTimer=setTimeout(run,300);}
+const surfMB=(nPt,nTri)=>(nPt*46+nTri*30)/1e6;                                        // LandXML size estimate
+function surfShowMsg(R){const tin=R.P.method==='tin',T=R.tin,gMB=surfMB(R.nPt,R.nTri);
+  let h=`grid ${R.nx}×${R.ny} @ ${R.cs} ft from ${R.used.toLocaleString()} lidar point(s) · <b>${R.nPt.toLocaleString()}</b> grid points · Z ${R.zmin.toFixed(2)}–${R.zmax.toFixed(2)}`+
+    `${R.P.spike>0?` · ${R.nSpike.toLocaleString()} spike(s) removed`:''} · roughness ${R.rough.toFixed(3)} ft/cell · ${Math.round(R.ms)} ms · Z includes the ${(cloud.zAdj>=0?'+':'')+cloud.zAdj.toFixed(3)} adjustment<br>`;
+  if(!tin)h+=`Uniform grid: <b>${R.nTri.toLocaleString()}</b> triangles · ~${gMB.toFixed(1)} MB`+(R.nTri>SURF_MAX_TRI?` · <span style="color:var(--gold)">too many triangles to export — raise the grid spacing</span>`:'');
+  else if(R.tinErr)h+=`<span style="color:var(--fail)">⚠ ${R.tinErr}</span>`;
+  else if(!T)h+=`Adaptive TIN: building… <b>${(R.tinProg||0).toLocaleString()}</b> point(s) so far`;
+  else{const MB=surfMB(T.nPt,T.nTri);
+    h+=`Adaptive TIN: <b>${T.nPt.toLocaleString()}</b> points · <b>${T.nTri.toLocaleString()}</b> triangles · ~${MB.toFixed(2)} MB (${(100*T.nTri/Math.max(1,R.nTri)).toFixed(1)}% of the ${R.nTri.toLocaleString()} grid triangles, ~${gMB.toFixed(1)} MB) · `+
+      `every grid point within <b>${T.maxErr.toFixed(3)} ft</b> of the TIN`+(T.capped?` · <span style="color:var(--gold)">point limit reached before the ${R.P.tol} ft tolerance — raise Max points or the tolerance</span>`:` (tolerance ${R.P.tol} ft)`)+
+      ` · ${T.nEdge.toLocaleString()} of the points trace the polygon edge · ${Math.round(R.tinMs)} ms`;}
+  $('surfMsg').innerHTML=h;
+  $('surfExport').disabled=tin?!(T&&T.nTri):(!R.nTri||R.nTri>SURF_MAX_TRI);
+  $('surfTolF').style.opacity=$('surfMaxF').style.opacity=tin?'1':'.45';}
+let surfTinJob=null;
+function surfTinRun(R){if(surfTinJob)surfTinJob.cancel=true;const job={cancel:false};surfTinJob=job;R.tin=null;R.tinErr=null;const t0=performance.now();
+  let S;try{S=tinStart(R,{tol:R.P.tol,maxPts:R.P.maxPts,edge:3});}catch(e){S={err:'TIN failed: '+(e&&e.message||e)};}
+  if(S.err){R.tinErr=S.err;surfTinJob=null;surfShowMsg(R);return;}
+  const tick=()=>{if(job.cancel||surfRes!==R)return;let fin;
+    try{fin=tinStep(S,40);}catch(e){R.tinErr='TIN failed: '+(e&&e.message||e);surfTinJob=null;surfShowMsg(R);return;}
+    R.tinProg=S.np;if(!fin){surfShowMsg(R);setTimeout(tick,0);return;}
+    R.tin=tinResult(S,R.poly);R.tinMs=performance.now()-t0;surfTinJob=null;surfShowMsg(R);draw();};
+  setTimeout(tick,0);}
 function openSurfDialog(){const c=cloud;if(!c||!c.n){hud('load a point cloud (☁ Load LAZ/LAS) first');return;}if(!polyShape){hud('draw a polygon first');return;}
   $('surfGndRow').hidden=!((c.clsCount[2]||0)>0);
   const key=polyShape.map(p=>p.E.toFixed(2)+','+p.N.toFixed(2)).join(';');
@@ -6732,14 +6854,17 @@ function closeSurfDialog(){$('surfScrim').classList.remove('show');clearTimeout(
   if(surfRes&&$('surfShade').checked)hud('the shaded surface preview stays on the drawing — △ Surface reopens it, Clear preview removes it');}
 function xmlEsc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function surfLandXML(R){const{z,nx,ny,x0,y0,cs}=R,idOf=new Int32Array(nx*ny),pts=[],faces=[];let id=0,a2=0;
-  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i;if(z[k]!==z[k])continue;idOf[k]=++id;
+  const T=R.P.method==='tin'?R.tin:null;
+  if(T){for(let i=0;i<T.nPt;i++)pts.push(`<P id="${i+1}">${T.N[i].toFixed(3)} ${T.E[i].toFixed(3)} ${T.Z[i].toFixed(3)}</P>`);
+    for(let t=0;t<T.tri.length;t+=3)faces.push(`<F>${T.tri[t]+1} ${T.tri[t+1]+1} ${T.tri[t+2]+1}</F>`);a2=T.area;}
+  else for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i;if(z[k]!==z[k])continue;idOf[k]=++id;
     pts.push(`<P id="${id}">${(y0+j*cs).toFixed(3)} ${(x0+i*cs).toFixed(3)} ${z[k].toFixed(3)}</P>`);}
   const ok=k=>z[k]===z[k],tri=(p,q,r)=>{faces.push(`<F>${idOf[p]} ${idOf[q]} ${idOf[r]}</F>`);a2+=0.5*cs*cs;};
-  for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,c=a+nx+1,d=a+nx,oa=ok(a),ob=ok(b),oc=ok(c),od=ok(d),n=oa+ob+oc+od;
+  if(!T)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,c=a+nx+1,d=a+nx,oa=ok(a),ob=ok(b),oc=ok(c),od=ok(d),n=oa+ob+oc+od;
     if(n===4){if(Math.abs(z[a]-z[c])<=Math.abs(z[b]-z[d])){tri(a,b,c);tri(a,c,d);}else{tri(a,b,d);tri(b,c,d);}}   // counter-clockwise in E,N
     else if(n===3){const q=[a,b,c,d].filter(ok);tri(q[0],q[1],q[2]);}}
   const now=new Date(),dt=now.toISOString().slice(0,10),tm=now.toTimeString().slice(0,8),P=R.P;
-  const desc=`from lidar: grid ${cs} ft, ${P.mode} per cell, spike ${P.spike} ft, ${P.smooth} smoothing pass(es), fill ${P.fill}, ${P.gnd?'ground only':'shown classes'}, Z adj ${cloud.zAdj}`;
+  const desc=`from lidar: ${T?`adaptive TIN, tolerance ${P.tol} ft (max deviation ${T.maxErr.toFixed(3)} ft), `:''}grid ${cs} ft, ${P.mode} per cell, spike ${P.spike} ft, ${P.smooth} smoothing pass(es), fill ${P.fill}, ${P.gnd?'ground only':'shown classes'}, Z adj ${cloud.zAdj}`;
   return['<?xml version="1.0" encoding="UTF-8"?>',
     `<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.landxml.org/schema/LandXML-1.2 http://www.landxml.org/schema/LandXML-1.2/LandXML-1.2.xsd" date="${dt}" time="${tm}" version="1.2" language="English" readOnly="false">`,
     '<Units><Imperial areaUnit="squareFoot" linearUnit="USSurveyFoot" volumeUnit="cubicYard" temperatureUnit="fahrenheit" pressureUnit="inchHG" diameterUnit="inch" angularUnit="decimal degrees" directionUnit="decimal degrees"/></Units>',
@@ -6747,11 +6872,14 @@ function surfLandXML(R){const{z,nx,ny,x0,y0,cs}=R,idOf=new Int32Array(nx*ny),pts
     '<Surfaces>',`<Surface name="${xmlEsc(P.name)}" desc="${xmlEsc(desc)}">`,
     `<Definition surfType="TIN" area2DSurf="${a2.toFixed(3)}" elevMax="${R.zmax.toFixed(3)}" elevMin="${R.zmin.toFixed(3)}">`,
     '<Pnts>',pts.join('\n'),'</Pnts>','<Faces>',faces.join('\n'),'</Faces>','</Definition>','</Surface>','</Surfaces>','</LandXML>',''].join('\n');}
-function surfExport(){const R=surfRes;if(!R||!R.nTri)return;if(R.nTri>SURF_MAX_TRI){hud('too many triangles — raise the grid spacing');return;}
+function surfExport(){const R=surfRes;if(!R||!R.nTri)return;const T=R.P.method==='tin'?R.tin:null;
+  if(R.P.method==='tin'&&!T){hud('the adaptive TIN is still building');return;}
+  if(!T&&R.nTri>SURF_MAX_TRI){hud('too many triangles — raise the grid spacing');return;}
   hud('writing LandXML…');setTimeout(()=>{const txt=surfLandXML(R),blob=new Blob([txt],{type:'application/xml'}),el=document.createElement('a');
     el.href=URL.createObjectURL(blob);el.download=`${R.P.name.replace(/[^\w.-]+/g,'_')}_surface.xml`;el.click();setTimeout(()=>URL.revokeObjectURL(el.href),4000);
-    logEdit('code',`exported LandXML surface "${R.P.name}": ${R.nPt} points, ${R.nTri} triangles (grid ${R.cs} ft, ${R.P.mode}, spike ${R.P.spike}, smooth ${R.P.smooth})`);
-    hud(`exported LandXML surface: ${R.nPt.toLocaleString()} points, ${R.nTri.toLocaleString()} triangles (${(blob.size/1e6).toFixed(1)} MB)`);},20);}
+    const nP=T?T.nPt:R.nPt,nT=T?T.nTri:R.nTri;
+    logEdit('code',`exported LandXML surface "${R.P.name}": ${nP} points, ${nT} triangles (${T?`adaptive TIN ±${T.maxErr.toFixed(3)} ft, `:''}grid ${R.cs} ft, ${R.P.mode}, spike ${R.P.spike}, smooth ${R.P.smooth})`);
+    hud(`exported LandXML surface: ${nP.toLocaleString()} points, ${nT.toLocaleString()} triangles (${(blob.size/1e6).toFixed(2)} MB)`);},20);}
 function startPolyAction(kind){if(!cloud||!cloud.n){hud('load a point cloud first');return;}
   const open=kind==='surf'?openSurfDialog:openCtrDialog,what=kind==='surf'?'a surface':'contours';
   if(polyShape&&confirm(`Make ${what} inside the last polygon?\n\nOK = use it · Cancel = draw a new polygon`)){open();return;}
@@ -6759,11 +6887,11 @@ function startPolyAction(kind){if(!cloud||!cloud.n){hud('load a point cloud firs
 $('polySurf').onclick=()=>{if(!cloud){hud('load a point cloud first');return;}$('polyScrim').classList.remove('show');polyCtx=null;openSurfDialog();};
 $('cbSurf').onclick=()=>startPolyAction('surf');
 $('surfCancel').onclick=closeSurfDialog;$('surfExport').onclick=surfExport;
-$('surfClear').onclick=()=>{surfRes=null;surfImg=null;$('surfScrim').classList.remove('show');draw();hud('surface preview cleared');};
+$('surfClear').onclick=()=>{if(surfTinJob)surfTinJob.cancel=true;surfTinJob=null;surfRes=null;surfImg=null;$('surfScrim').classList.remove('show');draw();hud('surface preview cleared');};
 $('surfScrim').onclick=e=>{if(e.target===$('surfScrim'))closeSurfDialog();};
 $('surfName').addEventListener('input',()=>{openSurfDialog.named=true;if(surfRes)surfRes.P.name=$('surfName').value.trim()||'LIDAR';});
-['surfCell','surfSpike','surfSmooth','surfFill'].forEach(id=>$(id).addEventListener('input',()=>surfRefresh(false)));
-['surfZMode','surfGnd'].forEach(id=>$(id).addEventListener('change',()=>surfRefresh(true)));
+['surfCell','surfSpike','surfSmooth','surfFill','surfTol','surfMax'].forEach(id=>$(id).addEventListener('input',()=>surfRefresh(false)));
+['surfZMode','surfGnd','surfMethod'].forEach(id=>$(id).addEventListener('change',()=>surfRefresh(true)));
 $('surfShade').addEventListener('change',()=>draw());
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('surfScrim').classList.contains('show')){e.preventDefault();e.stopPropagation();closeSurfDialog();}},true);
 
