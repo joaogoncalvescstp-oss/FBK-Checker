@@ -151,6 +151,12 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
 /* modal */
 .scrim{position:fixed;inset:0;background:rgba(4,8,16,.6);display:none;place-items:center;z-index:20}
 .scrim.show{display:grid}
+/* build 152 — fit report as a non-blocking side panel: map stays visible and usable behind it */
+.scrim.panelMode{background:transparent;pointer-events:none;place-items:start start;padding:56px 0 0 72px}
+.scrim.panelMode .modal{pointer-events:auto;width:min(460px,94vw)!important;max-height:calc(100vh - 70px)}
+.scrim.panelMode #fitOut{max-height:calc(100vh - 470px);min-height:160px}
+@media(max-width:840px){.scrim.panelMode{padding:8px}}
+.fitOutRow{cursor:pointer}.fitOutRow:hover td{background:rgba(241,180,52,.08)}.fitOutRow.on td{background:rgba(241,180,52,.22)}
 .modal{background:var(--panel);border:1px solid var(--rule);border-top:3px solid var(--gold);border-radius:10px;width:min(300px,92vw);max-height:90vh;overflow:auto;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .modal.wide{width:min(560px,92vw)}
 .modal input[type=radio],.modal input[type=checkbox]{width:auto;height:auto;background:none;border:none;padding:0;text-align:left;accent-color:var(--gold)}
@@ -300,7 +306,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="asBtn" title="Restore work auto-saved in this browser (last 5 jobs)">🕘 Restore</button>
     <button class="btn ghost" id="helpBtn" title="Help — quick start, tool reference, description-key codes, and the built-in curb cross-section database">❓ Help</button>
     <button class="btn gold sideToggle" id="sideToggleBtn" title="Show inspector">☰ Inspector</button>
-    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍑 PEACH</span>
+    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍌 BANANA</span>
   </div>
 
   <div class="main">
@@ -865,6 +871,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
       <button class="btn ghost" id="fitClear" title="Remove the coloured rings from the drawing">Clear colours</button>
       <button class="btn ghost" id="fitCsv" title="Every compared shot: point, N, E, survey Z, lidar Z, difference">↓ CSV</button>
       <button class="btn ghost" id="fitHtml" title="Printable report (open in a browser, print to PDF)">↓ Report</button>
+      <button class="btn ghost" id="fitPanelBtn" title="Shrink the report to a side panel so the map stays visible and usable (clicking an outlier does this too)">⧉ Panel</button>
       <button class="btn gold" id="fitClose">Close</button>
     </div>
   </div>
@@ -1091,7 +1098,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const FRUITS=['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍌','🍐','🥥'];
 // VERSION MARKER — bumped on every push so you can confirm the page isn't cached.
 // If the badge below matches what Claude said it pushed, you have the latest build.
-const VERSION={fruit:'🍑',name:'PEACH',build:151};
+const VERSION={fruit:'🍌',name:'BANANA',build:152};
 function randomFruit(){return FRUITS[Math.floor(Math.random()*FRUITS.length)];}
 function rotateFruit(){const badge=$('fruitBadge');badge.style.transform='rotate(360deg)';setTimeout(()=>{badge.style.transform='rotate(0deg)';},200);}
 function showVersion(){const b=$('fruitBadge');b.textContent=`${VERSION.fruit} ${VERSION.name}`;b.title=`Build ${VERSION.build} · ${VERSION.name} — if this matches what Claude pushed, you're on the latest (no cache)`;}
@@ -6050,7 +6057,7 @@ window.addEventListener('keydown',e=>{
   // undo/redo shortcuts
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();performUndo();return;}
   if((e.ctrlKey||e.metaKey)&&(e.key.toLowerCase()==='y'||e.shiftKey&&e.key.toLowerCase()==='z')){e.preventDefault();performRedo();return;}
-  if($('scrim').classList.contains('show')||$('helpScrim').classList.contains('show')||$('jobScrim').classList.contains('show')||$('unkdReportScrim').classList.contains('show')||$('kdReviewScrim').classList.contains('show')||$('refKdScrim').classList.contains('show')||$('codeChkScrim').classList.contains('show')||$('lazScrim').classList.contains('show')||$('polyScrim').classList.contains('show')||$('dlnScrim').classList.contains('show')||$('xsScrim').classList.contains('show')||$('ctrScrim').classList.contains('show')||$('surfScrim').classList.contains('show')||$('fitScrim').classList.contains('show'))return;
+  if($('scrim').classList.contains('show')||$('helpScrim').classList.contains('show')||$('jobScrim').classList.contains('show')||$('unkdReportScrim').classList.contains('show')||$('kdReviewScrim').classList.contains('show')||$('refKdScrim').classList.contains('show')||$('codeChkScrim').classList.contains('show')||$('lazScrim').classList.contains('show')||$('polyScrim').classList.contains('show')||$('dlnScrim').classList.contains('show')||$('xsScrim').classList.contains('show')||$('ctrScrim').classList.contains('show')||$('surfScrim').classList.contains('show')||($('fitScrim').classList.contains('show')&&!$('fitScrim').classList.contains('panelMode')))return;
   if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();
   if(k==='v')setMode('sel');else if(k==='m')setMode('move');else if(k==='p')setMode('pan');
   else if(k==='z')setMode('zoom');else if(k==='o')setMode('orbit');else if(k==='i')setMode('inv');
@@ -7286,13 +7293,31 @@ function fitRender(R){const o=$('fitMain');if(R.err){o.innerHTML=`<div style="co
     R.codes.map(k=>`<tr><td><b>${cloudEsc(k.code)}</b></td><td>${k.n}</td><td>${fmtD(k.med)}</td><td>${k.rms.toFixed(3)}</td><td>${Math.max(Math.abs(k.min),Math.abs(k.max)).toFixed(3)}</td><td>${k.wt.toFixed(0)}%</td><td><button class="btn ghost fitEx" data-c="${cloudEsc(k.code)}" style="padding:1px 6px;font-size:10px" title="Leave this code out (not a ground shot)">leave out</button></td></tr>`).join('')+'</table>';
   // outliers
   const ol=R.out.slice(0,200);
-  h+=`<div style="font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:10px 0 2px">Shots off by more than ${t} ft (${R.out.length}${R.out.length>200?', worst 200 listed':''})</div>`+
-    (ol.length?`<table class="helpTbl"><tr><th>Pt</th><th>Code</th><th>Survey Z</th><th>Lidar Z</th><th>Δ</th><th>Lidar pts</th><th></th></tr>`+ol.map(r=>`<tr><td>${cloudEsc(String(r.id))}</td><td>${cloudEsc(r.code)}</td><td>${r.Z.toFixed(3)}</td><td>${r.lz.toFixed(3)}</td><td style="color:${r.d>0?'#ff7b6e':'#5aa9ff'}"><b>${fmtD(r.d)}</b></td><td>${r.n}</td><td><button class="btn ghost fitGo" data-i="${r.i}" style="padding:1px 6px;font-size:10px">⌖</button></td></tr>`).join('')+'</table>':'<div style="color:#3ddc84">none ✓</div>');
+  h+=`<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 2px"><span style="font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)">Shots off by more than ${t} ft (${R.out.length}${R.out.length>200?', worst 200 listed':''})</span>${ol.length?`<span style="color:var(--mut);font-size:11px">— click a row to zoom to it</span><button class="btn ghost" id="fitPrevOut" style="padding:1px 8px" title="Previous outlier">◀</button><button class="btn ghost" id="fitNextOut" style="padding:1px 8px" title="Next outlier">▶</button><span id="fitOutPos" style="font:11px var(--mono);color:var(--gold)"></span>`:''}</div>`+
+    (ol.length?`<table class="helpTbl"><tr><th>Pt</th><th>Code</th><th>Survey Z</th><th>Lidar Z</th><th>Δ</th><th>Lidar pts</th><th></th></tr>`+ol.map(r=>`<tr class="fitOutRow${r.i===fitFocus?' on':''}" data-i="${r.i}"><td>${cloudEsc(String(r.id))}</td><td>${cloudEsc(r.code)}</td><td>${r.Z.toFixed(3)}</td><td>${r.lz.toFixed(3)}</td><td style="color:${r.d>0?'#ff7b6e':'#5aa9ff'}"><b>${fmtD(r.d)}</b></td><td>${r.n}</td><td><button class="btn ghost fitGo" data-i="${r.i}" style="padding:1px 6px;font-size:10px">⌖</button></td></tr>`).join('')+'</table>':'<div style="color:#3ddc84">none ✓</div>');
   o.innerHTML=h;
   if($('fitApplyZ'))$('fitApplyZ').onclick=()=>{cloud.zAdj=+(cloud.zAdj+vb).toFixed(4);hud(`elevation adjustment now ${fmtD(cloud.zAdj)} ft`);draw();fitRefresh(true);};
   if($('fitApplyH'))$('fitApplyH').onclick=()=>{const c=cloud;cloudSetXf(c,c.xf,+(c.dE-S.sE).toFixed(3),+(c.dN-S.sN).toFixed(3));hud(`cloud shift now E ${c.dE.toFixed(3)} N ${c.dN.toFixed(3)} ft`);syncCloudBox();draw();fitRefresh(true);};
   o.querySelectorAll('.fitEx').forEach(b=>b.onclick=()=>{const v=$('fitExcl').value.trim();$('fitExcl').value=(v?v+' ':'')+b.dataset.c;fitRefresh(true);});
-  o.querySelectorAll('.fitGo').forEach(b=>b.onclick=()=>{$('fitScrim').classList.remove('show');const i=+b.dataset.i;sel=i;selFig=null;zoomToPoint(i);inspect(i);hud('📊 Fit in the ☁ panel reopens the report');});}
+  o.querySelectorAll('.fitOutRow').forEach(tr=>tr.onclick=()=>fitGoTo(+tr.dataset.i));
+  if($('fitPrevOut')){$('fitPrevOut').onclick=()=>fitStepOut(-1);$('fitNextOut').onclick=()=>fitStepOut(1);}fitOutPosSync();}
+// build 152 — zoom to an outlier while the report stays open (as a side panel, so the map is visible)
+var fitFocus=-1;
+function fitSetPanel(on){$('fitScrim').classList.toggle('panelMode',on);$('fitPanelBtn').textContent=on?'▣ Dialog':'⧉ Panel';
+  $('fitPanelBtn').title=on?'Back to a full dialog':'Shrink the report to a side panel so the map stays visible and usable (clicking an outlier does this too)';}
+function fitOutList(){const R=fitRes;return R&&R.out?R.out.slice(0,200):[];}
+function fitOutPosSync(){const el=$('fitOutPos');if(!el)return;const L=fitOutList(),k=L.findIndex(r=>r.i===fitFocus);el.textContent=k>=0?`${k+1}/${L.length}`:'';}
+function fitGoTo(i){const p=PTS[i];if(!p)return;fitSetPanel(true);fitFocus=i;
+  sel=i;selFig=null;if(typeof selSet!=='undefined'&&selSet.clear)selSet.clear();zoomToPoint(i);fitClearOfPanel();inspect(i);draw();
+  document.querySelectorAll('#fitMain .fitOutRow').forEach(tr=>{const on=+tr.dataset.i===i;tr.classList.toggle('on',on);if(on)tr.scrollIntoView({block:'nearest'});});
+  fitOutPosSync();const r=fitRes&&fitRes.rows.find(q=>q.i===i);
+  hud(`pt ${p.id}${r?` · ${r.code} · survey ${r.Z.toFixed(3)} · lidar ${r.lz.toFixed(3)} · Δ ${fmtD(r.d)} ft`:''} — ◀ ▶ in the report for the next outlier`);}
+// the panel covers the left of the map: slide the view so the zoomed point sits in the middle of the part still visible
+function fitClearOfPanel(){const m=$('fitScrim').querySelector('.modal'),c=cv.getBoundingClientRect(),r=m.getBoundingClientRect(),w=c.width;
+  const L=Math.max(0,Math.min(w,r.left-c.left)),R=Math.max(0,Math.min(w,r.right-c.left));if(R-L<=0)return;
+  const left=L,right=w-R;let tx;if(right>=left&&right>200)tx=R+right/2;else if(left>200)tx=left/2;else return;const dx=tx-w/2;
+  if(is3D)orbit.ox+=dx;else view.x+=dx;}
+function fitStepOut(dir){const L=fitOutList();if(!L.length)return;let k=L.findIndex(r=>r.i===fitFocus);k=k<0?(dir>0?0:L.length-1):(k+dir+L.length)%L.length;fitGoTo(L[k].i);}
 // build 149 — run every ground method on the same survey shots; the one that agrees best with the topo gets ★
 // score = spread of (survey Z − lidar Z) about its median (RMS) — a constant datum offset is the Z adjustment's job,
 // not the method's; ties (within 2 %) go to the smaller bias
@@ -7404,6 +7429,7 @@ $('fitScrim').onclick=e=>{if(e.target===$('fitScrim'))closeFitReport();};
 ['fitR','fitTol','fitExcl','fitSmR'].forEach(id=>$(id).addEventListener('input',()=>fitRefresh(false)));
 ['fitMode','fitGnd','fitCtrl'].forEach(id=>$(id).addEventListener('change',()=>fitRefresh(true)));
 $('fitMode').innerHTML=gmOptionsHTML('plane');$('fitCmpBtn').onclick=fitCompareAll;
+$('fitPanelBtn').onclick=()=>fitSetPanel(!$('fitScrim').classList.contains('panelMode'));
 $('fitSmooth').addEventListener('input',()=>{fitSmoothSet(SM_RAD[+$('fitSmooth').value]);fitRefresh(false);});
 ['fitR','fitSmR'].forEach(id=>$(id).addEventListener('input',fitSmoothSync));['fitMode','fitGnd'].forEach(id=>$(id).addEventListener('change',fitSmoothSync));
 $('fitAutoBtn').onclick=fitAutoFit;
