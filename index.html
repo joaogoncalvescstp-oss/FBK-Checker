@@ -165,6 +165,16 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
 .t-kw{color:#f0b429;font-weight:700} .t-num{color:#7fb3ff} .t-str{color:#5a7a4a}
 .t-code{color:#35c184;font-weight:600} .t-mod{color:#ff8f5d;font-weight:700}
 .t-rev{color:#bf8fff} .t-cmt{color:#566} 
+/* build 147 — profile view */
+#profPanel{top:auto;right:auto;left:76px;bottom:34px;width:min(980px,calc(100vw - 420px));height:min(340px,46vh);min-width:300px;min-height:200px}
+@media(max-width:840px){#profPanel{left:8px;width:calc(100vw - 16px);height:62vh}}
+.profCtl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 8px;border-bottom:1px solid var(--rule);font:11px var(--mono);color:var(--mut);background:#0d1a31}
+.profCtl label,.profPanel .fbkPanelHead label{display:flex;align-items:center;gap:4px;cursor:pointer;color:var(--mut)}
+.profPanel input[type=number],.profPanel select{background:var(--panel2);border:1px solid var(--rule);color:var(--ink);border-radius:5px;padding:2px 5px;font:11px var(--mono)}
+.profPanel input[type=range]{width:110px;accent-color:#29d3e8}
+.profBody{flex:1;position:relative;min-height:0}
+#profCv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+#profRead{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* build 116 — floating FBK code panel */
 .fbkPanel{position:fixed;top:64px;right:336px;width:min(560px,94vw);height:min(380px,60vh);min-width:260px;min-height:160px;
   display:none;flex-direction:column;background:#0a1426;border:1px solid var(--rule);border-radius:8px;
@@ -288,7 +298,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="asBtn" title="Restore work auto-saved in this browser (last 5 jobs)">🕘 Restore</button>
     <button class="btn ghost" id="helpBtn" title="Help — quick start, tool reference, description-key codes, and the built-in curb cross-section database">❓ Help</button>
     <button class="btn gold sideToggle" id="sideToggleBtn" title="Show inspector">☰ Inspector</button>
-    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍓 STRAWBERRY</span>
+    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍑 PEACH</span>
   </div>
 
   <div class="main">
@@ -973,6 +983,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
         <li>The canvas shows every point as a dot and draws linework for any figure code that has a <b>B</b> (begin) somewhere in the file — codes with no B stay plain, unconnected points.</li>
         <li>Click a point (in <b>SEL</b>) to open the Inspector on the right — edit its N/E/Z, HA/SD/ZA, rod height, or descriptor code there; edits reflect live on the canvas and in <b>Review/edit FBK code</b> (the <span class="figtag" style="cursor:default">CODE</span> tag on a selected line).</li>
         <li>Click a <i>line</i> (not a point) to open the figure editor — reorder vertices, jump/zoom to one, insert a point on the line, walk it in Street View, or render it as plain NEZ coordinates on export.</li>
+        <li><b>📈 Profile view</b> (in the figure editor): station vs elevation of the line's drawn shape, every point labelled. With a point cloud loaded it also shows the lidar points within <b>width ±</b> ft of the line (slider), a cyan lidar ground line and the difference under the cursor. Wheel zooms, drag pans, <b>V.E.</b> sets vertical exaggeration, click a point to select it; the corridor shows on the map. <b>follow selection</b> switches to whichever line you click. ↓ CSV / ↓ PNG save it.</li>
         <li><b>⚙ Knockdown</b> bakes curb codes (see the Curb Database tab) into real H/V offset coordinates. <b>🧭 UGW→CPN</b> pairs guy wires to their nearest pole with an editable review before applying — both are one-click bulk operations, run them once your points look right.</li>
         <li>When you're done, <b>↓ Export FBK</b> writes a field-book file back out (or <b>↓ Export (codes)</b> to keep the original curb-code names instead of baked offsets, or <b>↓ Export CSV</b> for a plain PNEZD coordinate file).</li>
         <li><b>↶ Undo</b> / <b>↷ Redo</b> (Ctrl+Z / Ctrl+Y) cover every edit — point moves, code changes, deletes, Knockdown, UGW→CPN, and inserts.</li>
@@ -1023,6 +1034,25 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
   </div>
 </div>
 
+<div class="fbkPanel profPanel" id="profPanel">
+  <div class="fbkPanelHead" id="profHead"><span>📈 Profile</span><span class="info" id="profInfo"></span><span style="flex:1"></span>
+    <label title="Switch the profile to whichever line you select on the map"><input type="checkbox" id="profFollow" checked>follow selection</label>
+    <label title="Vertical exaggeration — blank = auto">V.E.<input type="number" id="profVE" min="1" max="500" step="1" placeholder="auto" style="width:70px"></label>
+    <button id="profFit" title="Fit the whole line (and reset V.E. to auto)">⊡ Fit</button>
+    <button id="profCsv" title="Save the line's points with station, Z and lidar ground Z as CSV">↓ CSV</button>
+    <button id="profPng" title="Save the profile picture as PNG">↓ PNG</button>
+    <button id="profClose" title="Close">✕</button></div>
+  <div class="profCtl" id="profCloudRow">
+    <label title="Show the lidar points near the line"><input type="checkbox" id="profCloud" checked>☁ point cloud</label>
+    <label title="How far each side of the line lidar points are taken (ft)">width ±<input type="number" id="profW" min="0.05" max="200" step="0.25" value="1" style="width:64px">ft
+      <input type="range" id="profWR" min="0.1" max="25" step="0.1" value="1"></label>
+    <label title="Only ground-classified lidar points (class 2)"><input type="checkbox" id="profGnd">ground only</label>
+    <label title="Draw the lidar ground along the line (median of ground points per station step)"><input type="checkbox" id="profGLine" checked>lidar ground line</label>
+    <label>colour <select id="profCol"><option value="cloud">as cloud</option><option value="off">left / right of line</option><option value="dist">distance from line</option></select></label>
+    <label>size <input type="range" id="profSz" min="1" max="4" step="1" value="2" style="width:60px"></label></div>
+  <div class="profBody"><canvas id="profCv"></canvas></div>
+  <div class="fbkPanelFoot" id="profRead"></div>
+</div>
 <div class="fbkPanel" id="fbkPanel">
   <div class="fbkPanelHead" id="fbkPanelHead"><span>📜 FBK code</span><span class="info" id="fbkPanelInfo"></span>
     <input type="text" id="fbkPanelFind" placeholder="find… (Enter = next)">
@@ -1043,7 +1073,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const FRUITS=['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍌','🍐','🥥'];
 // VERSION MARKER — bumped on every push so you can confirm the page isn't cached.
 // If the badge below matches what Claude said it pushed, you have the latest build.
-const VERSION={fruit:'🍓',name:'STRAWBERRY',build:146};
+const VERSION={fruit:'🍑',name:'PEACH',build:147};
 function randomFruit(){return FRUITS[Math.floor(Math.random()*FRUITS.length)];}
 function rotateFruit(){const badge=$('fruitBadge');badge.style.transform='rotate(360deg)';setTimeout(()=>{badge.style.transform='rotate(0deg)';},200);}
 function showVersion(){const b=$('fruitBadge');b.textContent=`${VERSION.fruit} ${VERSION.name}`;b.title=`Build ${VERSION.build} · ${VERSION.name} — if this matches what Claude pushed, you're on the latest (no cache)`;}
@@ -3970,7 +4000,7 @@ function zoomOrbit(f,sx,sy){
 function resize(){const r=cv.parentElement.getBoundingClientRect();
   cv.width=r.width*devicePixelRatio;cv.height=r.height*devicePixelRatio;
   ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);draw();}
-function draw(){syncSnapBox();is3D?draw3D():draw2D();fbkPanelTick();}
+function draw(){syncSnapBox();is3D?draw3D():draw2D();fbkPanelTick();profTick();}
 
 function draw2D(){
   const w=cv.width/devicePixelRatio,h=cv.height/devicePixelRatio;ctx.clearRect(0,0,w,h);
@@ -3991,7 +4021,7 @@ function draw2D(){
   if(showArrows)drawArrows((E,N)=>W2S(E,N));
   drawCircles((E,N)=>W2S(E,N));
   PTS.forEach((p,i)=>{const[x,y]=W2S(p.E,p.N);if(x<-20||x>w+20||y<-20||y>h+20)return;drawPt(p,i,x,y);});
-  drawSurfPreview();drawContours((E,N)=>W2S(E,N),false);drawFitMarkers((E,N)=>W2S(E,N),false);drawPoly();drawXs();drawTempLines((E,N)=>W2S(E,N),false);drawInverse((E,N)=>W2S(E,N));drawSelFig();drawFlash();drawUgwPickRing();drawOrdPick((E,N)=>W2S(E,N));drawNpAdd((E,N)=>W2S(E,N));drawDrawLine((E,N)=>W2S(E,N));drawMapError();drawSnapMarker();drawCircleCtrPick((E,N)=>W2S(E,N));drawRefKdPick((E,N)=>W2S(E,N));
+  drawSurfPreview();drawContours((E,N)=>W2S(E,N),false);drawFitMarkers((E,N)=>W2S(E,N),false);drawProfMap((E,N)=>W2S(E,N),false);drawPoly();drawXs();drawTempLines((E,N)=>W2S(E,N),false);drawInverse((E,N)=>W2S(E,N));drawSelFig();drawFlash();drawUgwPickRing();drawOrdPick((E,N)=>W2S(E,N));drawNpAdd((E,N)=>W2S(E,N));drawDrawLine((E,N)=>W2S(E,N));drawMapError();drawSnapMarker();drawCircleCtrPick((E,N)=>W2S(E,N));drawRefKdPick((E,N)=>W2S(E,N));
 }
 function draw3D(){
   const w=cv.width/devicePixelRatio,h=cv.height/devicePixelRatio;ctx.clearRect(0,0,w,h);
@@ -4004,7 +4034,7 @@ function draw3D(){
     ctx.moveTo(a[0],a[1]);ctx.lineTo(c[0],c[1]);}
   ctx.stroke();
   drawCloud();
-  drawContours((E,N,Z)=>P3(E,N,Z),true);drawFitMarkers((E,N,Z)=>P3(E,N,Z),true);
+  drawContours((E,N,Z)=>P3(E,N,Z),true);drawFitMarkers((E,N,Z)=>P3(E,N,Z),true);drawProfMap((E,N,Z)=>P3(E,N,Z),true);
   // figures in 3D
   ctx.lineWidth=1.5;const figs3=figures();figs3.forEach(f=>strokeFigure(f,(E,N,Z)=>P3(E,N,Z)));
   drawConnectLinks(figs3,(E,N,Z)=>P3(E,N,Z));
@@ -4406,6 +4436,7 @@ function inspectFig(f){const box=$('insp');if(!f){box.innerHTML='<div class="emp
       <div class="fighead"><span class="figname" style="color:${codeColor(f.code)}">${f.code}</span>
         <span class="figmeta">${vs.length} vtx · ${f.closed?'closed':'open'}${moved?' · reordered':''}${figNEZ[f.id]?' · NEZ':''}</span></div></div>
     ${vs.length?`<button class="btn gold" id="svWalkBtn" style="width:100%;justify-content:center;margin-bottom:9px">📷 Walk line in Street View</button>`:''}
+    ${vs.length?`<button class="btn" id="profBtn" style="width:100%;justify-content:center;margin-bottom:9px" title="Profile view of this line: station vs elevation, with the point cloud along it">📈 Profile view${cloud&&cloud.n?' + point cloud':''}</button>`:''}
     <button class="btn ${ordPick&&ordPick.figId===f.id?'gold':''}" id="ordPickBtn" style="width:100%;justify-content:center;margin-bottom:7px" title="Click this line's points on the map in the order you want them drawn">${ordPick&&ordPick.figId===f.id?'✕ Cancel pick order':'🔢 Pick order on map'}</button>
     ${ordPick&&ordPick.figId===f.id?`<div class="warnbox">Click this line's points <b>on the map</b> in the order you want — <b>${ordPick.seq.length} of ${vs.length}</b> picked${ordPick.seq.length?` (last: pt ${PTS[ordPick.seq[ordPick.seq.length-1]].id})`:''}. It applies automatically once every point is picked; <b>Apply now</b> puts the rest after your picks in their current order. Click a picked point again to undo back to it. <b>Esc</b> cancels.</div>
     <div class="chgrp" style="margin-bottom:7px"><button class="btn" id="ordUndoBtn" ${ordPick.seq.length?'':'disabled'}>↶ Undo last</button><button class="btn gold" id="ordApplyBtn" ${ordPick.seq.length?'':'disabled'}>✓ Apply now</button></div>`:''}
@@ -4433,6 +4464,7 @@ function inspectFig(f){const box=$('insp');if(!f){box.innerHTML='<div class="emp
     if(b.dataset.act==='rm'){removeExtra(f.id,+b.dataset.i);return;}
     const k=+b.dataset.k;if(b.dataset.act==='up')reorderFig(f.id,k,k-1);else reorderFig(f.id,k,k+1);});
   if(vs.length)$('svWalkBtn').onclick=()=>{$('svModalSub').textContent=f.code;openSvModal(vs,0);};
+  if(vs.length)$('profBtn').onclick=()=>openProfile(f.id);
   // drag a vertex row to drop it anywhere in the draw order
   let dragK=-1;
   const clearDrop=()=>box.querySelectorAll('.vrow').forEach(r=>r.classList.remove('dragging','dropbefore','dropafter'));
@@ -6436,7 +6468,7 @@ async function cloudColorFromAerial(){const c=cloud;if(!c||!c.n)return;if(aerJob
 $('lazAerGo').onclick=()=>{cloudColorFromAerial();};
 $('lazAerStop').onclick=()=>{aerStop();$('lazAerMsg').textContent='stopped — nothing was changed';};
 ['lazAerB','lazAerC','lazAerS'].forEach(id=>$(id).addEventListener('input',aerLive));$('lazAerNone').onchange=aerLive;
-function unloadCloud(){if(!cloud)return;if(!confirm('Unload the point cloud?'))return;cloud=null;cloudImg=null;closeCloudDialog();syncCloudBox();if(xsTool)endXsTool(true);surfRes=null;surfImg=null;$('surfScrim').classList.remove('show');fitRes=null;$('fitScrim').classList.remove('show');ctrRes=null;ctrCtx=null;$('ctrScrim').classList.remove('show');$('cloudBtn').disabled=true;
+function unloadCloud(){if(!cloud)return;if(!confirm('Unload the point cloud?'))return;cloud=null;prof.cKey='x';prof.cl=null;prof.gl=null;if(prof.open){syncProfCloudUi();profTick(true);}cloudImg=null;closeCloudDialog();syncCloudBox();if(xsTool)endXsTool(true);surfRes=null;surfImg=null;$('surfScrim').classList.remove('show');fitRes=null;$('fitScrim').classList.remove('show');ctrRes=null;ctrCtx=null;$('ctrScrim').classList.remove('show');$('cloudBtn').disabled=true;
   if(!PTS.length)$('fitBtn').disabled=true;draw();hud('point cloud unloaded');}
 function cloudFilesChosen(fs){if(!fs.length)return;
   if(cloud&&cloud.n){const add=confirm(`A point cloud is already loaded (${cloud.files.length} file(s), ${cloud.n.toLocaleString()} points).\n\nOK = add the ${fs.length} file(s) to it · Cancel = replace it`);
@@ -6968,7 +7000,7 @@ async function loadCloudFiles(files,add){
       hud(`added ${heads.length} file(s) — the cloud now holds ${c.n.toLocaleString()} points from ${c.files.length} file(s)${stride>1?` (new files thinned to every ${cloudOrd(stride)} point)`:''}`);}
     if(errs.length||warns.length)alert([errs.length?'Skipped:\n'+errs.join('\n'):'',warns.join('\n')].filter(Boolean).join('\n\n'));
   }finally{cloudLoading=false;}}
-function syncCloudBox(){const box=$('cloudBox');const on=!!(cloud&&cloud.n&&cloudBoxOpen);box.classList.toggle('show',on);if(!on)return;const c=cloud;
+function syncCloudBox(){if(prof&&prof.open)syncProfCloudUi();const box=$('cloudBox');const on=!!(cloud&&cloud.n&&cloudBoxOpen);box.classList.toggle('show',on);if(!on)return;const c=cloud;
   const pct=Math.round((c.dens||1)*100),step=cloudDispStep(c);$('cbDens').value=String(Math.min(100,Math.max(1,pct)));
   $('cbDensV').textContent=`${pct}% · ${Math.ceil(c.n/step).toLocaleString()} pts`;
   $('cbInfo').textContent=`${c.files.length} file${c.files.length===1?'':'s'} · ${c.n.toLocaleString()} loaded${c.stride>1?` (every ${cloudOrd(c.stride)} of ${c.hdr.count.toLocaleString()})`:''}${c.show?'':' · hidden'}`;}
@@ -7024,7 +7056,7 @@ function xsAt(a,s){let acc=0;
 function xsParams(){const n=id=>parseFloat($(id).value);
   return{W:n('xsWidth'),I:n('xsInt'),sp:n('xsSp'),r:n('xsRad'),s0:n('xsSta0')||0,mode:$('xsZMode').value,gnd:$('xsGnd').checked&&!$('xsGndRow').hidden,
     end:$('xsEnd').checked,code:($('xsCode').value.trim()||'XS').toUpperCase(),lines:$('xsLines').checked,start:parseInt($('xsStart').value,10)};}
-function xsStaText(s){const a=Math.floor(s/100+1e-9),b=s-a*100;return a+'+'+(b<10?'0':'')+b.toFixed(2);}
+function xsStaText(s){s=Math.round(s*100)/100;const a=Math.floor(s/100+1e-9),b=s-a*100;return a+'+'+(b<10?'0':'')+b.toFixed(2);}
 // lidar elevation at (E,N): nearest / average / lowest of the points within r (shown classes; ground only if asked)
 function cloudZAt(c,E,N,r,filt,mode){if(mode==='near'){const i=cloudNearest(c,E,N,r,filt);return i<0?null:c.Z[i]+c.zAdj;}
   const g=cloudGrid(c),b=c.b,gx=Math.floor((E-b.minE)/g.cs),gy=Math.floor((N-b.minN)/g.cs),rr=Math.ceil(r/g.cs),r2=r*r;let sum=0,n=0,lo=Infinity;
@@ -7187,6 +7219,179 @@ $('fitScrim').onclick=e=>{if(e.target===$('fitScrim'))closeFitReport();};
 ['fitMode','fitGnd','fitCtrl'].forEach(id=>$(id).addEventListener('change',()=>fitRefresh(true)));
 $('fitMap').addEventListener('change',()=>draw());
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('fitScrim').classList.contains('show')){e.preventDefault();e.stopPropagation();closeFitReport();}},true);
+// ===== build 147 — profile view of a selected line (with point cloud corridor) =====
+var prof={open:false,figId:null,key:'',cKey:'',rKey:'',line:null,cl:null,gl:null,v:null,hover:null,mapHover:null,drag:null,raf:0};
+function profParams(){return{w:Math.max(0.05,+$('profW').value||1),cloud:$('profCloud').checked,gnd:$('profGnd').checked,gline:$('profGLine').checked,
+  col:$('profCol').value,ve:+$('profVE').value||0,follow:$('profFollow').checked,sz:+$('profSz').value||1};}
+// stationed polyline of the line's actual drawn shape (curves, arcs, jogs)
+function profLine(f){const pl=(figurePolyline(f).pts||[]).filter(q=>q&&isFinite(q.E)&&isFinite(q.N));
+  const pts=[];let s=0;pl.forEach((q,k)=>{if(k)s+=Math.hypot(q.E-pl[k-1].E,q.N-pl[k-1].N);pts.push({E:q.E,N:q.N,Z:isFinite(q.Z)?q.Z:null,s});});
+  // real vertices: walk forward along the polyline (it passes through every vertex), so a line that doubles back keeps its order
+  const verts=[];let kFrom=1;
+  f.verts.forEach(v=>{const p=PTS[v.i];if(!p||p.deleted)return;
+    if(pts.length<2){verts.push({p,s:0,i:v.i});return;}
+    let hit=-1,hs=0,best=-1,bd=1e9,bs=0;
+    for(let k=1;k<pts.length;k++){const a=pts[k-1],b=pts[k],dx=b.E-a.E,dy=b.N-a.N,L2=dx*dx+dy*dy;
+      let t=L2?((p.E-a.E)*dx+(p.N-a.N)*dy)/L2:0;t=Math.max(0,Math.min(1,t));const d=Math.hypot(a.E+dx*t-p.E,a.N+dy*t-p.N),ss=a.s+Math.sqrt(L2)*t;
+      if(k>=kFrom&&d<0.01&&hit<0){hit=k;hs=ss;}if(d<bd-1e-9){bd=d;best=k;bs=ss;}}
+    if(hit>=0){verts.push({p,s:hs,i:v.i});kFrom=hit;}else verts.push({p,s:bs,i:v.i});});
+  return{pts,verts,L:s};}
+function profAtSta(pts,s){if(!pts.length)return null;if(s<=pts[0].s)return pts[0];
+  for(let k=1;k<pts.length;k++){const a=pts[k-1],b=pts[k];if(s<=b.s){const t=b.s>a.s?(s-a.s)/(b.s-a.s):0;
+      return{E:a.E+(b.E-a.E)*t,N:a.N+(b.N-a.N)*t,Z:a.Z!=null&&b.Z!=null?a.Z+(b.Z-a.Z)*t:(a.Z!=null?a.Z:b.Z),s};}}
+  return pts[pts.length-1];}
+// cloud points within ±w of the line (nearest segment wins), with station and right-of-travel offset
+function profCorridor(c,pts,w,gnd){const g=cloudGrid(c),b=c.b,hid=c.hidden,best=new Map();
+  for(let k=1;k<pts.length;k++){const a=pts[k-1],q=pts[k],dx=q.E-a.E,dy=q.N-a.N,L=Math.hypot(dx,dy);if(L<1e-9)continue;const ux=dx/L,uy=dy/L;
+    const x0=Math.floor((Math.min(a.E,q.E)-w-b.minE)/g.cs),x1=Math.floor((Math.max(a.E,q.E)+w-b.minE)/g.cs),
+      y0=Math.floor((Math.min(a.N,q.N)-w-b.minN)/g.cs),y1=Math.floor((Math.max(a.N,q.N)+w-b.minN)/g.cs);
+    for(let y=Math.max(0,y0);y<=Math.min(g.gh-1,y1);y++)for(let x=Math.max(0,x0);x<=Math.min(g.gw-1,x1);x++){const kk=y*g.gw+x;
+      for(let j=g.start[kk];j<g.start[kk+1];j++){const i=g.idx[j],cc=c.C[i];if(gnd&&cc!==2)continue;if(hid.size&&hid.has(cc))continue;
+        const ex=c.E[i]-a.E,ny=c.N[i]-a.N,t=ex*ux+ny*uy;if(t<-1e-6||t>L+1e-6)continue;const o=ex*uy-ny*ux,ao=Math.abs(o);if(ao>w)continue;
+        const prev=best.get(i);if(prev&&prev[2]<=ao)continue;best.set(i,[a.s+t,o,ao]);}}}
+  let n=best.size,step=1;const MAX=600000;if(n>MAX)step=Math.ceil(n/MAX);
+  const m=Math.ceil(n/step),S=new Float64Array(m),O=new Float32Array(m),I=new Int32Array(m);let k=0,j=0;
+  for(const [i,v] of best){if(j++%step)continue;S[k]=v[0];O[k]=v[1];I[k]=i;k++;}
+  return{n:k,total:n,step,S:S.subarray(0,k),O:O.subarray(0,k),I:I.subarray(0,k)};}
+// lidar ground profile: per station bin, median of ground points (or 25th percentile when no class 2)
+function profGroundLine(c,cl,L){if(!cl||!cl.n)return null;const useG=(c.clsCount[2]||0)>0,bw=Math.max(0.5,Math.min(5,L/600)),nb=Math.max(1,Math.ceil(L/bw)+1),bins=Array.from({length:nb},()=>[]);
+  for(let k=0;k<cl.n;k++){const i=cl.I[k];if(useG&&c.C[i]!==2)continue;const bi=Math.floor(cl.S[k]/bw);if(bi>=0&&bi<nb)bins[bi].push(c.Z[i]);}
+  const out=[];bins.forEach((a,bi)=>{if(a.length<2)return;a.sort((x,y)=>x-y);const q=useG?a[(a.length-1)>>1]:a[Math.floor(0.25*(a.length-1))];out.push({s:(bi+0.5)*bw,z:q});});
+  return{pts:out,bw,useG};}
+function profGroundAt(gl,s){if(!gl||!gl.pts.length)return null;const P=gl.pts;let lo=0,hi=P.length-1;if(s<P[0].s-gl.bw||s>P[hi].s+gl.bw)return null;
+  if(s<=P[0].s)return P[0].z;if(s>=P[hi].s)return P[hi].z;while(hi-lo>1){const m=(lo+hi)>>1;if(P[m].s<=s)lo=m;else hi=m;}
+  if(P[hi].s-P[lo].s>3*gl.bw)return null;const t=(s-P[lo].s)/(P[hi].s-P[lo].s);return P[lo].z+(P[hi].z-P[lo].z)*t;}
+function openProfile(figId){prof.figId=figId;prof.open=true;prof.key='';prof.cKey='';prof.v=null;$('profPanel').classList.add('show');
+  syncProfCloudUi();profTick(true);}
+function closeProfile(){prof.open=false;prof.hover=null;prof.mapHover=null;$('profPanel').classList.remove('show');draw();}
+function syncProfCloudUi(){const has=!!(cloud&&cloud.n);$('profCloudRow').style.display=has?'':'none';
+  const hasG=has&&(cloud.clsCount[2]||0)>0;$('profGnd').disabled=!hasG;if(!hasG)$('profGnd').checked=false;}
+// called from draw(): follow the selection and rebuild when the line or settings change
+function profTick(force){if(!prof||!prof.open)return;const P=profParams();
+  if(P.follow&&selFig&&selFig!==prof.figId){prof.figId=selFig;prof.v=null;}
+  const f=prof.figId?getFig(prof.figId):null;
+  if(!f){prof.line=null;prof.key='none';profSchedule();return;}
+  const line=profLine(f);const key=f.id+'|'+line.pts.map(q=>q.E.toFixed(3)+','+q.N.toFixed(3)+','+(q.Z==null?'':q.Z.toFixed(3))).join(';');
+  const c=cloud&&cloud.n&&P.cloud?cloud:null;
+  const cKey=c?[key,P.w,P.gnd,c.n,c.dE,c.dN,c.xf,[...c.hidden].join(',')].join('|'):'';
+  const rKey=sel+'|'+(cloud?cloud.zAdj+'|'+cloud.colorBy+'|'+cloud.n:'');
+  if(!force&&key===prof.key&&cKey===prof.cKey){if(rKey!==prof.rKey){prof.rKey=rKey;profSchedule();}return;}
+  prof.rKey=rKey;
+  const geomChanged=key.split('|')[0]!==(prof.key||'').split('|')[0];
+  prof.key=key;prof.line=line;
+  if(cKey!==prof.cKey){prof.cKey=cKey;prof.cl=c?profCorridor(c,line.pts,P.w,P.gnd):null;prof.gl=c&&P.gline?profGroundLine(c,prof.cl,line.L):null;}
+  if(c&&P.gline&&!prof.gl&&prof.cl)prof.gl=profGroundLine(c,prof.cl,line.L);if(!P.gline)prof.gl=null;
+  if(geomChanged)prof.v=null;
+  $('profInfo').textContent=`${f.code} · ${line.verts.length} pts · ${line.L.toFixed(2)} ft`+(prof.cl?` · ${prof.cl.total.toLocaleString()} cloud pts within ±${P.w} ft${prof.cl.step>1?` (showing every ${prof.cl.step}th)`:''}`:'');
+  profSchedule();}
+function profSchedule(){if(prof.raf)return;prof.raf=requestAnimationFrame(()=>{prof.raf=0;profRender();});}
+function profFit(cv,line){const P=profParams(),W=cv.clientWidth,H=cv.clientHeight,padL=54,padR=14,padT=14,padB=26;
+  let zl=1e9,zh=-1e9;line.pts.forEach(q=>{if(q.Z!=null){zl=Math.min(zl,q.Z);zh=Math.max(zh,q.Z);}});
+  if(prof.gl)prof.gl.pts.forEach(q=>{const z=q.z+cloud.zAdj;zl=Math.min(zl,z);zh=Math.max(zh,z);});
+  if(prof.cl&&prof.cl.n&&!(prof.gl&&prof.gl.pts.length)){const a=[];for(let k=0;k<prof.cl.n;k+=Math.max(1,Math.floor(prof.cl.n/4000)))a.push(cloud.Z[prof.cl.I[k]]+cloud.zAdj);a.sort((x,y)=>x-y);
+    zl=Math.min(zl,a[Math.floor(.01*(a.length-1))]);zh=Math.max(zh,a[Math.floor(.99*(a.length-1))]);}
+  if(!(zh>=zl)){zl=0;zh=1;}if(zh-zl<0.5){const m=(zl+zh)/2;zl=m-.25;zh=m+.25;}
+  const L=Math.max(line.L,1),sx=(W-padL-padR)/L,zr=(zh-zl)*1.15;
+  let ve=P.ve>0?P.ve:Math.max(1,Math.min(100,Math.round(((H-padT-padB)/zr)/sx)));
+  if(!(P.ve>0))$('profVE').placeholder='auto '+ve+'×';
+  const zc=(zl+zh)/2;prof.v={x0:-padL/sx,sx,ve,zc,yc:padT+(H-padT-padB)/2};}
+function profS2X(s){return (s-prof.v.x0)*prof.v.sx;}
+function profZ2Y(z){return prof.v.yc-(z-prof.v.zc)*prof.v.sx*prof.v.ve;}
+function profX2S(x){return x/prof.v.sx+prof.v.x0;}
+function profY2Z(y){return prof.v.zc-(y-prof.v.yc)/(prof.v.sx*prof.v.ve);}
+function profRender(){const cv=$('profCv');if(!prof.open||!cv)return;const dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#0a1426';g.fillRect(0,0,W,H);
+  const line=prof.line;if(!line||!line.pts.length){g.fillStyle='#8a99b8';g.font='13px ui-monospace,monospace';g.fillText(prof.figId?'line not found':'select a line (click it on the map)',16,28);return;}
+  const P=profParams();if(!prof.v)profFit(cv,line);else if(P.ve>0)prof.v.ve=P.ve;
+  // grid
+  const s0=profX2S(0),s1=profX2S(W),zT=profY2Z(0),zB=profY2Z(H);
+  const ss=niceStep((s1-s0)/8),zs=niceStep((zT-zB)/6);g.lineWidth=1;g.strokeStyle='#1b2a48';g.fillStyle='#6f84ab';g.font='10px ui-monospace,monospace';
+  g.beginPath();for(let s=Math.ceil(s0/ss)*ss;s<=s1;s+=ss){const x=profS2X(s)|0;g.moveTo(x+.5,0);g.lineTo(x+.5,H);}
+  for(let z=Math.ceil(zB/zs)*zs;z<=zT;z+=zs){const y=profZ2Y(z)|0;g.moveTo(0,y+.5);g.lineTo(W,y+.5);}g.stroke();
+  for(let s=Math.ceil(s0/ss)*ss;s<=s1;s+=ss){if(s<-1e-6)continue;g.fillText(xsStaText(s).replace(/\.00$/,''),profS2X(s)+3,H-6);}
+  const zd=zs<0.1?2:zs<1?1:0;for(let z=Math.ceil(zB/zs)*zs;z<=zT;z+=zs)g.fillText(z.toFixed(zd),3,profZ2Y(z)-3);
+  // line ends
+  g.strokeStyle='#33507f';g.setLineDash([4,4]);g.beginPath();[0,line.L].forEach(s=>{const x=profS2X(s)+.5;g.moveTo(x,0);g.lineTo(x,H);});g.stroke();g.setLineDash([]);
+  // cloud
+  const cl=prof.cl,c=cloud;
+  if(cl&&cl.n&&c){if(!c.col)cloudRecolor(c);const img=g.getImageData(0,0,cv.width,cv.height),buf=new Uint32Array(img.data.buffer),CW=cv.width,CH=cv.height,
+      za=c.zAdj,sz=Math.max(1,Math.round(P.sz*dpr)),w=P.w;
+    const a=prof.v.sx*dpr,ox=-prof.v.x0*a,kz=prof.v.sx*prof.v.ve*dpr,oy=prof.v.yc*dpr,zc=prof.v.zc;
+    for(let k=0;k<cl.n;k++){const i=cl.I[k],ix=(cl.S[k]*a+ox)|0,iy=(oy-(c.Z[i]+za-zc)*kz)|0;if(ix<-sz||iy<-sz||ix>=CW||iy>=CH)continue;
+      let v;if(P.col==='off'){const t=Math.max(-1,Math.min(1,cl.O[k]/w)),r=t>0?255:Math.round(255*(1+t)),bb=t<0?255:Math.round(255*(1-t)),gg=Math.round(255*(1-Math.abs(t))*.85+30);v=px32(r,gg,bb);}
+      else if(P.col==='dist'){const t=Math.abs(cl.O[k])/w,l=Math.round(255-170*t);v=px32(l,l,Math.min(255,l+20));}
+      else v=c.col[i];if(!v)continue;
+      for(let dy=0;dy<sz;dy++){const y=iy+dy;if(y<0||y>=CH)continue;for(let dx=0;dx<sz;dx++){const x=ix+dx;if(x>=0&&x<CW)buf[y*CW+x]=v;}}}
+    g.putImageData(img,0,0);}
+  // lidar ground profile
+  if(prof.gl&&prof.gl.pts.length&&c){g.strokeStyle='#29d3e8';g.lineWidth=1.6;g.beginPath();let pen=false,ps=null;
+    prof.gl.pts.forEach(q=>{const x=profS2X(q.s),y=profZ2Y(q.z+c.zAdj);if(pen&&ps!=null&&q.s-ps>3*prof.gl.bw)pen=false;pen?g.lineTo(x,y):g.moveTo(x,y);pen=true;ps=q.s;});g.stroke();}
+  // the line
+  g.strokeStyle='#F1B434';g.lineWidth=2;g.beginPath();let pen=false;line.pts.forEach(q=>{if(q.Z==null){pen=false;return;}const x=profS2X(q.s),y=profZ2Y(q.Z);pen?g.lineTo(x,y):g.moveTo(x,y);pen=true;});g.stroke();
+  let lastLx=-1e9;g.font='600 10px ui-monospace,monospace';
+  line.verts.forEach(o=>{if(!isFinite(o.p.Z))return;const x=profS2X(o.s),y=profZ2Y(o.p.Z),hot=o.i===sel;
+    g.beginPath();g.arc(x,y,hot?5:3.5,0,7);g.fillStyle=hot?'#fff':'#F1B434';g.fill();g.strokeStyle='#0a1426';g.lineWidth=1;g.stroke();
+    if(x-lastLx>34||hot){g.fillStyle='#ffe9a8';g.fillText(o.p.id,x+5,y-6);lastLx=x;}});
+  // hover crosshair + readout
+  const h=prof.hover;if(h){const x=h.x,s=profX2S(x);g.strokeStyle='rgba(255,255,255,.35)';g.beginPath();g.moveTo(x+.5,0);g.lineTo(x+.5,H);g.stroke();
+    const q=s>=-1e-6&&s<=line.L+1e-6?profAtSta(line.pts,s):null,gz=c&&prof.gl?profGroundAt(prof.gl,s):null;
+    let t=`Sta ${xsStaText(Math.max(0,s))}`;if(q&&q.Z!=null){t+=`  line Z ${q.Z.toFixed(3)}`;g.beginPath();g.arc(x,profZ2Y(q.Z),4,0,7);g.strokeStyle='#fff';g.stroke();}
+    if(gz!=null){t+=`  lidar ${(gz+c.zAdj).toFixed(3)}`;if(q&&q.Z!=null)t+=`  Δ ${(q.Z-gz-c.zAdj>=0?'+':'')+(q.Z-gz-c.zAdj).toFixed(3)}`;}
+    if(h.cp!=null){t+=`  ·  cloud pt Z ${(c.Z[cl.I[h.cp]]+c.zAdj).toFixed(3)} off ${(cl.O[h.cp]>=0?'R ':'L ')+Math.abs(cl.O[h.cp]).toFixed(2)} cls ${c.C[cl.I[h.cp]]}`;}
+    else if(h.vi!=null){const o=line.verts[h.vi];t+=`  ·  pt ${o.p.id} ${o.p.desc||''} Z ${o.p.Z.toFixed(3)}`;}
+    $('profRead').textContent=t;}
+  else $('profRead').textContent='hover for station / elevation · wheel zooms · drag pans · click a point to select it';
+  g.fillStyle='#6f84ab';g.font='10px ui-monospace,monospace';g.fillText(`V.E. ${prof.v.ve}×`,W-70,12);}
+function profHit(x,y){const line=prof.line;if(!line)return{};let vi=null,bd=8;
+  line.verts.forEach((o,k)=>{if(!isFinite(o.p.Z))return;const d=Math.hypot(profS2X(o.s)-x,profZ2Y(o.p.Z)-y);if(d<bd){bd=d;vi=k;}});
+  let cp=null;const cl=prof.cl;if(vi==null&&cl&&cl.n&&cloud){let b2=36;const za=cloud.zAdj;
+    for(let k=0;k<cl.n;k++){const dx=profS2X(cl.S[k])-x;if(dx>6||dx<-6)continue;const dy=profZ2Y(cloud.Z[cl.I[k]]+za)-y,d=dx*dx+dy*dy;if(d<b2){b2=d;cp=k;}}}
+  return{vi,cp};}
+// map overlay: corridor band, hover marker
+function drawProfMap(proj,is3d){if(!prof||!prof.open||!prof.line||!prof.line.pts.length)return;const P=profParams(),pts=prof.line.pts;
+  if(!is3d&&prof.cl){const w=P.w;ctx.save();ctx.fillStyle='rgba(41,211,232,.10)';ctx.strokeStyle='rgba(41,211,232,.55)';ctx.lineWidth=1;ctx.setLineDash([5,4]);
+    for(let k=1;k<pts.length;k++){const a=pts[k-1],b=pts[k],dx=b.E-a.E,dy=b.N-a.N,L=Math.hypot(dx,dy);if(L<1e-9)continue;const nx=dy/L*w,ny=-dx/L*w;
+      const q=[proj(a.E+nx,a.N+ny),proj(b.E+nx,b.N+ny),proj(b.E-nx,b.N-ny),proj(a.E-nx,a.N-ny)];
+      ctx.beginPath();ctx.moveTo(q[0][0],q[0][1]);q.slice(1).forEach(s=>ctx.lineTo(s[0],s[1]));ctx.closePath();ctx.fill();
+      ctx.beginPath();ctx.moveTo(q[0][0],q[0][1]);ctx.lineTo(q[1][0],q[1][1]);ctx.moveTo(q[2][0],q[2][1]);ctx.lineTo(q[3][0],q[3][1]);ctx.stroke();}
+    ctx.restore();}
+  const m=prof.mapHover;if(m){const s=proj(m.E,m.N,m.Z!=null?m.Z:0);ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(s[0],s[1],7,0,7);ctx.stroke();
+    ctx.fillStyle='#29d3e8';ctx.beginPath();ctx.arc(s[0],s[1],3,0,7);ctx.fill();ctx.restore();}}
+function profCsv(){const line=prof.line;if(!line)return;const c=cloud,gl=prof.gl;
+  const rows=['Point,Station,Northing,Easting,Z,LidarGroundZ,DiffZ,Description'];
+  line.verts.forEach(o=>{const p=o.p,gz=c&&gl?profGroundAt(gl,o.s):null,lz=gz!=null?gz+c.zAdj:null;
+    rows.push([p.id,o.s.toFixed(3),p.N.toFixed(3),p.E.toFixed(3),isFinite(p.Z)?p.Z.toFixed(3):'',lz!=null?lz.toFixed(3):'',lz!=null&&isFinite(p.Z)?(p.Z-lz).toFixed(3):'','"'+String(p.desc||'').replace(/"/g,'""')+'"'].join(','));});
+  if(gl){rows.push('');rows.push('LidarStation,LidarGroundZ');gl.pts.forEach(q=>rows.push(q.s.toFixed(2)+','+(q.z+c.zAdj).toFixed(3)));}
+  const f=getFig(prof.figId),base=(($('jobpill').textContent||'job').replace(/\s+/g,'_'))+'_profile_'+(f?f.code:'line');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\r\n')+'\r\n'],{type:'text/csv'}));a.download=base+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);hud('profile CSV saved');}
+function profPng(){const cv=$('profCv');const f=getFig(prof.figId);const a=document.createElement('a');a.href=cv.toDataURL('image/png');
+  a.download=(($('jobpill').textContent||'job').replace(/\s+/g,'_'))+'_profile_'+(f?f.code:'line')+'.png';a.click();hud('profile image saved');}
+(function wireProfile(){const cv=$('profCv');
+  $('profClose').onclick=closeProfile;$('profFit').onclick=()=>{prof.v=null;$('profVE').value='';profSchedule();};
+  $('profCsv').onclick=profCsv;$('profPng').onclick=profPng;
+  $('profW').oninput=()=>{$('profWR').value=Math.min(25,+$('profW').value||1);profTick();};
+  $('profWR').oninput=()=>{$('profW').value=$('profWR').value;profTick();};
+  ['profCloud','profGnd','profGLine'].forEach(id=>$(id).onchange=()=>{prof.cKey='x';profTick(true);draw();});
+  $('profCol').onchange=profSchedule;$('profSz').oninput=profSchedule;$('profVE').oninput=()=>{if(!(+$('profVE').value>0))prof.v=null;profSchedule();};
+  $('profFollow').onchange=()=>profTick();
+  cv.addEventListener('wheel',e=>{if(!prof.v)return;e.preventDefault();const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,f=e.deltaY<0?1.2:1/1.2;
+    const s=profX2S(x),z=profY2Z(y);prof.v.sx*=f;prof.v.x0=s-x/prof.v.sx;prof.v.zc=z+(y-prof.v.yc)/(prof.v.sx*prof.v.ve);profSchedule();},{passive:false});
+  cv.addEventListener('pointerdown',e=>{if(!prof.v)return;const r=cv.getBoundingClientRect();prof.drag={x:e.clientX,y:e.clientY,x0:prof.v.x0,zc:prof.v.zc,moved:false,px:e.clientX-r.left,py:e.clientY-r.top};
+    try{cv.setPointerCapture(e.pointerId);}catch(_){}});
+  cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const d=prof.drag;
+    if(d&&prof.v){const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.abs(dx)+Math.abs(dy)>3)d.moved=true;
+      if(d.moved){prof.v.x0=d.x0-dx/prof.v.sx;prof.v.zc=d.zc+dy/(prof.v.sx*prof.v.ve);prof.hover=null;profSchedule();return;}}
+    if(!prof.v||!prof.line)return;const hit=profHit(x,y);prof.hover={x,y,vi:hit.vi,cp:hit.cp};
+    const s=profX2S(x);let m=null;if(hit.cp!=null&&cloud){const i=prof.cl.I[hit.cp];m={E:cloud.E[i],N:cloud.N[i],Z:cloud.Z[i]+cloud.zAdj};}
+    else if(hit.vi!=null){const p=prof.line.verts[hit.vi].p;m={E:p.E,N:p.N,Z:p.Z};}
+    else if(s>=0&&s<=prof.line.L){const q=profAtSta(prof.line.pts,s);m={E:q.E,N:q.N,Z:q.Z};}
+    prof.mapHover=m;profSchedule();draw();});
+  cv.addEventListener('pointerup',e=>{const d=prof.drag;prof.drag=null;if(!d||d.moved||!prof.line)return;const hit=profHit(d.px,d.py);
+    if(hit.vi!=null){const o=prof.line.verts[hit.vi];sel=o.i;selSet.clear();inspect();zoomToPoint(o.i);hud(`pt ${o.p.id} selected`);profSchedule();}});
+  cv.addEventListener('pointerleave',()=>{prof.hover=null;prof.mapHover=null;profSchedule();draw();});
+  if(window.ResizeObserver)new ResizeObserver(()=>{if(prof.open){prof.v=prof.v?Object.assign(prof.v,{yc:14+(cv.clientHeight-40)/2}):null;profSchedule();}}).observe(cv);
+  makeDraggable($('profPanel'),$('profHead'),()=>({left:0,top:0,right:innerWidth,bottom:innerHeight}));})();
 function xsCompute(){const a=xsAlign,c=cloud,P=xsParams(),L=xsLen(a);
   const bad=!(P.W>0)?'section width':!(P.I>0)?'interval':!(P.sp>0)?'point spacing':!(P.r>0)?'search radius':'';
   if(bad)return{err:`enter a positive ${bad}`,secs:[],L};
