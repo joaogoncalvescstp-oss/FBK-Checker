@@ -306,7 +306,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="asBtn" title="Restore work auto-saved in this browser (last 5 jobs)">🕘 Restore</button>
     <button class="btn ghost" id="helpBtn" title="Help — quick start, tool reference, description-key codes, and the built-in curb cross-section database">❓ Help</button>
     <button class="btn gold sideToggle" id="sideToggleBtn" title="Show inspector">☰ Inspector</button>
-    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍊 ORANGE</span>
+    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍓 STRAWBERRY</span>
   </div>
 
   <div class="main">
@@ -372,6 +372,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
         <div id="cbInfo" style="font-weight:400;color:var(--ink)"></div>
         <div class="dlnRow"><span title="How many of the loaded points are drawn (display only — snapping in 2D, POLY and XSEC use them all)">Shown</span><input type="range" id="cbDens" min="1" max="100" step="1" value="10"><span id="cbDensV">10%</span></div>
         <div class="dlnRow"><label title="Smooth out lidar ground noise: on = use the smoothing set in 📊 Fit / 📈 Profile (or Auto-fit's pick), off = raw lidar. Also smooths the Z you get when snapping to the cloud, and the view: in 3D (and elevation colours) ground points are drawn on a smoothed surface over the same radius and low noise is hidden"><input type="checkbox" id="cbSmooth">Smooth ground</label><span id="cbSmoothV" style="font-weight:400"></span></div>
+        <div class="dlnRow" title="How the view smooths the ground. Edge-preserving (bilateral filter, Tomasi &amp; Manduchi 1998, with edge-aware minmod slopes): flat and evenly sloping ground is averaged over the whole smoothing radius, but ground on the other side of a sharp break (curb face, wall, ditch edge) gets almost no weight, so hard edges stay hard. Keep steps over: a height jump bigger than this counts as an edge (blank = auto, about 2.5× the lidar noise) — lower keeps smaller steps, higher smooths more."><label style="font-weight:400">style <select id="cbSmStyle"><option value="edge" selected>edge-preserving (keeps curbs)</option><option value="soft">Gaussian (soft)</option></select></label><label style="font-weight:400">keep steps over <input type="number" id="cbSmAng" min="0.02" max="2" step="0.02" placeholder="auto" style="width:56px">ft</label></div>
         <div class="dlnRow"><label class="file cbFile" title="Add more .laz / .las files to the loaded cloud">＋ Add files<input type="file" id="lazAddInput" accept=".laz,.las" multiple></label><button id="cbCtr" title="Contours: draw a polygon (or use the last one) and make contour lines from the lidar inside it">〰 Contours</button><button id="cbSurf" title="Surface: draw a polygon (or use the last one) and make a LandXML TIN surface from the lidar inside it">△ Surface</button><button id="cbFit" title="Fit report: how well the survey shots sit on the point cloud (vertical differences, by code, outliers, estimated shift)">📊 Fit</button><button id="cbSettings" title="Elevation adjustment, coordinate system, colour, classes">⚙ Settings</button><button id="cbHide" title="Hide this panel (☁ Cloud shows it again)">✕</button></div>
       </div>
       <div class="vex" id="vex">
@@ -798,6 +799,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
       <div class="field"><label>Drop contours shorter than (ft)</label><input type="number" id="ctrMinLen" value="5" min="0" step="1"></div>
       <div class="field"><label>DXF label height (ft, 0 = none)</label><input type="number" id="ctrLblH" value="1" min="0" step="0.25"></div>
     </div>
+        <label id="ctrSmTypeRow" style="display:flex;align-items:center;gap:6px;font-size:12px" title="Average: each pass is a 3×3 1-2-1 average — smooth but softens curbs and edges. Edge-preserving: neighbours are only mixed where their height fits the node's own plane within the lidar noise (bilateral filter with edge-aware slopes), so flat ground is smoothed and curb faces / breaks stay sharp; the passes box sets how strong it is.">Smoothing type <select id="ctrSmType" class="mSel" style="width:auto"><option value="edge" selected>edge-preserving (keeps curbs)</option><option value="avg">average (1-2-1, softens edges)</option></select></label>
     <label id="ctrGndRow" style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" id="ctrGnd" checked>Ground class only</label>
     <label id="ctrSmRow" style="display:flex;align-items:center;gap:6px;font-size:12px" title="Use the lidar as smoothed by ☁ Smooth ground (the same smoothed points the 3D view shows): ground points on the smoothed surface, low noise left out. Untick for the raw lidar."><input type="checkbox" id="ctrSm">Use the smoothed lidar (☁ Smooth ground)<span id="ctrSmV" style="font:11px var(--mono);color:var(--mut)"></span></label>
     <div class="field3" style="margin-top:8px">
@@ -835,6 +837,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
       <div class="field"><label>Smoothing passes</label><input type="number" id="surfSmooth" value="1" min="0" max="10" step="1"></div>
       <div class="field"><label>Fill gaps up to (cells)</label><input type="number" id="surfFill" value="3" min="0" step="1"></div>
     </div>
+        <label id="surfSmTypeRow" style="display:flex;align-items:center;gap:6px;font-size:12px" title="Average: each pass is a 3×3 1-2-1 average — smooth but softens curbs and edges. Edge-preserving: neighbours are only mixed where their height fits the node's own plane within the lidar noise (bilateral filter with edge-aware slopes), so flat ground is smoothed and curb faces / breaks stay sharp; the passes box sets how strong it is.">Smoothing type <select id="surfSmType" class="mSel" style="width:auto"><option value="edge" selected>edge-preserving (keeps curbs)</option><option value="avg">average (1-2-1, softens edges)</option></select></label>
     <label id="surfGndRow" style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" id="surfGnd" checked>Ground class only</label>
     <label id="surfSmRow" style="display:flex;align-items:center;gap:6px;font-size:12px" title="Use the lidar as smoothed by ☁ Smooth ground (the same smoothed points the 3D view shows): ground points on the smoothed surface, low noise left out. Untick for the raw lidar."><input type="checkbox" id="surfSm">Use the smoothed lidar (☁ Smooth ground)<span id="surfSmV" style="font:11px var(--mono);color:var(--mut)"></span></label>
     <label style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" id="surfShade" checked>Show a shaded preview on the drawing</label>
@@ -1103,7 +1106,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const FRUITS=['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍌','🍐','🥥'];
 // VERSION MARKER — bumped on every push so you can confirm the page isn't cached.
 // If the badge below matches what Claude said it pushed, you have the latest build.
-const VERSION={fruit:'🍊',name:'ORANGE',build:154};
+const VERSION={fruit:'🍓',name:'STRAWBERRY',build:155};
 function randomFruit(){return FRUITS[Math.floor(Math.random()*FRUITS.length)];}
 function rotateFruit(){const badge=$('fruitBadge');badge.style.transform='rotate(360deg)';setTimeout(()=>{badge.style.transform='rotate(0deg)';},200);}
 function showVersion(){const b=$('fruitBadge');b.textContent=`${VERSION.fruit} ${VERSION.name}`;b.title=`Build ${VERSION.build} · ${VERSION.name} — if this matches what Claude pushed, you're on the latest (no cache)`;}
@@ -6328,16 +6331,43 @@ let cloudOff=null,cloudImg=null;
 // Gaussian of σ ≈ radius/2. Ground points are drawn on that surface; points well below it (low noise) are hidden.
 var cloudSmJob=0;
 function cloudSmKey(c){if(!c||!smoothIsOn())return '';const sp=smoothGroundSpec(),r=sp?sp.r:(+$('profAlong').value||0);if(!(r>0))return '';
-  return [c.n,c.ver||0,r,sp&&!sp.gnd?0:1].join('|');}
+  return [c.n,c.ver||0,r,sp&&!sp.gnd?0:1,$('cbSmStyle').value,(+$('cbSmAng').value>0?+$('cbSmAng').value:'auto')].join('|');}
 function cloudDispZ(c){const k=cloudSmKey(c);if(!k)return null;if(c.zsKey===k)return c.ZD;
   if(c.zsPend!==k){c.zsPend=k;clearTimeout(cloudSmJob);
     cloudSmJob=setTimeout(()=>{if(cloud!==c||c.zsPend!==k)return;hud('smoothing the point cloud for the view…');
       setTimeout(()=>{if(cloud!==c||c.zsPend!==k)return;cloudSmoothBuild(c,k);c.zsPend=null;draw();const I=c.zsInfo;
-        if(I)hud(I.err?'⚠ smoothed view: '+I.err:`smoothed view: ${I.nSnap.toLocaleString()} ground pts drawn on the smoothed surface${I.nHide?`, ${I.nHide.toLocaleString()} low-noise pts hidden`:''} · grid ${I.cs.toFixed(2)} ft, ${I.npass} passes ≈ ${I.r} ft · ${Math.round(I.ms)} ms`);},30);},250);}
+        if(I)hud(I.err?'⚠ smoothed view: '+I.err:`smoothed view: ${I.nSnap.toLocaleString()} ground pts drawn on the smoothed surface${I.nHide?`, ${I.nHide.toLocaleString()} low-noise pts hidden`:''} · ${I.edge?`edge-preserving (steps over ${(2.5*I.h).toFixed(2)} ft kept)`:'Gaussian'} · grid ${I.cs.toFixed(2)} ft, ${I.npass} passes ≈ ${I.r} ft · ${Math.round(I.ms)} ms`);},30);},250);}
   return c.zsKey?c.ZD:null;}     // show the previous smoothing until the new one is ready
-function cloudSmoothBuild(c,k){const t0=performance.now(),P=k.split('|'),r=+P[2],gWant=P[3]==='1',n=c.n,b=c.b,E=c.E,N=c.N,Z=c.Z,C=c.C;
+// build 155 — edge-preserving smoothing of a height grid: a bilateral filter (Tomasi & Manduchi 1998) on heights, with
+// the range term measured against the node's own plane so even slopes are not mistaken for edges. The plane's slope uses
+// the minmod limiter (the smaller of the left/right slopes, 0 if they disagree — van Leer 1979, as in TVD schemes), so a
+// node beside a curb face takes its slope from its own side, not across the step. Neighbours whose plane-predicted height
+// is more than a few noise-σ away (the other side of a break) get ~zero weight: flat/even ground is averaged over the
+// whole window, hard edges stay hard. sc = spatial σ in cells; h = range σ in ft (auto from the grid's own noise).
+function edgeGrid(z,nx,ny,cs,o){const NN=nx*ny,ok=q=>z[q]===z[q];let sc=Math.max(0.6,o.sc||1);
+  const sp=Math.min(sc,2),R=Math.max(1,Math.min(4,Math.ceil(2*sp))),iters=Math.max(2,Math.min(20,Math.round(sc*sc/(sp*sp))));
+  let h=o.h;if(!(h>0)){const r=[];const st=Math.max(1,Math.floor(NN/40000));
+    for(let q=st;q<NN-nx;q+=st){const i=q%nx;if(i<1||i>=nx-1||q<nx||!ok(q)||!ok(q-1)||!ok(q+1)||!ok(q-nx)||!ok(q+nx))continue;r.push(Math.abs(z[q]-(z[q-1]+z[q+1]+z[q-nx]+z[q+nx])/4));}
+    r.sort((x,y)=>x-y);const sig=r.length?1.4826*r[r.length>>1]/1.118:0.05;h=Math.min(0.4,Math.max(0.04,2.5*sig));}
+  const W=[];for(let dj=-R;dj<=R;dj++)for(let di=-R;di<=R;di++)W.push([di,dj,Math.exp(-(di*di+dj*dj)/(2*sp*sp))]);
+  const mm=(p,q)=>p*q<=0?0:Math.abs(p)<Math.abs(q)?p:q,GX=new Float32Array(NN),GY=new Float32Array(NN);let a=z.slice(),b=new Float32Array(NN);const i2h=1/(2*h*h);
+  for(let it=0;it<iters;it++){
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const q=j*nx+i;if(a[q]!==a[q]){GX[q]=GY[q]=0;continue;}
+      const l=i>0&&a[q-1]===a[q-1]?(a[q]-a[q-1])/cs:NaN,r=i<nx-1&&a[q+1]===a[q+1]?(a[q+1]-a[q])/cs:NaN,d=j>0&&a[q-nx]===a[q-nx]?(a[q]-a[q-nx])/cs:NaN,u=j<ny-1&&a[q+nx]===a[q+nx]?(a[q+nx]-a[q])/cs:NaN;
+      GX[q]=l===l&&r===r?mm(l,r):l===l?l:r===r?r:0;GY[q]=d===d&&u===u?mm(d,u):d===d?d:u===u?u:0;}
+    const m9=[];
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const q=j*nx+i,zq=a[q];if(zq!==zq){b[q]=NaN;continue;}const gx=GX[q]*cs,gy=GY[q]*cs;let s2=0,w2=0;
+      // range reference = median of the 3×3 plane predictions (not the node itself), so a lone spike node is pulled in
+      m9.length=0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=nx||jj>=ny)continue;const v=a[jj*nx+ii];if(v===v)m9.push(v-gx*di-gy*dj);}
+      m9.sort((x,y)=>x-y);const zr=m9[(m9.length-1)>>1];
+      for(const[di,dj,ws]of W){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=nx||jj>=ny)continue;const v=a[jj*nx+ii];if(v!==v)continue;
+        const pr=v-gx*di-gy*dj,e=pr-zr,w=ws*Math.exp(-e*e*i2h);s2+=w*pr;w2+=w;}
+      b[q]=w2>0?s2/w2:zq;}
+    const t=a;a=b;b=t;}
+  return{z:a,GX,GY,h,R,iters};}
+function cloudSmoothBuild(c,k){const t0=performance.now(),P=k.split('|'),r=+P[2],gWant=P[3]==='1',edge=P[4]==='edge',stepFt=+P[5]>0?+P[5]:0,n=c.n,b=c.b,E=c.E,N=c.N,Z=c.Z,C=c.C;
   const useG=gWant&&(c.clsCount[2]||0)>0,nG=useG?c.clsCount[2]:n,area=Math.max(1,(b.maxE-b.minE)*(b.maxN-b.minN));
-  const cs=Math.max(0.25,r/3,Math.sqrt(area/4e6),Math.sqrt(4*area/Math.max(1,nG)));
+  const cs=Math.max(0.25,edge?Math.min(r/3,1):r/3,Math.sqrt(area/(edge?2.5e6:4e6)),Math.sqrt(4*area/Math.max(1,nG)));   // edge: keep the grid fine enough to resolve a curb
   const x0=b.minE-cs,y0=b.minN-cs,nx=Math.ceil((b.maxE-b.minE)/cs)+3,ny=Math.ceil((b.maxN-b.minN)/cs)+3,NN=nx*ny;
   const isCand=useG?(i=>C[i]===2):(i=>C[i]!==7&&C[i]!==18);
   const cnt=new Uint32Array(NN),cell=new Int32Array(n);let used=0;
@@ -6354,8 +6384,9 @@ function cloudSmoothBuild(c,k){const t0=performance.now(),P=k.split('|'),r=+P[2]
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const q=j*nx+i;if(z[q]===z[q])continue;let s2=0,m=0;
       for(let dj=-1;dj<=1;dj++){const jj=j+dj;if(jj<0||jj>=ny)continue;for(let di=-1;di<=1;di++){const ii=i+di;if((!di&&!dj)||ii<0||ii>=nx)continue;const v=z[jj*nx+ii];if(v===v){s2+=v;m++;}}}
       if(m){z2[q]=s2/m;ch++;}}z=z2;if(!ch)break;}
-  const npass=Math.max(1,Math.min(60,Math.round(r*r/(2*cs*cs))));let t=new Float32Array(NN);   // separable 1-2-1 passes
-  for(let pass=0;pass<npass;pass++){
+  let npass=Math.max(1,Math.min(60,Math.round(r*r/(2*cs*cs)))),S=null;let t=new Float32Array(NN);   // separable 1-2-1 passes
+  if(edge){const F=edgeGrid(z,nx,ny,cs,{sc:r/(2*cs),h:stepFt?stepFt/2.5:null});z=F.z;S=F;npass=F.iters;}
+  else for(let pass=0;pass<npass;pass++){
     for(let j=0;j<ny;j++){const o=j*nx;for(let i=0;i<nx;i++){const v=z[o+i];if(v!==v){t[o+i]=v;continue;}let s2=2*v,w=2;
       if(i>0){const a=z[o+i-1];if(a===a){s2+=a;w++;}}if(i<nx-1){const a=z[o+i+1];if(a===a){s2+=a;w++;}}t[o+i]=s2/w;}}
     for(let j=0;j<ny;j++){const o=j*nx;for(let i=0;i<nx;i++){const v=t[o+i];if(v!==v){z[o+i]=v;continue;}let s2=2*v,w=2;
@@ -6364,15 +6395,23 @@ function cloudSmoothBuild(c,k){const t0=performance.now(),P=k.split('|'),r=+P[2]
   const zs=i=>{const fx=(E[i]-x0)/cs,fy=(N[i]-y0)/cs,i0=Math.max(0,Math.min(nx-2,Math.floor(fx))),j0=Math.max(0,Math.min(ny-2,Math.floor(fy))),ax=fx-i0,ay=fy-j0;
     let s2=0,w=0;const add=(q,ww)=>{const v=z[q];if(v===v&&ww>0){s2+=v*ww;w+=ww;}};
     add(j0*nx+i0,(1-ax)*(1-ay));add(j0*nx+i0+1,ax*(1-ay));add((j0+1)*nx+i0,(1-ax)*ay);add((j0+1)*nx+i0+1,ax*ay);return w>0?s2/w:NaN;};
+  // edge-preserving: each of the 4 surrounding nodes predicts the point's Z from its own smoothed plane; where they agree
+  // (even ground) blend them, where they disagree (a curb face between them) take the plane on the point's own side
+  const zsEdge=i=>{const fx=(E[i]-x0)/cs,fy=(N[i]-y0)/cs,i0=Math.max(0,Math.min(nx-2,Math.floor(fx))),j0=Math.max(0,Math.min(ny-2,Math.floor(fy))),ax=fx-i0,ay=fy-j0;
+    let lo=Infinity,hi=-Infinity,best=NaN,bd=Infinity,s2=0,w=0;
+    for(const[q,dx,dy,ww]of[[j0*nx+i0,ax,ay,(1-ax)*(1-ay)],[j0*nx+i0+1,ax-1,ay,ax*(1-ay)],[(j0+1)*nx+i0,ax,ay-1,(1-ax)*ay],[(j0+1)*nx+i0+1,ax-1,ay-1,ax*ay]]){
+      const v=z[q];if(v!==v)continue;const pz=v+(S.GX[q]*dx+S.GY[q]*dy)*cs;if(pz<lo)lo=pz;if(pz>hi)hi=pz;
+      const d=Math.abs(Z[i]-pz);if(d<bd){bd=d;best=pz;}if(ww>0){s2+=pz*ww;w+=ww;}}
+    return hi-lo<0.08?(w>0?s2/w:best):best;};
   const ZD=new Float32Array(n),HD=new Uint8Array(n);
-  for(let i=0;i<n;i++)ZD[i]=zs(i);
+  for(let i=0;i<n;i++)ZD[i]=edge?zsEdge(i):zs(i);
   const st=Math.max(1,Math.floor(n/200000)),res=[];for(let i=0;i<n;i+=st)if(cell[i]>=0&&ZD[i]===ZD[i])res.push(Z[i]-ZD[i]);   // robust spread of ground about the surface
   res.sort((p,q2)=>p-q2);const md=res.length?res[res.length>>1]:0,ad=res.map(v=>Math.abs(v-md)).sort((p,q2)=>p-q2),sig=res.length?1.4826*ad[ad.length>>1]:0.1;
   const tolLo=Math.max(1,4*sig),tolHi=Math.max(0.5,3*sig);let nSnap=0,nHide=0;
   for(let i=0;i<n;i++){const s2=ZD[i];if(s2!==s2){ZD[i]=Z[i];continue;}const d=Z[i]-s2;
     if(d<-tolLo){HD[i]=1;nHide++;ZD[i]=Z[i];continue;}
     if(useG?C[i]===2:(cell[i]>=0&&d<=tolHi)){nSnap++;}else ZD[i]=Z[i];}
-  c.ZD=ZD;c.zdHide=HD;c.zsKey=k;c.zsInfo={cs,npass,r,sig,nSnap,nHide,ms:performance.now()-t0};}
+  c.ZD=ZD;c.zdHide=HD;c.zsKey=k;c.zsInfo={cs,npass,r,sig,nSnap,nHide,edge,h:S&&S.h,ms:performance.now()-t0};}
 // build 154 — the smoothed points for exports (surface, contours, polygon CSV, cross sections): built now if not ready
 function cloudSmZ(c){const k=cloudSmKey(c);if(!k)return null;if(c.zsKey!==k){cloudSmoothBuild(c,k);c.zsPend=null;}return c.zsKey===k&&c.ZD?{Z:c.ZD,H:c.zdHide}:null;}
 function smOptSync(id){const cb=$(id+'Sm');if(!cb)return;const on=!!(cloud&&smoothIsOn()),sp=on?smoothGroundSpec():null;cb.disabled=!on;cb.checked=on;
@@ -6666,7 +6705,7 @@ const CTR_MAX_NODES=4000000;
 function ctrParams(){const v=id=>parseFloat($(id).value);
   return{I:v('ctrInt'),maj:Math.max(1,Math.round(v('ctrMaj'))||5),cs:v('ctrCell'),mode:$('ctrZMode').value,fill:Math.max(0,Math.round(v('ctrFill'))||0),
     smooth:Math.max(0,Math.min(10,Math.round(v('ctrSmooth'))||0)),simp:Math.max(0,v('ctrSimp')||0),minLen:Math.max(0,v('ctrMinLen')||0),
-    gnd:$('ctrGnd').checked&&!$('ctrGndRow').hidden,sm:smOptOn('ctr'),lblH:Math.max(0,v('ctrLblH')||0),
+    gnd:$('ctrGnd').checked&&!$('ctrGndRow').hidden,sm:smOptOn('ctr'),smType:$('ctrSmType').value,lblH:Math.max(0,v('ctrLblH')||0),
     codeMin:($('ctrCodeMin').value.trim().split(/\s+/)[0]||'CONT').toUpperCase(),codeMaj:($('ctrCodeMaj').value.trim().split(/\s+/)[0]||'CONTM').toUpperCase(),
     start:parseInt($('ctrStart').value,10)};}
 function ctrBox(poly){let minE=Infinity,maxE=-Infinity,minN=Infinity,maxN=-Infinity;
@@ -6711,6 +6750,7 @@ function cloudDEM(o){const c=cloud,poly=polyShape;
       for(let dj=-1;dj<=1;dj++){const jj=j+dj;if(jj<0||jj>=ny)continue;for(let di=-1;di<=1;di++){const ii=i+di;if((!di&&!dj)||ii<0||ii>=nx)continue;const v=z[jj*nx+ii];if(v===v)nb.push(v);}}
       if(nb.length<3)continue;nb.sort((p,q)=>p-q);const m=nb.length&1?nb[nb.length>>1]:(nb[nb.length/2-1]+nb[nb.length/2])/2;
       if(Math.abs(z[k]-m)>o.spike){z2[k]=m;nSpike++;}}z=z2;}
+  if(o.smType==='edge'&&o.smooth>0){z=edgeGrid(z,nx,ny,cs,{sc:Math.sqrt(o.smooth)}).z;}else
   for(let pass=0;pass<o.smooth;pass++){const z2=z.slice();                         // 1-2-1 smoothing over the cells that have a value
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i;if(z[k]!==z[k])continue;let s=0,w=0;
       for(let dj=-1;dj<=1;dj++){const jj=j+dj;if(jj<0||jj>=ny)continue;for(let di=-1;di<=1;di++){const ii=i+di;if(ii<0||ii>=nx)continue;const v=z[jj*nx+ii];if(v!==v)continue;const ww=(di?1:2)*(dj?1:2);s+=v*ww;w+=ww;}}
@@ -6723,7 +6763,7 @@ function cloudDEM(o){const c=cloud,poly=polyShape;
 function ctrCompute(){const c=cloud,poly=polyShape,P=ctrParams();
   if(!c||!c.n)return{err:'no point cloud loaded',P};if(!poly||poly.length<3)return{err:'no polygon',P};
   if(!(P.I>0))return{err:'set a contour interval above 0',P};if(!(P.cs>0))return{err:'set a grid cell size above 0',P};
-  const t0=performance.now(),G=cloudDEM({cs:P.cs,fill:P.fill,smooth:P.smooth,mode:P.mode,gnd:P.gnd,spike:0,sm:P.sm});
+  const t0=performance.now(),G=cloudDEM({cs:P.cs,fill:P.fill,smooth:P.smooth,mode:P.mode,gnd:P.gnd,spike:0,sm:P.sm,smType:P.smType});
   if(G.err)return{err:G.err,P};const{z,nx,ny,x0,y0,cs,used,zmin,zmax}=G,NN=nx*ny;
   const I=P.I,k0=Math.ceil(zmin/I-1e-9),k1=Math.floor(zmax/I+1e-9),nL=k1-k0+1;
   if(nL<=0)return{err:`the surface is flat at this interval (Z ${zmin.toFixed(2)}–${zmax.toFixed(2)})`,P};
@@ -6830,7 +6870,7 @@ $('ctrCancel').onclick=closeCtrDialog;$('ctrDxf').onclick=ctrExportDXF;$('ctrCre
 $('ctrClear').onclick=()=>{ctrRes=null;ctrCtx=null;$('ctrScrim').classList.remove('show');draw();hud('contours cleared');};
 $('ctrScrim').onclick=e=>{if(e.target===$('ctrScrim'))closeCtrDialog();};
 ['ctrInt','ctrMaj','ctrCell','ctrFill','ctrSmooth','ctrSimp','ctrMinLen','ctrStart'].forEach(id=>$(id).addEventListener('input',()=>ctrRefresh(false)));
-['ctrZMode','ctrGnd','ctrSm'].forEach(id=>$(id).addEventListener('change',()=>ctrRefresh(true)));
+['ctrZMode','ctrGnd','ctrSm','ctrSmType'].forEach(id=>$(id).addEventListener('change',()=>ctrRefresh(true)));
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ctrScrim').classList.contains('show')){e.preventDefault();e.stopPropagation();closeCtrDialog();}},true);
 
 /* ---------- build 143 — △ LandXML TIN surface from the point cloud inside a ⬠ POLY polygon ----------
@@ -6934,7 +6974,7 @@ const SURF_MAX_TRI=4000000;
 function surfParams(){const v=id=>parseFloat($(id).value);
   return{cs:v('surfCell'),mode:$('surfZMode').value,fill:Math.max(0,Math.round(v('surfFill'))||0),smooth:Math.max(0,Math.min(10,Math.round(v('surfSmooth'))||0)),
     spike:Math.max(0,v('surfSpike')||0),gnd:$('surfGnd').checked&&!$('surfGndRow').hidden,name:($('surfName').value.trim()||'LIDAR'),
-    sm:smOptOn('surf'),method:$('surfMethod').value,tol:Math.max(0.005,v('surfTol')||0.1),maxPts:Math.max(100,Math.round(v('surfMax'))||250000)};}
+    sm:smOptOn('surf'),smType:$('surfSmType').value,method:$('surfMethod').value,tol:Math.max(0.005,v('surfTol')||0.1),maxPts:Math.max(100,Math.round(v('surfMax'))||250000)};}
 function surfCompute(){const P=surfParams(),t0=performance.now(),G=cloudDEM(P);if(G.err)return{err:G.err,P};
   const{z,nx,ny}=G;let nTri=0,nPt=0;const ok=k=>z[k]===z[k];
   for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,c4=[a,a+1,a+nx+1,a+nx].filter(ok).length;nTri+=c4===4?2:c4===3?1:0;}
@@ -7010,7 +7050,7 @@ function surfLandXML(R){const{z,nx,ny,x0,y0,cs}=R,idOf=new Int32Array(nx*ny),pts
     if(n===4){if(Math.abs(z[a]-z[c])<=Math.abs(z[b]-z[d])){tri(a,b,c);tri(a,c,d);}else{tri(a,b,d);tri(b,c,d);}}   // counter-clockwise in E,N
     else if(n===3){const q=[a,b,c,d].filter(ok);tri(q[0],q[1],q[2]);}}
   const now=new Date(),dt=now.toISOString().slice(0,10),tm=now.toTimeString().slice(0,8),P=R.P;
-  const desc=`from lidar: ${T?`adaptive TIN, tolerance ${P.tol} ft (max deviation ${T.maxErr.toFixed(3)} ft), `:''}grid ${cs} ft, ${P.mode} per cell, spike ${P.spike} ft, ${P.smooth} smoothing pass(es), fill ${P.fill}, ${P.gnd?'ground only':'shown classes'}, ${R.sm?'smoothed lidar ('+($('surfSmV').textContent.replace(/^ — /,''))+')':'raw lidar'}, Z adj ${cloud.zAdj}`;
+  const desc=`from lidar: ${T?`adaptive TIN, tolerance ${P.tol} ft (max deviation ${T.maxErr.toFixed(3)} ft), `:''}grid ${cs} ft, ${P.mode} per cell, spike ${P.spike} ft, ${P.smooth} ${P.smType==='edge'?'edge-preserving':'1-2-1'} smoothing pass(es), fill ${P.fill}, ${P.gnd?'ground only':'shown classes'}, ${R.sm?'smoothed lidar ('+($('surfSmV').textContent.replace(/^ — /,''))+')':'raw lidar'}, Z adj ${cloud.zAdj}`;
   return['<?xml version="1.0" encoding="UTF-8"?>',
     `<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.landxml.org/schema/LandXML-1.2 http://www.landxml.org/schema/LandXML-1.2/LandXML-1.2.xsd" date="${dt}" time="${tm}" version="1.2" language="English" readOnly="false">`,
     '<Units><Imperial areaUnit="squareFoot" linearUnit="USSurveyFoot" volumeUnit="cubicYard" temperatureUnit="fahrenheit" pressureUnit="inchHG" diameterUnit="inch" angularUnit="decimal degrees" directionUnit="decimal degrees"/></Units>',
@@ -7037,7 +7077,7 @@ $('surfClear').onclick=()=>{if(surfTinJob)surfTinJob.cancel=true;surfTinJob=null
 $('surfScrim').onclick=e=>{if(e.target===$('surfScrim'))closeSurfDialog();};
 $('surfName').addEventListener('input',()=>{openSurfDialog.named=true;if(surfRes)surfRes.P.name=$('surfName').value.trim()||'LIDAR';});
 ['surfCell','surfSpike','surfSmooth','surfFill','surfTol','surfMax'].forEach(id=>$(id).addEventListener('input',()=>surfRefresh(false)));
-['surfZMode','surfGnd','surfMethod','surfSm'].forEach(id=>$(id).addEventListener('change',()=>surfRefresh(true)));
+['surfZMode','surfGnd','surfMethod','surfSm','surfSmType'].forEach(id=>$(id).addEventListener('change',()=>surfRefresh(true)));
 $('surfShade').addEventListener('change',()=>draw());
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('surfScrim').classList.contains('show')){e.preventDefault();e.stopPropagation();closeSurfDialog();}},true);
 
@@ -7125,6 +7165,7 @@ $('cbDens').addEventListener('input',e=>{if(!cloud)return;cloud.dens=Math.max(1,
   if(!cbRaf)cbRaf=requestAnimationFrame(()=>{cbRaf=0;draw();});});
 $('cbSettings').onclick=()=>openCloudDialog(false);
 $('cbSmooth').onchange=e=>setSmooth(e.target.checked);
+['cbSmStyle','cbSmAng'].forEach(id=>$(id).addEventListener('change',()=>{syncCbSmooth();if(prof&&prof.open){prof.cKey='x';profTick(true);}}));
 $('cbHide').onclick=()=>{cloudBoxOpen=false;syncCloudBox();hud('cloud panel hidden — ☁ Cloud shows it again');};
 $('lazAddInput').onchange=e=>{const fs=[...e.target.files];e.target.value='';loadCloudFiles(fs,true);};
 makeDraggable($('cloudBox'),$('cbTitle'),()=>document.querySelector('.stage').getBoundingClientRect());
@@ -7225,6 +7266,7 @@ const GROUND_METHODS=[
   {id:'sor',   name:'Statistical outlier removal + plane (PDAL filters.outlier)', win:false, tip:'PDAL/PCL statistical outlier removal (mean distance to 8 nearest > mean + 3σ = noise), then a plane through what is left. Weak on clusters of noise.'},
   {id:'loess', name:'Robust LOESS smoothing (Cleveland 1979)', win:true, tip:'Distance-weighted local plane with 3 bisquare robustness passes; residuals over 6·median get weight 0.'},
   {id:'pmf',   name:'Progressive morphological filter (Zhang 2003)', win:true, tip:'Grid of lowest points, morphological openings with growing windows; points above the opened surface by more than the slope-based threshold are non-ground. Low noise is removed first. Plane through the ground points.'},
+  {id:'edge',  name:'Edge-preserving bilateral plane (Tomasi & Manduchi 1998)', win:true, tip:'Keeps hard edges (curb faces, walls): a plane weighted both by distance (tricube over the radius) and by how close each point\'s Z is to the surface being fitted (Gaussian, σ from the local noise). It starts from the nearest points to the spot, so a shot on top of a curb fits the top and ignores the gutter below, and vice versa; flat ground is averaged over the whole radius.'},
   {id:'csf',   name:'Cloth simulation filter (Zhang 2016, simplified)', win:true, tip:'Flip the points upside down and drop a stiff cloth on them; points within 0.3 ft of the cloth are ground. Low noise is removed first. Plane through the ground points. Simplified local version of CSF.'},
 ];
 const GM_BY=Object.fromEntries(GROUND_METHODS.map(m=>[m.id,m]));
@@ -7232,6 +7274,16 @@ function gmRadius(mode,r,win){return GM_BY[mode]&&GM_BY[mode].win?Math.max(win,r
 function gmOptionsHTML(sel){return GROUND_METHODS.map(m=>`<option value="${m.id}"${m.id===sel?' selected':''} title="${m.tip.replace(/"/g,'&quot;')}">${m.name}</option>`).join('');}
 function lowNoiseKeep(Zs){const s=Zs.slice().sort((a,b)=>a-b),m=s[(s.length-1)>>1],ad=Zs.map(z=>Math.abs(z-m)).sort((a,b)=>a-b),mad=1.4826*ad[(ad.length-1)>>1];
   const lim=Math.max(1,5*mad);return Zs.map(z=>z>=m-lim);}
+// build 155 — bilateral (edge-preserving) local plane: weights = spatial tricube × range Gaussian on the residual, seeded from
+// the nearest points so the fit stays on the spot's own side of a break (Tomasi & Manduchi 1998; Jones et al. 2003 for surfaces)
+function edgePlane(X,Y,Zs,r){const n=Zs.length;if(n<4)return null;const d=X.map((x,k)=>Math.hypot(x,Y[k]));
+  const ord=[...Array(n).keys()].sort((a,b)=>d[a]-d[b]),m=Math.min(n,7),nz=ord.slice(0,m).map(k=>Zs[k]).sort((a,b)=>a-b);
+  const z0=nz[(m-1)>>1],ad=nz.map(z=>Math.abs(z-z0)).sort((a,b)=>a-b),sig=Math.max(0.03,1.4826*ad[(m-1)>>1]),h=Math.min(0.3,Math.max(0.08,2*sig));
+  const sw=d.map(v=>{const t=Math.min(1,v/r);return(1-t*t*t)**3;});let a=z0,bx=0,by=0,w=null;
+  for(let it=0;it<6;it++){w=Zs.map((z,k)=>{const e=z-(a+bx*X[k]+by*Y[k]);return Math.abs(e)>4*h?0:sw[k]*Math.exp(-e*e/(2*h*h));});
+    const F=fitPlane(X,Y,Zs,w);if(F&&isFinite(F.a)&&Math.abs(F.a-z0)<Math.max(1,6*h)){a=F.a;bx=F.bx;by=F.by;}
+    else{let s=0,t=0;w.forEach((v,k)=>{s+=v*Zs[k];t+=v;});if(t>0)a=s/t;bx=by=0;break;}}
+  return{a,bx,by,n:w.filter(v=>v>0.1).length,keep:w.map(v=>v>0.05)};}
 function planeOn(X,Y,Zs,keep){const F=fitPlane(X,Y,Zs,keep);if(F)return F;let s=0,n=0;Zs.forEach((z,k)=>{if(keep[k]){s+=z;n++;}});return n?{a:s/n,bx:null,by:null,n,avg:s/n}:null;}
 function sorKeep(X,Y,Zs){const n=Zs.length;if(n<5)return Zs.map(()=>true);const k=Math.min(8,n-1),md=new Float64Array(n),d=new Float64Array(n);
   const s=new Float64Array(k);for(let i=0;i<n;i++){s.fill(Infinity);for(let j=0;j<n;j++){if(j===i)continue;const v=Math.hypot(X[i]-X[j],Y[i]-Y[j],Zs[i]-Zs[j]);if(v>=s[k-1])continue;let q=k-1;while(q>0&&s[q-1]>v){s[q]=s[q-1];q--;}s[q]=v;}let t=0;for(let q=0;q<k;q++)t+=s[q];md[i]=t/k;}
@@ -7265,7 +7317,7 @@ function cloudLocalZ(c,E,N,r,filt,mode,track){
   for(let y=gy-rr;y<=gy+rr;y++){if(y<0||y>=g.gh)continue;for(let x=gx-rr;x<=gx+rr;x++){if(x<0||x>=g.gw)continue;const k=y*g.gw+x;
     for(let j=g.start[k];j<g.start[k+1];j++){const i=g.idx[j];if(filt&&!filt(i))continue;const dx=c.E[i]-E,dy=c.N[i]-N;if(dx*dx+dy*dy>r2)continue;X.push(dx);Y.push(dy);Zs.push(c.Z[i]);II.push(i);}}}
   // build 150 — big smoothing radii: thin evenly so the heavy methods stay fast (SOR is n², capped lower)
-  {const cap=mode==='sor'?300:(mode==='plane'||mode==='loess'||mode==='pmf'||mode==='csf')?2500:0;if(cap&&Zs.length>cap){const st=Zs.length/cap,a=[X,Y,Zs,II].map(()=>[]);
+  {const cap=mode==='sor'?300:(mode==='plane'||mode==='loess'||mode==='pmf'||mode==='csf'||mode==='edge')?2500:0;if(cap&&Zs.length>cap){const st=Zs.length/cap,a=[X,Y,Zs,II].map(()=>[]);
     for(let q=0;q<cap;q++){const k=Math.floor(q*st);a[0].push(X[k]);a[1].push(Y[k]);a[2].push(Zs[k]);a[3].push(II[k]);}X.length=Y.length=Zs.length=II.length=0;
     X.push(...a[0]);Y.push(...a[1]);Zs.push(...a[2]);II.push(...a[3]);}}
   const n=Zs.length;if(!n)return null;let sz=0,lo=Infinity;for(const z of Zs){sz+=z;if(z<lo)lo=z;}const avg=sz/n;
@@ -7274,6 +7326,7 @@ function cloudLocalZ(c,E,N,r,filt,mode,track){
   const rec=keep=>{let nz=0;for(let k=0;k<n;k++){const bad=!keep[k];if(bad)nz++;if(track){const t=track.get(II[k])||[0,0];t[0]++;if(bad)t[1]++;track.set(II[k],t);}}return nz;};
   const out=(F,keep)=>{const nz=rec(keep);if(!F||!isFinite(F.a)||Math.abs(F.a-avg)>Math.max(2,r*2))return{z:avg+c.zAdj,n,noise:nz};return{z:F.a+c.zAdj,n:F.n,gx:F.bx,gy:F.by,noise:nz};};
   if(mode==='loess'){const L=loessPlane(X,Y,Zs,r);if(!L)return out(null,Zs.map(()=>true));return out({a:L.a,bx:L.bx,by:L.by,n:L.n},L.keep);}
+  if(mode==='edge'){const L=edgePlane(X,Y,Zs,r);if(!L)return out(null,Zs.map(()=>true));return out({a:L.a,bx:L.bx,by:L.by,n:L.n},L.keep);}
   if(mode==='sor'){const keep=sorKeep(X,Y,Zs);return out(planeOn(X,Y,Zs,keep),keep);}
   if(mode==='pmf'){const keep=pmfKeep(X,Y,Zs,r);return out(planeOn(X,Y,Zs,keep),keep);}
   if(mode==='csf'){const keep=csfKeep(X,Y,Zs,r);return out(planeOn(X,Y,Zs,keep),keep);}
