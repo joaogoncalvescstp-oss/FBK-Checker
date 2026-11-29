@@ -306,7 +306,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="asBtn" title="Restore work auto-saved in this browser (last 5 jobs)">🕘 Restore</button>
     <button class="btn ghost" id="helpBtn" title="Help — quick start, tool reference, description-key codes, and the built-in curb cross-section database">❓ Help</button>
     <button class="btn gold sideToggle" id="sideToggleBtn" title="Show inspector">☰ Inspector</button>
-    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍑 PEACH</span>
+    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🥝 KIWI</span>
   </div>
 
   <div class="main">
@@ -1139,7 +1139,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const FRUITS=['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍌','🍐','🥥'];
 // VERSION MARKER — bumped on every push so you can confirm the page isn't cached.
 // If the badge below matches what Claude said it pushed, you have the latest build.
-const VERSION={fruit:'🍑',name:'PEACH',build:156};
+const VERSION={fruit:'🥝',name:'KIWI',build:157};
 function randomFruit(){return FRUITS[Math.floor(Math.random()*FRUITS.length)];}
 function rotateFruit(){const badge=$('fruitBadge');badge.style.transform='rotate(360deg)';setTimeout(()=>{badge.style.transform='rotate(0deg)';},200);}
 function showVersion(){const b=$('fruitBadge');b.textContent=`${VERSION.fruit} ${VERSION.name}`;b.title=`Build ${VERSION.build} · ${VERSION.name} — if this matches what Claude pushed, you're on the latest (no cache)`;}
@@ -1163,6 +1163,7 @@ let RAW=[], PTS=[], CODES={}, CONNECT=[];
 const fbkP={open:false,stale:true,rows:[],rowOfPt:new Map(),hl:new Set(),cur:-1,selKey:null,editK:-1,editVal:'',editCaret:0,raf:0,ver:0,sig:'',lastClick:{k:-1,t:0},text:false,textRows:null,textDirty:false};
 let view={x:0,y:0,s:1};                                  // 2D world->screen
 let orbit={az:0.6,el:1.0,s:1,ox:0,oy:0,ve:3,cx:0,cy:0,cz:0}; // 3D
+const ORBIT_EL_MAX=Math.PI/2-0.003;   // build 157: tilt runs freely from straight below (−) through the horizon to straight above (+)
 let is3D=false, mode='sel', sel=-1, selFig=null, log=[];
 let selSet=new Set();                                     // box-selected point indices (marquee multi-select)
 let figOrder={};                                          // figId -> [ptIdx,...] override
@@ -4046,6 +4047,7 @@ function retargetOrbitPivot(sx,sy,pt){
   if(pt){E=pt.E;N=pt.N;Z=pt.Z;}
   else{                                                    // unproject the cursor onto the horizontal plane at the pivot's current elevation
     const cA=Math.cos(orbit.az),sA=Math.sin(orbit.az),sE=Math.sin(orbit.el);
+    if(Math.abs(sE)<0.12)return;                           // looking edge-on at that plane (side view): keep the pivot, no jump
     const x1=(sx-w/2-orbit.ox)/orbit.s, y1=-(sy-h/2-orbit.oy)/(orbit.s*sE);   // z1=0 (assumed on-plane)
     E=x1*cA-y1*sA+orbit.cx; N=x1*sA+y1*cA+orbit.cy; Z=orbit.cz;
   }
@@ -5638,7 +5640,7 @@ cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),sx=e.cl
   if(!drag)return;
   if(drag.dlnClick&&!drag.moved){if(Math.hypot(sx-drag.sx,sy-drag.sy)<5)return;drag.moved=true;}
   if(drag.orbit){if(drag.shift){orbit.ox=drag.ox+(sx-drag.sx);orbit.oy=drag.oy+(sy-drag.sy);}
-    else{orbit.az=drag.az+(sx-drag.sx)*0.008;orbit.el=Math.max(0.12,Math.min(1.55,drag.el-(sy-drag.sy)*0.006));}draw();}
+    else{orbit.az=drag.az+(sx-drag.sx)*0.008;orbit.el=Math.max(-ORBIT_EL_MAX,Math.min(ORBIT_EL_MAX,drag.el-(sy-drag.sy)*0.006));}draw();}
   else if(drag.pan){if(is3D){orbit.ox=drag.x0+(sx-drag.sx);orbit.oy=drag.y0+(sy-drag.sy);}
     else{view.x=drag.x0+(sx-drag.sx);view.y=drag.y0+(sy-drag.sy);}draw();}
   else if(drag.move){const[E,N]=S2W(sx,sy);const p=PTS[drag.i];p.E=E;p.N=N;buildLinework();draw();}});
@@ -8119,7 +8121,7 @@ function cancelDrawLine(msg){if(!dln)return;dln=null;$('tDraw').classList.remove
 function dlnZField(){const z=parseFloat($('dlnZ').value);return isFinite(z)?z:NaN;}
 // 3D: unproject a screen point onto the horizontal plane at elevation z0 (inverse of P3 with Z fixed)
 function unprojectAtZ(sx,sy,z0){const w=cv.width/devicePixelRatio,h=cv.height/devicePixelRatio,cA=Math.cos(orbit.az),sA=Math.sin(orbit.az),cE=Math.cos(orbit.el),sE=Math.sin(orbit.el);
-  const u=(z0-orbit.cz)*orbit.ve,x1=(sx-w/2-orbit.ox)/orbit.s,y1=(-(sy-h/2-orbit.oy)/orbit.s-u*cE)/sE;
+  const u=(z0-orbit.cz)*orbit.ve,x1=(sx-w/2-orbit.ox)/orbit.s,y1=(-(sy-h/2-orbit.oy)/orbit.s-u*cE)/(Math.abs(sE)<0.02?(sE<0?-0.02:0.02):sE);
   return[x1*cA-y1*sA+orbit.cx,x1*sA+y1*cA+orbit.cy];}
 // build 139: the draw tool also snaps to its own earlier vertices (e.g. back onto vertex 1) and,
 // when nothing else is under the cursor, to the nearest shown point-cloud (lidar) point
