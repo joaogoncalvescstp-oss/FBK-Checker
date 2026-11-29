@@ -89,7 +89,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
 .snapbox label.active{background:rgba(53,193,132,.24);color:#9ff0c8}
 .snapbox input{width:13px;height:13px;cursor:pointer}
 .labelbox{left:64px;right:auto;bottom:44px}
-.cloudbox{left:auto;right:12px;top:auto;bottom:44px;max-width:470px}
+.cloudbox{left:auto;right:12px;top:auto;bottom:44px;max-width:470px;z-index:16}
 .cloudbox input[type=range]{width:140px;padding:0;background:none;border:none;accent-color:var(--gold)}
 #cbTitle{color:var(--gold);letter-spacing:.09em;font-size:10px;cursor:move}
 .cbFile{position:relative;overflow:hidden;background:var(--panel2);border:1px solid var(--rule);color:var(--ink);border-radius:5px;padding:4px 9px;font:700 11px var(--mono);cursor:pointer}
@@ -300,7 +300,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="asBtn" title="Restore work auto-saved in this browser (last 5 jobs)">🕘 Restore</button>
     <button class="btn ghost" id="helpBtn" title="Help — quick start, tool reference, description-key codes, and the built-in curb cross-section database">❓ Help</button>
     <button class="btn gold sideToggle" id="sideToggleBtn" title="Show inspector">☰ Inspector</button>
-    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍓 STRAWBERRY</span>
+    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍑 PEACH</span>
   </div>
 
   <div class="main">
@@ -365,6 +365,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
         <div id="cbTitle" title="Drag to move · double-click to put it back">☁ POINT CLOUD</div>
         <div id="cbInfo" style="font-weight:400;color:var(--ink)"></div>
         <div class="dlnRow"><span title="How many of the loaded points are drawn (display only — snapping in 2D, POLY and XSEC use them all)">Shown</span><input type="range" id="cbDens" min="1" max="100" step="1" value="10"><span id="cbDensV">10%</span></div>
+        <div class="dlnRow"><label title="Smooth out lidar ground noise: on = use the smoothing set in 📊 Fit / 📈 Profile (or Auto-fit's pick), off = raw lidar. Also smooths the Z you get when snapping to the cloud"><input type="checkbox" id="cbSmooth">Smooth ground</label><span id="cbSmoothV" style="font-weight:400"></span></div>
         <div class="dlnRow"><label class="file cbFile" title="Add more .laz / .las files to the loaded cloud">＋ Add files<input type="file" id="lazAddInput" accept=".laz,.las" multiple></label><button id="cbCtr" title="Contours: draw a polygon (or use the last one) and make contour lines from the lidar inside it">〰 Contours</button><button id="cbSurf" title="Surface: draw a polygon (or use the last one) and make a LandXML TIN surface from the lidar inside it">△ Surface</button><button id="cbFit" title="Fit report: how well the survey shots sit on the point cloud (vertical differences, by code, outliers, estimated shift)">📊 Fit</button><button id="cbSettings" title="Elevation adjustment, coordinate system, colour, classes">⚙ Settings</button><button id="cbHide" title="Hide this panel (☁ Cloud shows it again)">✕</button></div>
       </div>
       <div class="vex" id="vex">
@@ -1090,7 +1091,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const FRUITS=['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍌','🍐','🥥'];
 // VERSION MARKER — bumped on every push so you can confirm the page isn't cached.
 // If the badge below matches what Claude said it pushed, you have the latest build.
-const VERSION={fruit:'🍓',name:'STRAWBERRY',build:150};
+const VERSION={fruit:'🍑',name:'PEACH',build:151};
 function randomFruit(){return FRUITS[Math.floor(Math.random()*FRUITS.length)];}
 function rotateFruit(){const badge=$('fruitBadge');badge.style.transform='rotate(360deg)';setTimeout(()=>{badge.style.transform='rotate(0deg)';},200);}
 function showVersion(){const b=$('fruitBadge');b.textContent=`${VERSION.fruit} ${VERSION.name}`;b.title=`Build ${VERSION.build} · ${VERSION.name} — if this matches what Claude pushed, you're on the latest (no cache)`;}
@@ -7017,7 +7018,31 @@ async function loadCloudFiles(files,add){
       hud(`added ${heads.length} file(s) — the cloud now holds ${c.n.toLocaleString()} points from ${c.files.length} file(s)${stride>1?` (new files thinned to every ${cloudOrd(stride)} point)`:''}`);}
     if(errs.length||warns.length)alert([errs.length?'Skipped:\n'+errs.join('\n'):'',warns.join('\n')].filter(Boolean).join('\n\n'));
   }finally{cloudLoading=false;}}
-function syncCloudBox(){if(prof&&prof.open)syncProfCloudUi();const box=$('cloudBox');const on=!!(cloud&&cloud.n&&cloudBoxOpen);box.classList.toggle('show',on);if(!on)return;const c=cloud;
+// build 151 — one on/off for lidar ground smoothing, on the ☁ panel. The settings live in the 📊 Fit and 📈 Profile
+// controls; "on" = either one smooths. Unticking remembers them and sets raw; ticking restores them (or Auto-fit's pick).
+var smoothSaved=null;
+function smoothFitOn(){const m=$('fitMode').value;return m!=='near'&&(!!(GM_BY[m]&&GM_BY[m].win)||m==='median'||m==='sor'||(+$('fitR').value||1)>1);}
+function smoothProfOn(){return $('profGm').value!=='bins'||(+$('profAlong').value||0)>0;}
+function smoothIsOn(){return smoothFitOn()||smoothProfOn();}
+function smoothGroundSpec(){if(smoothFitOn()){const P=fitParams();return{mode:P.mode,r:gmRadius(P.mode,P.r,P.smR),gnd:P.gnd};}
+  const g=$('profGm').value;if(g!=='bins'&&GM_BY[g])return{mode:g,r:Math.max(0.25,+$('profGmR').value||2),gnd:true};return null;}
+function syncCbSmooth(){const cb=$('cbSmooth');if(!cb)return;const on=smoothIsOn();cb.checked=on;const sp=smoothGroundSpec(),a=+$('profAlong').value||0;
+  $('cbSmoothV').textContent=on?(sp?`${GM_BY[sp.mode].name.replace(/ \(.*$/,'')} · ${sp.r} ft`:'')+(a?` · along ±${a}`:''):'off (raw lidar)';}
+function setSmooth(on){
+  if(!on){smoothSaved={fitMode:$('fitMode').value,fitR:$('fitR').value,fitSmR:$('fitSmR').value,profGm:$('profGm').value,profGmR:$('profGmR').value,profAlong:$('profAlong').value};
+    $('fitMode').value='plane';$('fitR').value=Math.min(1,+$('fitR').value||1);$('profGm').value='bins';$('profAlong').value=0;}
+  else if(smoothSaved){const S=smoothSaved;$('fitMode').value=S.fitMode;$('fitR').value=S.fitR;$('fitSmR').value=S.fitSmR;$('profGm').value=S.profGm;$('profGmR').value=S.profGmR;$('profAlong').value=S.profAlong;
+    if(!smoothFitOn())$('fitMode').value='loess';}
+  else{const b=fitAuto&&fitAuto.best;$('fitMode').value=b?b.id:'loess';if(b)fitSmoothSet(b.r);
+    $('profGm').value=b?b.id:'loess';$('profGmR').value=b?b.r:2;}
+  // on = both the fit report and the profile smooth; a profile left on "median per step" takes the fit's method/radius
+  if(on&&!smoothProfOn()){const sp=smoothGroundSpec();if(sp){$('profGm').value=sp.mode;$('profGmR').value=sp.r;}}
+  if(on)$('profGLine').checked=true;
+  $('profGmRR').value=smIdx(+$('profGmR').value||2);profAlongLbl();fitSmoothSync();
+  if($('fitScrim').classList.contains('show'))fitRefresh(true);if(prof&&prof.open){prof.cKey='x';profTick(true);}
+  syncCbSmooth();draw();const sp=smoothGroundSpec();
+  hud(on?`lidar ground smoothing on${sp?` — ${GM_BY[sp.mode].name}, ${sp.r} ft`:''}`:'lidar ground smoothing off — raw lidar');}
+function syncCloudBox(){syncCbSmooth();if(prof&&prof.open)syncProfCloudUi();const box=$('cloudBox');const on=!!(cloud&&cloud.n&&cloudBoxOpen);box.classList.toggle('show',on);if(!on)return;const c=cloud;
   const pct=Math.round((c.dens||1)*100),step=cloudDispStep(c);$('cbDens').value=String(Math.min(100,Math.max(1,pct)));
   $('cbDensV').textContent=`${pct}% · ${Math.ceil(c.n/step).toLocaleString()} pts`;
   $('cbInfo').textContent=`${c.files.length} file${c.files.length===1?'':'s'} · ${c.n.toLocaleString()} loaded${c.stride>1?` (every ${cloudOrd(c.stride)} of ${c.hdr.count.toLocaleString()})`:''}${c.show?'':' · hidden'}`;}
@@ -7025,6 +7050,7 @@ let cbRaf=0;
 $('cbDens').addEventListener('input',e=>{if(!cloud)return;cloud.dens=Math.max(1,Math.min(100,+e.target.value||10))/100;syncCloudBox();
   if(!cbRaf)cbRaf=requestAnimationFrame(()=>{cbRaf=0;draw();});});
 $('cbSettings').onclick=()=>openCloudDialog(false);
+$('cbSmooth').onchange=e=>setSmooth(e.target.checked);
 $('cbHide').onclick=()=>{cloudBoxOpen=false;syncCloudBox();hud('cloud panel hidden — ☁ Cloud shows it again');};
 $('lazAddInput').onchange=e=>{const fs=[...e.target.files];e.target.value='';loadCloudFiles(fs,true);};
 makeDraggable($('cloudBox'),$('cbTitle'),()=>document.querySelector('.stage').getBoundingClientRect());
@@ -7307,7 +7333,7 @@ function smIdx(r){let b=0;SM_RAD.forEach((v,k)=>{if(Math.abs(v-r)<Math.abs(SM_RA
 function cloudDensity(c,gnd){const b=c.b,A=Math.max(1,(b.maxE-b.minE)*(b.maxN-b.minN));let n=c.n;if(gnd&&c.clsCount[2])n=c.clsCount[2];return n/A;}
 function fitSmoothSync(){const c=cloud,P=fitParams(),r=gmRadius(P.mode,P.r,P.smR);$('fitSmooth').value=smIdx(r);
   const m=GM_BY[P.mode],n=c?Math.round(cloudDensity(c,P.gnd)*Math.PI*r*r):0;
-  $('fitSmLbl').textContent=P.mode==='near'?'nearest point — no smoothing (pick another method)':`radius ${r} ft${n?` · ~${n.toLocaleString()} lidar pts per spot`:''}`;}
+  syncCbSmooth();$('fitSmLbl').textContent=P.mode==='near'?'nearest point — no smoothing (pick another method)':`radius ${r} ft${n?` · ~${n.toLocaleString()} lidar pts per spot`:''}`;}
 function fitSmoothSet(r){const m=GM_BY[$('fitMode').value];
   if(m&&m.win){$('fitSmR').value=r;if(+$('fitR').value>r)$('fitR').value=r;}else $('fitR').value=r;fitSmoothSync();}
 var fitAuto=null;
@@ -7555,7 +7581,7 @@ function profAutoFit(){const c=cloud,line=prof.line;if(!c||!c.n||!line||!prof.cl
     const base=res.find(q=>q.r===best.r&&q.a===0);
     hud(`🎯 best for this line: ${best.r!=null?'r '+best.r+' ft, ':''}along ±${best.a||0} ft — ±${best.sc.spread.toFixed(3)} ft vs its ${best.n} survey points${base&&base.sc&&best.a?` (unsmoothed ±${base.sc.spread.toFixed(3)})`:''}`);};
   step();}
-function profAlongLbl(){const a=+$('profAlong').value||0;$('profAlongV').textContent=a?a+' ft':'off';}
+function profAlongLbl(){const a=+$('profAlong').value||0;$('profAlongV').textContent=a?a+' ft':'off';syncCbSmooth();}
 function profCompareMethods(){const c=cloud,line=prof.line;if(!c||!c.n||!line){hud('load a point cloud and open a line first');return;}
   const P=profParams(),useG=(c.clsCount[2]||0)>0,hid=c.hidden,C=c.C,filt=i=>!hid.has(C[i])&&(!useG||C[i]===2),vs=line.verts.map(o=>o.p).filter(p=>isFinite(p.Z));
   const res=GROUND_METHODS.map(m=>({id:m.id,d:vs.map(p=>{const L=cloudLocalZ(c,p.E,p.N,P.gmR,filt,m.id);return L?p.Z-L.z:null;})}));
@@ -7579,9 +7605,9 @@ function profPng(){const cv=$('profCv');const f=getFig(prof.figId);const a=docum
   $('profWR').oninput=()=>{$('profW').value=$('profWR').value;profTick();};
   ['profCloud','profGnd','profGLine'].forEach(id=>$(id).onchange=()=>{prof.cKey='x';profTick(true);draw();});
   $('profGm').insertAdjacentHTML('beforeend',gmOptionsHTML(''));
-  $('profGm').onchange=()=>{if($('profGm').value!=='bins')$('profGLine').checked=true;prof.cKey='x';profTick(true);draw();};
-  $('profGmR').oninput=()=>{$('profGmRR').value=smIdx(+$('profGmR').value||2);prof.cKey='x';profTick(true);};
-  $('profGmRR').oninput=()=>{$('profGmR').value=SM_RAD[+$('profGmRR').value];if($('profGm').value==='bins'){$('profGm').value='loess';$('profGLine').checked=true;}prof.cKey='x';profTick(true);draw();};
+  $('profGm').onchange=()=>{syncCbSmooth();if($('profGm').value!=='bins')$('profGLine').checked=true;prof.cKey='x';profTick(true);draw();};
+  $('profGmR').oninput=()=>{$('profGmRR').value=smIdx(+$('profGmR').value||2);syncCbSmooth();prof.cKey='x';profTick(true);};
+  $('profGmRR').oninput=()=>{$('profGmR').value=SM_RAD[+$('profGmRR').value];if($('profGm').value==='bins'){$('profGm').value='loess';$('profGLine').checked=true;}syncCbSmooth();prof.cKey='x';profTick(true);draw();};
   $('profAlong').oninput=()=>{profAlongLbl();if(+$('profAlong').value)$('profGLine').checked=true;profTick(true);};$('profAuto').onclick=profAutoFit;
   $('profGmCmp').onclick=profCompareMethods;
   $('profCol').onchange=profSchedule;$('profSz').oninput=profSchedule;$('profVE').oninput=()=>{if(!(+$('profVE').value>0))prof.v=null;profSchedule();};
@@ -7720,14 +7746,18 @@ function cloudSnapAt(sx,sy,tol){const c=cloud;if(!c||!c.show||!c.n)return null;c
     if((c.clsCount[2]||0)>0&&!hid.has(2))bi=cloudNearest(c,E,N,r,i=>c.C[i]===2);
     if(bi<0)bi=cloudNearest(c,E,N,r,anyHid?(i=>!hid.has(c.C[i])):null);if(bi<0)return null;
     const[x,y]=W2S(c.E[bi],c.N[bi]);bd=Math.hypot(x-sx,y-sy);
-    return{E:c.E[bi],N:c.N[bi],Z:c.Z[bi]+za,sx:x,sy:y,d:bd,type:'endpoint',label:'cloud pt (class '+c.C[bi]+')'};}
+    return cloudSnapSmooth(c,{E:c.E[bi],N:c.N[bi],Z:c.Z[bi]+za,sx:x,sy:y,d:bd,type:'endpoint',label:'cloud pt (class '+c.C[bi]+')'});}
   const w=cv.width/devicePixelRatio,h=cv.height/devicePixelRatio,cA=Math.cos(orbit.az),sA=Math.sin(orbit.az),cE=Math.cos(orbit.el),sE=Math.sin(orbit.el),s=orbit.s,ve=orbit.ve,
     cx=orbit.cx,cy=orbit.cy,cz=orbit.cz,ox=w/2+orbit.ox,oy=h/2+orbit.oy,E=c.E,N=c.N,Z=c.Z,C=c.C;
   const dst=cloudDispStep(c);for(let i=0;i<c.n;i+=dst){const e=E[i]-cx,n=N[i]-cy,x1=e*cA+n*sA,x=x1*s+ox,dx=x-sx;if(dx>tol||dx<-tol)continue;
     if(anyHid&&hid.has(C[i]))continue;const u=(Z[i]+za-cz)*ve,y1=-e*sA+n*cA,y=-(y1*sE+u*cE)*s+oy,dy=y-sy;if(dy>tol||dy<-tol)continue;
     const d=Math.hypot(dx,dy);if(d<bd){bd=d;bi=i;}}
   if(bi<0)return null;const[x,y]=P3(E[bi],N[bi],Z[bi]+za);
-  return{E:E[bi],N:N[bi],Z:Z[bi]+za,sx:x,sy:y,d:bd,type:'endpoint',label:'cloud pt (class '+C[bi]+')'};}
+  return cloudSnapSmooth(c,{E:E[bi],N:N[bi],Z:Z[bi]+za,sx:x,sy:y,d:bd,type:'endpoint',label:'cloud pt (class '+C[bi]+')'});}
+// build 151 — with Smooth ground on, a cloud snap takes the smoothed ground Z at that spot instead of the single point's Z
+function cloudSnapSmooth(c,r){const sp=smoothIsOn()?smoothGroundSpec():null;if(!sp)return r;const hid=c.hidden,g=sp.gnd&&(c.clsCount[2]||0)>0;
+  const L=cloudLocalZ(c,r.E,r.N,sp.r,(hid.size||g)?(i=>!hid.has(c.C[i])&&(!g||c.C[i]===2)):null,sp.mode);
+  if(L&&isFinite(L.z)){r.Z=L.z;r.label+=' · smoothed Z';}return r;}
 function dlnSnapAt(sx,sy){let s=is3D?snap3D(sx,sy):snapPoint(sx,sy);
   const own=dlnOwnSnap(sx,sy,12);
   if(own){const ds=s?Math.hypot(s.sx-sx,s.sy-sy):Infinity;if(!s||s.type!=='endpoint'&&s.type!=='center'&&s.type!=='quadrant'||own.d<=ds)s=own;}
