@@ -306,7 +306,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="asBtn" title="Restore work auto-saved in this browser (last 5 jobs)">🕘 Restore</button>
     <button class="btn ghost" id="helpBtn" title="Help — quick start, tool reference, description-key codes, and the built-in curb cross-section database">❓ Help</button>
     <button class="btn gold sideToggle" id="sideToggleBtn" title="Show inspector">☰ Inspector</button>
-    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🥝 KIWI</span>
+    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍌 BANANA</span>
   </div>
 
   <div class="main">
@@ -1139,7 +1139,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const FRUITS=['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍌','🍐','🥥'];
 // VERSION MARKER — bumped on every push so you can confirm the page isn't cached.
 // If the badge below matches what Claude said it pushed, you have the latest build.
-const VERSION={fruit:'🥝',name:'KIWI',build:157};
+const VERSION={fruit:'🍌',name:'BANANA',build:158};
 function randomFruit(){return FRUITS[Math.floor(Math.random()*FRUITS.length)];}
 function rotateFruit(){const badge=$('fruitBadge');badge.style.transform='rotate(360deg)';setTimeout(()=>{badge.style.transform='rotate(0deg)';},200);}
 function showVersion(){const b=$('fruitBadge');b.textContent=`${VERSION.fruit} ${VERSION.name}`;b.title=`Build ${VERSION.build} · ${VERSION.name} — if this matches what Claude pushed, you're on the latest (no cache)`;}
@@ -2849,7 +2849,15 @@ function cancelNpAdd(msg){const id=npAdd&&npAdd.figId;npAdd=null;$('npScrim').cl
 function snap3D(sx,sy){let best=null,bd=12;
   PTS.forEach(p=>{if(p.deleted)return;const[x,y]=P3(p.E,p.N,p.Z),d=Math.hypot(x-sx,y-sy);
     if(d<bd){bd=d;best={E:p.E,N:p.N,Z:p.Z,sx:x,sy:y,type:'endpoint',label:'endpoint · pt '+p.id};}});
+  if(best)return best;
+  // build 158: temp construction lines (ends, then along them) — Z = the end's Z, else the other end's, else the pivot's
+  const tz=(P,L)=>{const z=tempZOf(P,L);return isFinite(z)?z:orbit.cz;};
+  tempLines.forEach(L=>[L.a,L.b].forEach(P=>{const z=tz(P,L),[x,y]=P3(P.E,P.N,z),d=Math.hypot(x-sx,y-sy);
+    if(d<bd){bd=d;best={E:P.E,N:P.N,Z:z,sx:x,sy:y,type:'endpoint',label:'endpoint · TMP '+L.id};}}));
   if(best)return best;bd=8;
+  tempLines.forEach(L=>{const za=tz(L.a,L),zb=tz(L.b,L),[ax,ay]=P3(L.a.E,L.a.N,za),[bx,by]=P3(L.b.E,L.b.N,zb);
+    let t=projParam(sx,sy,ax,ay,bx,by);t=Math.max(0,Math.min(1,t));const x=ax+t*(bx-ax),y=ay+t*(by-ay),d=Math.hypot(x-sx,y-sy);
+    if(d<bd){bd=d;best={E:L.a.E+t*(L.b.E-L.a.E),N:L.a.N+t*(L.b.N-L.a.N),Z:za+t*(zb-za),sx:x,sy:y,type:'nearest',label:'nearest · TMP '+L.id};}});
   figures().forEach(f=>{const pl=figurePolyline(f).pts;for(let k=0;k+1<pl.length;k++){const a=pl[k],b=pl[k+1];
     const[ax,ay]=P3(a.E,a.N,a.Z),[bx,by]=P3(b.E,b.N,b.Z);let t=projParam(sx,sy,ax,ay,bx,by);t=Math.max(0,Math.min(1,t));
     const x=ax+t*(bx-ax),y=ay+t*(by-ay),d=Math.hypot(x-sx,y-sy);
@@ -3276,14 +3284,19 @@ function tempEnd(L,k){return k?L.b:L.a;}
 function tempZOf(P,L){if(isFinite(P.Z))return P.Z;const o=P===L.a?L.b:L.a;return isFinite(o.Z)?o.Z:NaN;}   // a blank end takes the other end's Z; NaN if neither has one
 function startTempTool(){
   if(xsTool)endXsTool(true);
-  if(is3D)setMode('sel');if(polyTool)endPolyTool(true);if(dln)cancelDrawLine('draw line cancelled');
+  if(polyTool)endPolyTool(true);if(dln)cancelDrawLine('draw line cancelled');   // build 158: works in 3D too (no forced 2D)
   if(tempTool){endTempTool();return;}
   tempTool={a:null,snap:null,cur:null};
   $('tTemp').classList.add('on');prevCursor=cv.style.cursor;cv.style.cursor='crosshair';
   hud('temp line: click the start · snaps to endpoint / intersection / midpoint / nearest · Esc to stop');draw();}
 function endTempTool(quiet){if(!tempTool)return;tempTool=null;$('tTemp').classList.remove('on');
   cv.style.cursor=prevCursor||'crosshair';if(!quiet)hud('temp line tool off');draw();}
-function tempPtAt(sx,sy){const s=snapPoint(sx,sy);
+function tempPtAt(sx,sy){
+  if(is3D){const s=snap3D(sx,sy);   // build 158: 3D — snap to points/lines/offsets/temp lines, else the ground plane at the start's Z (or the pivot's)
+    if(s)return{E:s.E,N:s.N,Z:isFinite(s.Z)?s.Z:NaN,label:s.label,sx:s.sx,sy:s.sy};
+    const z=tempTool&&tempTool.a&&isFinite(tempTool.a.Z)?tempTool.a.Z:orbit.cz,[E,N]=unprojectAtZ(sx,sy,z);
+    return{E,N,Z:z,label:'free (plane Z '+z.toFixed(2)+')'};}
+  const s=snapPoint(sx,sy);
   if(s)return{E:s.E,N:s.N,Z:isFinite(s.Z)?s.Z:NaN,label:s.label};
   const[E,N]=S2W(sx,sy);return{E,N,Z:NaN,label:'free'};}
 function tempClick(sx,sy){const P=tempPtAt(sx,sy);
@@ -3293,8 +3306,9 @@ function tempClick(sx,sy){const P=tempPtAt(sx,sy);
   tempTool.a=null;tempSel=tempLines.length-1;sel=-1;selFig=null;selSet.clear();
   inspectTemp();draw();
   hud(`temp line ${tempSeq} added — click a new start for another, or Esc to stop`);}
+function tempScr(P,L){if(!is3D)return W2S(P.E,P.N);const z=tempZOf(P,L);return P3(P.E,P.N,isFinite(z)?z:orbit.cz);}
 function pickTemp(sx,sy){let best=-1,bd=7;
-  tempLines.forEach((L,i)=>{const A=W2S(L.a.E,L.a.N),B=W2S(L.b.E,L.b.N);
+  tempLines.forEach((L,i)=>{const A=tempScr(L.a,L),B=tempScr(L.b,L);
     let t=projParam(sx,sy,A[0],A[1],B[0],B[1]);t=Math.max(0,Math.min(1,t));
     const d=Math.hypot(A[0]+t*(B[0]-A[0])-sx,A[1]+t*(B[1]-A[1])-sy);if(d<bd){bd=d;best=i;}});
   return best;}
@@ -3309,10 +3323,11 @@ function drawTempLines(proj,is3d){
       const txt='TMP '+L.id+' · '+hd.toFixed(2)+'  '+fmtDMS(az),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
       ctx.font='600 11px ui-monospace,monospace';const tw=ctx.measureText(txt).width;
       ctx.fillStyle='rgba(7,11,22,.85)';ctx.fillRect(mx+8,my-20,tw+10,18);ctx.fillStyle='#ffe08a';ctx.fillText(txt,mx+13,my-7);}});
-  if(tempTool&&tempTool.a&&tempTool.cur&&!is3d){const a=proj(tempTool.a.E,tempTool.a.N);
+  const tA=tempTool&&tempTool.a?(is3d?proj(tempTool.a.E,tempTool.a.N,isFinite(tempTool.a.Z)?tempTool.a.Z:orbit.cz):proj(tempTool.a.E,tempTool.a.N)):null;
+  if(tA&&tempTool.cur){const a=tA;
     const b=tempTool.snap?[tempTool.snap.sx,tempTool.snap.sy]:[tempTool.cur.sx,tempTool.cur.sy];
     ctx.setLineDash([4,4]);ctx.strokeStyle='#ffcf8a';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.setLineDash([]);}
-  if(tempTool&&tempTool.a&&!is3d){const a=proj(tempTool.a.E,tempTool.a.N);ctx.beginPath();ctx.arc(a[0],a[1],5,0,7);ctx.strokeStyle='#ffcf8a';ctx.lineWidth=2;ctx.stroke();}
+  if(tA){const a=tA;ctx.beginPath();ctx.arc(a[0],a[1],5,0,7);ctx.strokeStyle='#ffcf8a';ctx.lineWidth=2;ctx.stroke();}
   ctx.restore();}
 /* Stations (horizontal distance from the start) for "create points along". */
 function tempStations(L,how,val,incS,incE){const len=Math.hypot(L.b.E-L.a.E,L.b.N-L.a.N),out=[];
@@ -4119,7 +4134,7 @@ function draw3D(){
     if(p.kind==='ctrl'||i===sel){ctx.fillStyle=p.kind==='ctrl'?'#ffd24a':'#cfe0ff';
       const lbl=pointLabelText(p);
       if(lbl){ctx.font=`600 ${labelSize}px ui-monospace,monospace`;ctx.fillText(lbl,x+7,y-6);}}});
-  drawTempLines((E,N,Z)=>P3(E,N,Z),true);drawInverse((E,N,Z)=>P3(E,N,Z));drawGizmo();drawSelFig();drawFlash();drawUgwPickRing();drawOrdPick((E,N,Z)=>P3(E,N,Z));drawNpAdd((E,N,Z)=>P3(E,N,Z));drawDrawLine((E,N,Z)=>P3(E,N,Z));if(npAdd||dln)drawSnapMarker();drawRefKdPick((E,N,Z)=>P3(E,N,Z));
+  drawTempLines((E,N,Z)=>P3(E,N,Z),true);drawInverse((E,N,Z)=>P3(E,N,Z));drawGizmo();drawSelFig();drawFlash();drawUgwPickRing();drawOrdPick((E,N,Z)=>P3(E,N,Z));drawNpAdd((E,N,Z)=>P3(E,N,Z));drawDrawLine((E,N,Z)=>P3(E,N,Z));if(npAdd||dln||tempTool)drawSnapMarker();drawRefKdPick((E,N,Z)=>P3(E,N,Z));
 }
 /* Marker-type overlay drawn AROUND a point's dot (dot stays visible in the
    center), keyed off the point's own description — square for any point
@@ -4330,6 +4345,10 @@ function drawOffsets(proj){ctx.save();
   ctx.restore();}
 
 /* ---------- inverse (two-point check) ---------- */
+function invClick(sx,sy){const i=pick(sx,sy);   // works in 2D and 3D (pick() projects with P3 in 3D)
+  if(i>=0){if(inv.a<0||inv.b>=0)inv={a:i,b:-1};else inv.b=i;}else inv={a:-1,b:-1};
+  sel=-1;selFig=null;inspectInverse();draw();
+  if(i>=0)hud(inv.b>=0?`inverse ${PTS[inv.a].id} → ${PTS[inv.b].id}`:`inverse from pt ${PTS[i].id} — click the second point`);}
 function fmtDMS(deg){let v=((deg%360)+360)%360;let d=Math.floor(v);let mf=(v-d)*60;
   let m=Math.floor(mf);let s=(mf-m)*60;if(s>=59.95){s=0;m++;}if(m>=60){m=0;d++;}
   return d+'°'+String(m).padStart(2,'0')+"'"+s.toFixed(1).padStart(4,'0')+'"';}
@@ -5556,9 +5575,15 @@ cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),sx=e.cl
       else hud('pick a point already ON the line as the anchor');
       inspectFig(getFig(addPt.figId));draw();return;}
     addPointToFig(addPt.figId,addPt.anchor,i);addPt=null;return;}
+  if(is3D&&(tempTool||mode==='inv')&&e.button===0){   // build 158: in 3D a click picks (temp line end / inverse point), a drag orbits
+    if(!e.shiftKey){const pi=pick(sx,sy);retargetOrbitPivot(sx,sy,pi>=0?PTS[pi]:null);}
+    drag={orbit:true,sx,sy,az:orbit.az,el:orbit.el,ox:orbit.ox,oy:orbit.oy,shift:e.shiftKey,clickFn:tempTool?tempClick:invClick};return;}
   if(is3D){
     if(mode==='zoom'){zw={x0:sx,y0:sy,x1:sx,y1:sy};$('zwbox').style.display='block';return;}
     const i=pick(sx,sy);
+    {const ti=i<0?pickTemp(sx,sy):-1;if(ti>=0){if(!e.shiftKey)retargetOrbitPivot(sx,sy,null);
+      drag={orbit:true,sx,sy,az:orbit.az,el:orbit.el,ox:orbit.ox,oy:orbit.oy,shift:e.shiftKey};
+      tempSel=ti;sel=-1;selFig=null;selSet.clear();inspectTemp();draw();return;}}
     if(!e.shiftKey)retargetOrbitPivot(sx,sy,i>=0?PTS[i]:null);   // rotate around whatever's under the cursor, not a fixed far-off pivot
     drag={orbit:true,sx,sy,az:orbit.az,el:orbit.el,ox:orbit.ox,oy:orbit.oy,shift:e.shiftKey};
     if(i>=0){sel=i;selFig=null;inspect();draw();}
@@ -5590,9 +5615,7 @@ cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),sx=e.cl
   if(xsTool){if(e.button===0)xsClick(sx,sy);return;}
   if(mode==='pan'){drag={pan:true,sx,sy,x0:view.x,y0:view.y};return;}
   if(mode==='zoom'){zw={x0:sx,y0:sy,x1:sx,y1:sy};$('zwbox').style.display='block';return;}
-  if(mode==='inv'){const i=pick(sx,sy);
-    if(i>=0){if(inv.a<0||inv.b>=0)inv={a:i,b:-1};else inv.b=i;}else inv={a:-1,b:-1};
-    sel=-1;selFig=null;inspectInverse();draw();return;}
+  if(mode==='inv'){invClick(sx,sy);return;}
   const i=pick(sx,sy);
   if(i>=0){sel=i;selFig=null;selSet.clear();tempSel=-1;inspect();draw();if(mode==='move'&&PTS[i].kind==='shot')drag={move:true,i};return;}
   if(mode==='sel'){drag={marquee:true,x0:sx,y0:sy,x1:sx,y1:sy,add:e.shiftKey||e.ctrlKey};return;}  // empty drag → box select (click vs drag decided on release)
@@ -5605,6 +5628,11 @@ cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),sx=e.cl
     if(cogoSnap)hud(`${cogoSnap.label} · E ${cogoSnap.E.toFixed(2)} N ${cogoSnap.N.toFixed(2)}${isFinite(cogoSnap.Z)?' Z '+cogoSnap.Z.toFixed(2):''}`);
     else{const[E,N]=S2W(sx,sy);hud(`free · E ${E.toFixed(2)} N ${N.toFixed(2)} · Esc to cancel`);}
     draw();return;}
+  if(tempTool&&is3D&&!drag&&!pinch){const P=tempPtAt(sx,sy);tempTool.cur={sx,sy};   // build 158: 3D hover
+    tempTool.snap=P.sx!=null?{E:P.E,N:P.N,Z:P.Z,sx:P.sx,sy:P.sy,type:/^nearest/.test(P.label)?'nearest':'endpoint',label:P.label}:null;
+    let t=`${P.label} · E ${P.E.toFixed(2)} N ${P.N.toFixed(2)}${isFinite(P.Z)?' Z '+P.Z.toFixed(2):''}`;
+    if(tempTool.a){const dE=P.E-tempTool.a.E,dN=P.N-tempTool.a.N;t+=` · len ${Math.hypot(dE,dN).toFixed(2)} az ${fmtDMS((Math.atan2(dE,dN)*180/Math.PI+360)%360)}`;}
+    hud(t+' · drag orbits · Esc '+(tempTool.a?'cancels this line':'stops'));draw();return;}
   if(tempTool&&!is3D){tempTool.snap=snapPoint(sx,sy);tempTool.cur={sx,sy};const s_=tempTool.snap,[fE,fN]=S2W(sx,sy);
     const E=s_?s_.E:fE,N=s_?s_.N:fN;let t=`${s_?s_.label:'free'} · E ${E.toFixed(2)} N ${N.toFixed(2)}${s_&&isFinite(s_.Z)?' Z '+s_.Z.toFixed(2):''}`;
     if(tempTool.a){const dE=E-tempTool.a.E,dN=N-tempTool.a.N;t+=` · len ${Math.hypot(dE,dN).toFixed(2)} az ${fmtDMS((Math.atan2(dE,dN)*180/Math.PI+360)%360)}`;}
@@ -5638,7 +5666,7 @@ cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),sx=e.cl
     b.style.left=Math.min(drag.x0,sx)+'px';b.style.top=Math.min(drag.y0,sy)+'px';
     b.style.width=Math.abs(sx-drag.x0)+'px';b.style.height=Math.abs(sy-drag.y0)+'px';return;}
   if(!drag)return;
-  if(drag.dlnClick&&!drag.moved){if(Math.hypot(sx-drag.sx,sy-drag.sy)<5)return;drag.moved=true;}
+  if((drag.dlnClick||drag.clickFn)&&!drag.moved){if(Math.hypot(sx-drag.sx,sy-drag.sy)<5)return;drag.moved=true;}
   if(drag.orbit){if(drag.shift){orbit.ox=drag.ox+(sx-drag.sx);orbit.oy=drag.oy+(sy-drag.sy);}
     else{orbit.az=drag.az+(sx-drag.sx)*0.008;orbit.el=Math.max(-ORBIT_EL_MAX,Math.min(ORBIT_EL_MAX,drag.el-(sy-drag.sy)*0.006));}draw();}
   else if(drag.pan){if(is3D){orbit.ox=drag.x0+(sx-drag.sx);orbit.oy=drag.y0+(sy-drag.sy);}
@@ -5646,6 +5674,7 @@ cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),sx=e.cl
   else if(drag.move){const[E,N]=S2W(sx,sy);const p=PTS[drag.i];p.E=E;p.N=N;buildLinework();draw();}});
 function endInteract(e){const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
   if(drag&&drag.dlnClick){const d=drag;drag=null;if(!d.moved)dlnPlace(d.sx,d.sy);else draw();return;}
+  if(drag&&drag.clickFn){const d=drag;drag=null;if(!d.moved)d.clickFn(d.sx,d.sy);else draw();return;}
   if(zw){$('zwbox').style.display='none';const dx=Math.abs(zw.x1-zw.x0),dy=Math.abs(zw.y1-zw.y0);
     if(dx>8&&dy>8){const w=cv.width/devicePixelRatio,h=cv.height/devicePixelRatio;
       if(is3D){                                          // screen-space box fit — no world-space inverse exists for the oblique orbit projection
@@ -5693,15 +5722,15 @@ function hud(t){$('hud').textContent=t;}
 function setMode(m){
   if(tempTool)endTempTool(true);if(polyTool)endPolyTool(true);if(xsTool)endXsTool(true);if(dln&&!['orbit','sel','zoom','pan'].includes(m))cancelDrawLine('draw line cancelled');
   const wasOrbit=is3D;addPt=null;if(npAdd&&!['orbit','sel','zoom','pan'].includes(m))cancelNpAdd();if(ordPick&&m!=='orbit'&&m!=='sel'&&m!=='zoom'&&m!=='pan')ordPick=null;
-  if(m==='orbit')is3D=true;else if(m!=='zoom')is3D=false;   // 'zoom' leaves the view as-is — window-zoom works in whichever view (2D or 3D) is already active
+  if(m==='orbit')is3D=true;else if(m!=='zoom'&&m!=='inv')is3D=false;   // build 158: 'inv' also works in whichever view is active   // 'zoom' leaves the view as-is — window-zoom works in whichever view (2D or 3D) is already active
   mode=(m==='orbit')?'orbit':m;
   ['Sel','Move','Pan','Zoom','Orbit','Inv'].forEach(x=>$('t'+x).classList.remove('on'));
   $('t'+cap(m)).classList.add('on');
   $('vex').classList.toggle('show',is3D);
   $('legend').style.display=is3D?'none':'';
   if(is3D){const d=$('agmap');if(d)d.style.display='none';}   // 3D canvas is transparent — don't leak the aerial behind it
-  if(is3D)$('orbHint').textContent=mode==='zoom'?'drag a box to zoom · wheel zoom · shift-drag or middle-drag pan':'drag orbit (re-centers on click) · wheel zoom · shift-drag or middle-drag pan';
-  cv.style.cursor=m==='zoom'?'zoom-in':is3D?'grab':m==='pan'?'grab':m==='move'?'move':'crosshair';
+  if(is3D)$('orbHint').textContent=mode==='zoom'?'drag a box to zoom · wheel zoom · shift-drag or middle-drag pan':mode==='inv'?'click two points to inverse · drag orbit · wheel zoom · shift-drag or middle-drag pan':'drag orbit (re-centers on click) · wheel zoom · shift-drag or middle-drag pan';
+  cv.style.cursor=m==='zoom'?'zoom-in':(is3D&&m==='inv')?'crosshair':is3D?'grab':m==='pan'?'grab':m==='move'?'move':'crosshair';
   if(is3D!==wasOrbit){
     if(is3D&&sel>=0&&PTS[sel]&&!PTS[sel].deleted){          // entering orbit with a point selected — zoom to it instead of the whole-model fit
       fit();const p=PTS[sel];
@@ -5872,10 +5901,10 @@ const HELP_CANVAS_TOOLS=[
   ['✋ PAN','Pan the view (space-drag also works with any tool active).'],
   ['⊕ WIN','Zoom window — drag a box to zoom to it, works in 2D or 3D (Z).'],
   ['⟲ 3D','3D orbit view (O) — click a point or line to edit it right there, same as 2D; see Getting Started for the orbit/pan/zoom controls.'],
-  ['↔ INV','Inverse — click two points to see the bearing/distance between them (I).'],
+  ['↔ INV','Inverse — click two points to see the bearing/distance between them (I). Works in 2D and 3D (in 3D a drag still orbits).'],
   ['◯ CIR','Draw a circle by center point + radius (C).'],
   ['⊙ CTR','Place a new point at the circumcircle center of 3 clicked points, or of an existing CIR-coded line\'s own first 3 vertices.'],
-  ['⟋ TMP','Temp line (L) — click two spots (full snap) to draw a dashed construction line for computing. It snaps like any other line, so two temp lines give an intersection to place a point on. Click it (SEL) to see bearing/length, edit its ends (or azimuth + length), and create points along it — divide, every interval, or at a distance, with an optional offset and code; tick “make linework” to give the new points B/E so they draw a line. Temp lines are not exported.'],
+  ['⟋ TMP','Temp line (L) — click two spots (full snap) to draw a dashed construction line for computing. Works in 3D too: snaps to points, lines, offset lanes and other temp lines; a free click lands on the level plane at the start point\'s elevation; a drag orbits. It snaps like any other line, so two temp lines give an intersection to place a point on. Click it (SEL) to see bearing/length, edit its ends (or azimuth + length), and create points along it — divide, every interval, or at a distance, with an optional offset and code; tick “make linework” to give the new points B/E so they draw a line. Temp lines are not exported.'],
   ['✎ DRAW','Draw line (D): asks for the figure code (plus optional extra text for the first point, e.g. a curb code) and the first point #. Click points in 2D or 3D — clicks snap to existing points and lines and take their elevation; a free click uses the Z in the floating box (in 3D it lands on that elevation). Dragging still pans (2D) / orbits (3D). The floating box puts BC / OC / EC on the last vertex, ↶ Undo (Backspace) removes it, End (Enter) writes E on the last point, Close writes CLS. The first point gets B. The vertices become new NEZ points written at the end of the FBK (numbers in use are skipped); Ctrl+Z undoes the whole line.'],
   ['⬠ POLY','Polygon select (Y): click the corners; double-click, Enter or click the first corner to close (Backspace removes the last corner, Esc cancels). Then choose lidar points (shown classes, optional minimum spacing, numbering and description) and/or survey points inside, and export them as a PNEZD CSV — lidar Z includes the elevation adjustment. 〰 Contours… (also 〰 Contours in the ☁ panel) makes contour lines from the lidar inside the polygon: interval, major every N, grid cell, average/lowest, gap filling, smoothing, simplify; preview in 2D/3D, ↓ Export DXF (CONTOUR-MAJOR/MINOR) or ＋ Add as linework (NEZ points, one B…E / CLS line per contour). △ Surface… (also △ Surface in the ☁ panel) makes a LandXML 1.2 TIN surface from the lidar inside the polygon, with noise control: grid spacing, median/average/lowest per cell, spike removal, smoothing passes, gap filling; Surface type Adaptive TIN (default — keeps grid points only where the ground changes, within a vertical tolerance, so breaks stay sharp and flat ground uses few triangles) or Uniform grid; shaded preview with the TIN wireframe; ↓ Export LandXML for Civil 3D.'],
   ['⫴ XSEC','Cross sections from the point cloud (X): click the alignment points (2D, with snap; double-click / Enter finishes) — or select a line first and use it. Set the section width (total, centred), the interval along the line, the point spacing across, the search radius and how Z is taken (nearest / average / lowest lidar point, ground class only by default). Preview the sections, then ＋ Create points (new NEZ points, one B…E line per section, at the end of the FBK; Ctrl+Z undoes) and/or ↓ Export CSV.'],
