@@ -306,7 +306,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="asBtn" title="Restore work auto-saved in this browser (last 5 jobs)">🕘 Restore</button>
     <button class="btn ghost" id="helpBtn" title="Help — quick start, tool reference, description-key codes, and the built-in curb cross-section database">❓ Help</button>
     <button class="btn gold sideToggle" id="sideToggleBtn" title="Show inspector">☰ Inspector</button>
-    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍓 STRAWBERRY</span>
+    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍑 PEACH</span>
   </div>
 
   <div class="main">
@@ -372,8 +372,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
         <div id="cbInfo" style="font-weight:400;color:var(--ink)"></div>
         <div class="dlnRow"><span title="How many of the loaded points are drawn (display only — snapping in 2D, POLY and XSEC use them all)">Shown</span><input type="range" id="cbDens" min="1" max="100" step="1" value="10"><span id="cbDensV">10%</span></div>
         <div class="dlnRow"><label title="Smooth out lidar ground noise: on = use the smoothing set in 📊 Fit / 📈 Profile (or Auto-fit's pick), off = raw lidar. Also smooths the Z you get when snapping to the cloud, and the view: in 3D (and elevation colours) ground points are drawn on a smoothed surface over the same radius and low noise is hidden"><input type="checkbox" id="cbSmooth">Smooth ground</label><span id="cbSmoothV" style="font-weight:400"></span></div>
-        <div class="dlnRow" title="How the view smooths the ground. Edge-preserving (bilateral filter, Tomasi &amp; Manduchi 1998, with edge-aware minmod slopes): flat and evenly sloping ground is averaged over the whole smoothing radius, but ground on the other side of a sharp break (curb face, wall, ditch edge) gets almost no weight, so hard edges stay hard. Keep steps over: a height jump bigger than this counts as an edge (blank = auto, about 2.5× the lidar noise) — lower keeps smaller steps, higher smooths more."><label style="font-weight:400">style <select id="cbSmStyle"><option value="edge" selected>edge-preserving (keeps curbs)</option><option value="soft">Gaussian (soft)</option></select></label><label style="font-weight:400">keep steps over <input type="number" id="cbSmAng" min="0.02" max="2" step="0.02" placeholder="auto" style="width:56px">ft</label></div>
-        <div class="dlnRow"><label class="file cbFile" title="Add more .laz / .las files to the loaded cloud">＋ Add files<input type="file" id="lazAddInput" accept=".laz,.las" multiple></label><button id="cbCtr" title="Contours: draw a polygon (or use the last one) and make contour lines from the lidar inside it">〰 Contours</button><button id="cbSurf" title="Surface: draw a polygon (or use the last one) and make a LandXML TIN surface from the lidar inside it">△ Surface</button><button id="cbFit" title="Fit report: how well the survey shots sit on the point cloud (vertical differences, by code, outliers, estimated shift)">📊 Fit</button><button id="cbSettings" title="Elevation adjustment, coordinate system, colour, classes">⚙ Settings</button><button id="cbHide" title="Hide this panel (☁ Cloud shows it again)">✕</button></div>
+        <div class="dlnRow" title="How the view smooths the ground. Edge-preserving (curb-aware, point by point): every ground point gets its own robust local plane fitted only from ground within about a curb height of it, so the gutter is fitted from gutter points and the boulevard from boulevard points — the curb stays a sharp step and the low side no longer rises toward it; lidar returns on the curb face are snapped to the nearer side. Curb ≈: the typical curb height (0.5 ft); ground that differs by more than ~0.6 × this is treated as the other side of an edge — lower keeps smaller steps, higher smooths more. Gaussian: a plain soft blur (rounds curbs off). Files without a ground class use the grid version (bilateral filter)"><label style="font-weight:400">style <select id="cbSmStyle"><option value="edge" selected>edge-preserving (keeps curbs)</option><option value="soft">Gaussian (soft)</option></select></label><label style="font-weight:400">curb ≈ <input type="number" id="cbSmAng" value="0.5" min="0.1" max="3" step="0.05" placeholder="0.5" style="width:52px">ft</label></div>
+        <div class="dlnRow"><label class="file cbFile" title="Add more .laz / .las files to the loaded cloud">＋ Add files<input type="file" id="lazAddInput" accept=".laz,.las" multiple></label><button id="cbCtr" title="Contours: draw a polygon (or use the last one) and make contour lines from the lidar inside it">〰 Contours</button><button id="cbSurf" title="Surface: draw a polygon (or use the last one) and make a LandXML TIN surface from the lidar inside it">△ Surface</button><button id="cbCrown" title="Road crown: draw a polygon (or use the last one) around a road and find its crown line in the lidar">〽 Crown</button><button id="cbFit" title="Fit report: how well the survey shots sit on the point cloud (vertical differences, by code, outliers, estimated shift)">📊 Fit</button><button id="cbSettings" title="Elevation adjustment, coordinate system, colour, classes">⚙ Settings</button><button id="cbHide" title="Hide this panel (☁ Cloud shows it again)">✕</button></div>
       </div>
       <div class="vex" id="vex">
         <span class="dragGrip" id="vexGrip" title="Drag to move · double-click to put it back">⠿</span><span>VERT&nbsp;EXAG</span><input type="range" id="vexR" min="1" max="12" step="0.5" value="3">
@@ -742,6 +742,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
       <button class="btn ghost" id="polyCancel">Close</button>
       <button class="btn ghost" id="polyCtr" title="Make contour lines from the lidar points inside this polygon">〰 Contours…</button>
       <button class="btn ghost" id="polySurf" title="Make a LandXML TIN surface from the lidar points inside this polygon, with noise smoothing">△ Surface…</button>
+      <button class="btn ghost" id="polyCrown" title="Find the road crown (the high line down the middle of a crowned road) in the lidar inside this polygon">〽 Crown…</button>
       <button class="btn gold" id="polyExport">↓ Export CSV</button>
     </div>
   </div>
@@ -814,6 +815,38 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
       <button class="btn ghost" id="ctrCancel" title="Close — the contours stay on the drawing until cleared">Close</button>
       <button class="btn ghost" id="ctrDxf">↓ Export DXF</button>
       <button class="btn gold" id="ctrCreate">＋ Add as linework</button>
+    </div>
+  </div>
+</div>
+
+<div class="scrim" id="crScrim">
+  <div class="modal wide">
+    <h4>〽 Road Crown from the Point Cloud</h4>
+    <div id="crInfo" style="font:11px var(--mono);color:var(--mut);margin-bottom:10px"></div>
+    <div class="field3">
+      <div class="field"><label>Grid cell (ft)</label><input type="number" id="crCell" value="2" min="0.25" step="0.5"></div>
+      <div class="field"><label>Check width each side (ft)</label><input type="number" id="crWin" value="12" min="2" step="1"></div>
+      <div class="field"><label>Shortest crown line (ft)</label><input type="number" id="crMinLen" value="50" min="0" step="5"></div>
+    </div>
+    <div class="field3">
+      <div class="field"><label>Min cross-fall (%)</label><input type="number" id="crGMin" value="0.8" min="0" step="0.1"></div>
+      <div class="field"><label>Max cross-fall (%)</label><input type="number" id="crGMax" value="8" min="0.1" step="0.5"></div>
+      <div class="field"><label>Max roughness each side (ft)</label><input type="number" id="crRough" value="0.08" min="0.01" step="0.01"></div>
+    </div>
+    <label style="display:flex;align-items:center;gap:6px;font-size:12px" title="A road crown has a curb on each side: from the crown out to the check width + 15 ft, the ground must rise by at least half the curb height (set as curb ≈ on the ☁ panel, 0.5 ft) within about 5 ft on BOTH sides. This keeps boulevard, sidewalk and yard ridges out. Untick for roads without curbs."><input type="checkbox" id="crCurb" checked>Curb on both sides (≥ half the ☁ curb height)</label>
+    <label id="crGndRow" style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" id="crGnd" checked>Ground class only</label>
+    <label id="crSmRow" style="display:flex;align-items:center;gap:6px;font-size:12px" title="Use the lidar as smoothed by ☁ Smooth ground (curb-aware): less noise, so the roughness test can be tighter. Untick for the raw lidar."><input type="checkbox" id="crSm">Use the smoothed lidar (☁ Smooth ground)<span id="crSmV" style="font:11px var(--mono);color:var(--mut)"></span></label>
+    <div class="field3" style="margin-top:8px">
+      <div class="field"><label>Crown code</label><input type="text" id="crCode" value="CROWN" autocomplete="off"></div>
+      <div class="field"><label>Point every (ft)</label><input type="number" id="crSpace" value="25" min="1" step="5"></div>
+      <div class="field"><label>First point #</label><input type="number" id="crStart" step="1"></div>
+    </div>
+    <div class="hint" style="margin-top:6px">The ground lidar inside the polygon is gridded (median per cell, small holes filled, edge-preserving smoothing). A grid node is on a crown when, across the road in one of 4 directions, the ground falls away on <b>both</b> sides as an even plane (cross-fall between the min and max %, roughness under the limit over the check width — so a curb inside the window rules it out), the node is the high point of that cross-section, and the ridge is clearly stronger across than along it (a hill crest along the road has almost no fall near the top and is ignored). Neighbouring crown nodes running the same way are joined into lines; lines shorter than the limit are dropped. Set the check width to about half the road width (gutter to crown). ＋ Add as linework makes NEZ points along each line (B…E) at the chosen spacing, Z from the gridded lidar (with the cloud's Z adjustment), exported at the end of the FBK; Ctrl+Z undoes.</div>
+    <div id="crMsg" style="font-size:11px;color:var(--ink);margin-top:8px;line-height:1.5"></div>
+    <div class="row">
+      <button class="btn ghost" id="crClear" title="Remove the crown lines from the drawing">Clear crown lines</button>
+      <button class="btn ghost" id="crCancel" title="Close — the crown lines stay on the drawing until cleared">Close</button>
+      <button class="btn gold" id="crCreate">＋ Add as linework</button>
     </div>
   </div>
 </div>
@@ -1106,7 +1139,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const FRUITS=['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍌','🍐','🥥'];
 // VERSION MARKER — bumped on every push so you can confirm the page isn't cached.
 // If the badge below matches what Claude said it pushed, you have the latest build.
-const VERSION={fruit:'🍓',name:'STRAWBERRY',build:155};
+const VERSION={fruit:'🍑',name:'PEACH',build:156};
 function randomFruit(){return FRUITS[Math.floor(Math.random()*FRUITS.length)];}
 function rotateFruit(){const badge=$('fruitBadge');badge.style.transform='rotate(360deg)';setTimeout(()=>{badge.style.transform='rotate(0deg)';},200);}
 function showVersion(){const b=$('fruitBadge');b.textContent=`${VERSION.fruit} ${VERSION.name}`;b.title=`Build ${VERSION.build} · ${VERSION.name} — if this matches what Claude pushed, you're on the latest (no cache)`;}
@@ -4054,7 +4087,7 @@ function draw2D(){
   if(showArrows)drawArrows((E,N)=>W2S(E,N));
   drawCircles((E,N)=>W2S(E,N));
   PTS.forEach((p,i)=>{const[x,y]=W2S(p.E,p.N);if(x<-20||x>w+20||y<-20||y>h+20)return;drawPt(p,i,x,y);});
-  drawSurfPreview();drawContours((E,N)=>W2S(E,N),false);drawFitMarkers((E,N)=>W2S(E,N),false);drawProfMap((E,N)=>W2S(E,N),false);drawPoly();drawXs();drawTempLines((E,N)=>W2S(E,N),false);drawInverse((E,N)=>W2S(E,N));drawSelFig();drawFlash();drawUgwPickRing();drawOrdPick((E,N)=>W2S(E,N));drawNpAdd((E,N)=>W2S(E,N));drawDrawLine((E,N)=>W2S(E,N));drawMapError();drawSnapMarker();drawCircleCtrPick((E,N)=>W2S(E,N));drawRefKdPick((E,N)=>W2S(E,N));
+  drawSurfPreview();drawContours((E,N)=>W2S(E,N),false);drawCrowns((E,N)=>W2S(E,N),false);drawFitMarkers((E,N)=>W2S(E,N),false);drawProfMap((E,N)=>W2S(E,N),false);drawPoly();drawXs();drawTempLines((E,N)=>W2S(E,N),false);drawInverse((E,N)=>W2S(E,N));drawSelFig();drawFlash();drawUgwPickRing();drawOrdPick((E,N)=>W2S(E,N));drawNpAdd((E,N)=>W2S(E,N));drawDrawLine((E,N)=>W2S(E,N));drawMapError();drawSnapMarker();drawCircleCtrPick((E,N)=>W2S(E,N));drawRefKdPick((E,N)=>W2S(E,N));
 }
 function draw3D(){
   const w=cv.width/devicePixelRatio,h=cv.height/devicePixelRatio;ctx.clearRect(0,0,w,h);
@@ -4067,7 +4100,7 @@ function draw3D(){
     ctx.moveTo(a[0],a[1]);ctx.lineTo(c[0],c[1]);}
   ctx.stroke();
   drawCloud();
-  drawContours((E,N,Z)=>P3(E,N,Z),true);drawFitMarkers((E,N,Z)=>P3(E,N,Z),true);drawProfMap((E,N,Z)=>P3(E,N,Z),true);
+  drawContours((E,N,Z)=>P3(E,N,Z),true);drawCrowns((E,N,Z)=>P3(E,N,Z),true);drawFitMarkers((E,N,Z)=>P3(E,N,Z),true);drawProfMap((E,N,Z)=>P3(E,N,Z),true);
   // figures in 3D
   ctx.lineWidth=1.5;const figs3=figures();figs3.forEach(f=>strokeFigure(f,(E,N,Z)=>P3(E,N,Z)));
   drawConnectLinks(figs3,(E,N,Z)=>P3(E,N,Z));
@@ -5813,7 +5846,7 @@ const HELP_TOOLBAR=[
   ['📂 Job','Trimble job viewer: every point record (code edits, deletes, raw HA/VA/SD, target height), station setups and field notes. Click a point row to zoom to it.'],
   ['↥ Import CSV','Import a comma-delimited PNEZD file (point#, N, E, Z, description) — a header row is auto-detected, points are appended to whatever is loaded.'],
   ['☁ Load LAZ/LAS','Load a lidar point cloud (.laz or .las, LAS 1.0–1.4). It reads the file\'s own coordinate system (WKT or GeoTIFF keys — e.g. MnTopo\'s UTM zone 15N metres) and converts the points to Ramsey County ft so they land on the survey; with no coordinate system in the file it guesses (UTM 15N, as-is, or metres→ft), and you can change it or add an E/N shift. It also asks for the elevation adjustment (added to every lidar Z — <i>Suggest from survey</i> compares your shots with the nearest lidar ground point), colour (elevation / intensity / RGB / class), point size and which classes show. Pick one file or many at once (all the tiles of a job load into one cloud; ＋ Add files in the ☁ panel adds more later); over 8 million points in total, every file is thinned evenly on load. The floating ☁ panel\'s <i>Shown</i> slider sets how many of the loaded points are drawn (default 10%). The cloud is view-only — never exported in the FBK/CSV/DXF.'],
-  ['☁ Cloud','Reopen the point cloud settings (elevation adjustment, units, colour, classes) or unload it, and show the floating ☁ panel (density slider, ＋ Add files). 📊 Fit (in the ☁ panel) reports how well the survey shots sit on the lidar: elevation differences (median, RMS, spread, % within tolerance), by code, the worst shots, an estimated vertical and horizontal offset of the cloud with Apply buttons, coloured rings on the drawing, CSV and printable report. 🎨 Colour from aerial photo gives every point the colour of the aerial pixel under it (county → Esri → USGS NAIP), with pixel size, area, brightness / contrast / saturation and what to do with points that have no photo.'],
+  ['☁ Cloud','Reopen the point cloud settings (elevation adjustment, units, colour, classes) or unload it, and show the floating ☁ panel (density slider, ＋ Add files). 📊 Fit (in the ☁ panel) reports how well the survey shots sit on the lidar: elevation differences (median, RMS, spread, % within tolerance), by code, the worst shots, an estimated vertical and horizontal offset of the cloud with Apply buttons, coloured rings on the drawing, CSV and printable report. 🎨 Colour from aerial photo gives every point the colour of the aerial pixel under it (county → Esri → USGS NAIP), with pixel size, area, brightness / contrast / saturation and what to do with points that have no photo. Smooth ground (edge-preserving) fits every ground point from ground within about the curb height (curb ≈, default 0.5 ft) so curbs stay sharp steps and the gutter doesn\'t rise toward the curb; curb-face returns are snapped to a side. 〽 Crown finds the road crown inside a polygon (the high line where the road falls away to a curb on both sides) and can add it as linework.'],
   ['⊡ Fit','Frame the whole survey (F).'],
   ['↻ Refresh','Force a full rebuild of the linework and curb offset lanes from the current point data — use if the drawing (especially the green offset lines) looks stale after an edit.'],
   ['↶ Undo / ↷ Redo','Step edit history back/forward (Ctrl+Z / Ctrl+Y) — covers point moves, code edits, deletes, Knockdown, UGW→CPN, and inserts.'],
@@ -6065,7 +6098,7 @@ window.addEventListener('keydown',e=>{
   // undo/redo shortcuts
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();performUndo();return;}
   if((e.ctrlKey||e.metaKey)&&(e.key.toLowerCase()==='y'||e.shiftKey&&e.key.toLowerCase()==='z')){e.preventDefault();performRedo();return;}
-  if($('scrim').classList.contains('show')||$('helpScrim').classList.contains('show')||$('jobScrim').classList.contains('show')||$('unkdReportScrim').classList.contains('show')||$('kdReviewScrim').classList.contains('show')||$('refKdScrim').classList.contains('show')||$('codeChkScrim').classList.contains('show')||$('lazScrim').classList.contains('show')||$('polyScrim').classList.contains('show')||$('dlnScrim').classList.contains('show')||$('xsScrim').classList.contains('show')||$('ctrScrim').classList.contains('show')||$('surfScrim').classList.contains('show')||($('fitScrim').classList.contains('show')&&!$('fitScrim').classList.contains('panelMode')))return;
+  if($('scrim').classList.contains('show')||$('helpScrim').classList.contains('show')||$('jobScrim').classList.contains('show')||$('unkdReportScrim').classList.contains('show')||$('kdReviewScrim').classList.contains('show')||$('refKdScrim').classList.contains('show')||$('codeChkScrim').classList.contains('show')||$('lazScrim').classList.contains('show')||$('polyScrim').classList.contains('show')||$('dlnScrim').classList.contains('show')||$('xsScrim').classList.contains('show')||$('ctrScrim').classList.contains('show')||$('surfScrim').classList.contains('show')||$('crScrim').classList.contains('show')||($('fitScrim').classList.contains('show')&&!$('fitScrim').classList.contains('panelMode')))return;
   if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();
   if(k==='v')setMode('sel');else if(k==='m')setMode('move');else if(k==='p')setMode('pan');
   else if(k==='z')setMode('zoom');else if(k==='o')setMode('orbit');else if(k==='i')setMode('inv');
@@ -6336,7 +6369,7 @@ function cloudDispZ(c){const k=cloudSmKey(c);if(!k)return null;if(c.zsKey===k)re
   if(c.zsPend!==k){c.zsPend=k;clearTimeout(cloudSmJob);
     cloudSmJob=setTimeout(()=>{if(cloud!==c||c.zsPend!==k)return;hud('smoothing the point cloud for the view…');
       setTimeout(()=>{if(cloud!==c||c.zsPend!==k)return;cloudSmoothBuild(c,k);c.zsPend=null;draw();const I=c.zsInfo;
-        if(I)hud(I.err?'⚠ smoothed view: '+I.err:`smoothed view: ${I.nSnap.toLocaleString()} ground pts drawn on the smoothed surface${I.nHide?`, ${I.nHide.toLocaleString()} low-noise pts hidden`:''} · ${I.edge?`edge-preserving (steps over ${(2.5*I.h).toFixed(2)} ft kept)`:'Gaussian'} · grid ${I.cs.toFixed(2)} ft, ${I.npass} passes ≈ ${I.r} ft · ${Math.round(I.ms)} ms`);},30);},250);}
+        if(I)hud(I.err?'⚠ smoothed view: '+I.err:`smoothed view: ${I.nSnap.toLocaleString()} ground pts drawn on the smoothed surface${I.nHide?`, ${I.nHide.toLocaleString()} low-noise pts hidden`:''} · ${I.pt?`curb-aware point fit (curb ${I.curbH} ft, ${I.rPt.toFixed(1)} ft radius, ${I.nSharp.toLocaleString()} curb-face pts snapped to a side)`:I.edge?`edge-preserving (steps over ${(2.5*I.h).toFixed(2)} ft kept) · grid ${I.cs.toFixed(2)} ft, ${I.npass} passes ≈ ${I.r} ft`:`Gaussian · grid ${I.cs.toFixed(2)} ft, ${I.npass} passes ≈ ${I.r} ft`} · ${Math.round(I.ms)} ms`);},30);},250);}
   return c.zsKey?c.ZD:null;}     // show the previous smoothing until the new one is ready
 // build 155 — edge-preserving smoothing of a height grid: a bilateral filter (Tomasi & Manduchi 1998) on heights, with
 // the range term measured against the node's own plane so even slopes are not mistaken for edges. The plane's slope uses
@@ -6365,7 +6398,47 @@ function edgeGrid(z,nx,ny,cs,o){const NN=nx*ny,ok=q=>z[q]===z[q];let sc=Math.max
       b[q]=w2>0?s2/w2:zq;}
     const t=a;a=b;b=t;}
   return{z:a,GX,GY,h,R,iters};}
-function cloudSmoothBuild(c,k){const t0=performance.now(),P=k.split('|'),r=+P[2],gWant=P[3]==='1',edge=P[4]==='edge',stepFt=+P[5]>0?+P[5]:0,n=c.n,b=c.b,E=c.E,N=c.N,Z=c.Z,C=c.C;
+// build 156 — curb-aware ground smoothing done POINT BY POINT (no grid cells straddling the curb): each ground point gets
+// a robust local plane (LOESS-style tricube distance weights × Tukey bisquare on the residual, cut-off = 0.6 × curb
+// height) seeded at its own height, so ground more than about a curb height above or below it (the other side of the
+// curb face) gets zero weight — the gutter is fitted from gutter points only and no longer rises toward the curb top.
+// Then the edge is sharpened: a point whose own fit has little support (a lidar return on the curb face, or a spike) is
+// given the side it is closest to — its neighbours' planes are split into a low and a high group (2-means) and, when
+// the groups are more than half a curb height apart, the point takes the group nearest its raw height.
+// r is raised to at least 2.2 × the ground point spacing so each fit has ~15 neighbours.
+function curbPtFit(c,isG,r,curbH){const n=c.n,E=c.E,N=c.N,Z=c.Z,ids=[];for(let i=0;i<n;i++)if(isG(i))ids.push(i);const m=ids.length;if(m<8)return null;
+  const b=c.b,cs=r,x0=b.minE-cs,y0=b.minN-cs,nx=Math.ceil((b.maxE-b.minE)/cs)+3,ny=Math.ceil((b.maxN-b.minN)/cs)+3,NN=nx*ny;if(NN>3e7)return null;
+  const st=new Uint32Array(NN+1),key=new Int32Array(m);
+  for(let k=0;k<m;k++){const i=ids[k],q=Math.floor((N[i]-y0)/cs)*nx+Math.floor((E[i]-x0)/cs);key[k]=q;st[q+1]++;}
+  for(let q=0;q<NN;q++)st[q+1]+=st[q];
+  // points copied into bucket order (contiguous neighbour reads); s = sorted index
+  const fp=st.slice(0,NN),sI=new Int32Array(m),sE=new Float64Array(m),sN=new Float64Array(m),sZ=new Float32Array(m),sQ=new Int32Array(m);
+  for(let k=0;k<m;k++){const u=fp[key[k]]++,i=ids[k];sI[u]=i;sE[u]=E[i];sN[u]=N[i];sZ[u]=Z[i];sQ[u]=key[k];}
+  const MX=200,nk=new Int32Array(MX),nX=new Float32Array(MX),nY=new Float32Array(MX),nZ=new Float32Array(MX),nW=new Float32Array(MX),r2=r*r,ir=1/r;
+  const gather=s=>{const ex=sE[s],ey=sN[s],q0=sQ[s],ci=q0%nx,cj=(q0-ci)/nx;let tot=0;
+    for(let dj=-1;dj<=1;dj++){const q=(cj+dj)*nx+ci;tot+=st[q+2]-st[q-1];}
+    const sd=Math.max(1,Math.ceil(tot/170));let c2=0,t=0;   // ~60 neighbours in the circle are plenty for a plane
+    for(let dj=-1;dj<=1;dj++){const q=(cj+dj)*nx+ci,u1=st[q+2];for(let u=st[q-1];u<u1;u++,t++){if(sd>1&&t%sd&&u!==s)continue;const dx=sE[u]-ex,dy=sN[u]-ey,d2=dx*dx+dy*dy;
+      if(d2>r2||c2>=MX)continue;const d=Math.sqrt(d2)*ir,w=1-d*d*d;nk[c2]=u;nX[c2]=dx;nY[c2]=dy;nZ[c2]=sZ[u];nW[c2]=w*w*w;c2++;}}return c2;};
+  const T=Math.max(0.6*curbH,0.12),iT=1/T,A=new Float32Array(m),BX=new Float32Array(m),BY=new Float32Array(m),SUP=new Float32Array(m);
+  for(let s=0;s<m;s++){const nn=gather(s);let a=sZ[s],bx=0,by=0,sup=0,tw=0;
+    for(let it=0;it<3;it++){let Sw=0,Sx=0,Sy=0,Sz=0,Sxx=0,Sxy=0,Syy=0,Sxz=0,Syz=0,ne=0;sup=0;tw=0;
+      for(let u=0;u<nn;u++){const dx=nX[u],dy=nY[u],zz=nZ[u],e=(zz-a-bx*dx-by*dy)*iT,self=nk[u]===s;if(!self)tw+=nW[u];if(e>=1||e<=-1)continue;
+        const q=1-e*e,w=nW[u]*q*q;if(w<1e-6)continue;if(!self)sup+=w;ne++;Sw+=w;Sx+=w*dx;Sy+=w*dy;Sz+=w*zz;Sxx+=w*dx*dx;Sxy+=w*dx*dy;Syy+=w*dy*dy;Sxz+=w*dx*zz;Syz+=w*dy*zz;}
+      if(!(Sw>0))break;const mx=Sx/Sw,my=Sy/Sw,mz=Sz/Sw,cxx=Sxx/Sw-mx*mx,cxy=Sxy/Sw-mx*my,cyy=Syy/Sw-my*my,cxz=Sxz/Sw-mx*mz,cyz=Syz/Sw-my*mz,det=cxx*cyy-cxy*cxy;
+      if(ne>=4&&det>1e-6*(cxx+cyy)*(cxx+cyy)&&det>1e-9){bx=(cxz*cyy-cyz*cxy)/det;by=(cyz*cxx-cxz*cxy)/det;const g=Math.hypot(bx,by);if(g>3){bx*=3/g;by*=3/g;}a=mz-bx*mx-by*my;}
+      else{bx=by=0;a=mz;}}
+    A[s]=a;BX[s]=bx;BY[s]=by;SUP[s]=tw>0?sup/tw:1;}
+  const F=new Float32Array(n).fill(NaN),pv=new Float32Array(MX),pw=new Float32Array(MX);let nSharp=0;
+  for(let s=0;s<m;s++){const i=sI[s];F[i]=A[s];if(SUP[s]>=0.35)continue;const nn=gather(s);let c2=0;   // low support: curb face / spike
+    for(let u=0;u<nn;u++){const s2=nk[u];if(s2===s||SUP[s2]<0.35)continue;pv[c2]=A[s2]-BX[s2]*nX[u]-BY[s2]*nY[u];pw[c2]=nW[u];c2++;}
+    if(c2<2)continue;let lo=Infinity,hi=-Infinity;for(let u=0;u<c2;u++){if(pv[u]<lo)lo=pv[u];if(pv[u]>hi)hi=pv[u];}
+    let c1=lo,c3=hi;for(let it=0;it<6;it++){let s1=0,w1=0,s3=0,w3=0;for(let u=0;u<c2;u++){if(Math.abs(pv[u]-c1)<=Math.abs(pv[u]-c3)){s1+=pv[u]*pw[u];w1+=pw[u];}else{s3+=pv[u]*pw[u];w3+=pw[u];}}
+      if(w1>0)c1=s1/w1;if(w3>0)c3=s3/w3;}
+    const zi=sZ[s];if(c3-c1>0.5*curbH&&zi>c1-T&&zi<c3+T){F[i]=Math.abs(zi-c1)<=Math.abs(zi-c3)?c1:c3;nSharp++;}   // between the two sides: snap
+    else if(SUP[s]<0.15){let s1=0,w1=0;for(let u=0;u<c2;u++){s1+=pv[u]*pw[u];w1+=pw[u];}if(w1>0)F[i]=s1/w1;}}   // isolated (a spike): the neighbours' planes
+  return{F,nSharp,m};}
+function cloudSmoothBuild(c,k){const t0=performance.now(),P=k.split('|'),r=+P[2],gWant=P[3]==='1',edge=P[4]==='edge',curbH=+P[5]>0?+P[5]:0.5,stepFt=+P[5]>0?+P[5]:0,n=c.n,b=c.b,E=c.E,N=c.N,Z=c.Z,C=c.C;
   const useG=gWant&&(c.clsCount[2]||0)>0,nG=useG?c.clsCount[2]:n,area=Math.max(1,(b.maxE-b.minE)*(b.maxN-b.minN));
   const cs=Math.max(0.25,edge?Math.min(r/3,1):r/3,Math.sqrt(area/(edge?2.5e6:4e6)),Math.sqrt(4*area/Math.max(1,nG)));   // edge: keep the grid fine enough to resolve a curb
   const x0=b.minE-cs,y0=b.minN-cs,nx=Math.ceil((b.maxE-b.minE)/cs)+3,ny=Math.ceil((b.maxN-b.minN)/cs)+3,NN=nx*ny;
@@ -6403,15 +6476,16 @@ function cloudSmoothBuild(c,k){const t0=performance.now(),P=k.split('|'),r=+P[2]
       const v=z[q];if(v!==v)continue;const pz=v+(S.GX[q]*dx+S.GY[q]*dy)*cs;if(pz<lo)lo=pz;if(pz>hi)hi=pz;
       const d=Math.abs(Z[i]-pz);if(d<bd){bd=d;best=pz;}if(ww>0){s2+=pz*ww;w+=ww;}}
     return hi-lo<0.08?(w>0?s2/w:best):best;};
-  const ZD=new Float32Array(n),HD=new Uint8Array(n);
-  for(let i=0;i<n;i++)ZD[i]=edge?zsEdge(i):zs(i);
+  const ZD=new Float32Array(n),HD=new Uint8Array(n);let PF=null,rPt=0;
+  if(edge&&useG){rPt=Math.min(Math.max(r,2.2*Math.sqrt(area/Math.max(1,nG))),Math.max(r,25));PF=curbPtFit(c,i=>C[i]===2,rPt,curbH);}
+  for(let i=0;i<n;i++){const f=PF?PF.F[i]:NaN;ZD[i]=f===f?f:edge?zsEdge(i):zs(i);}
   const st=Math.max(1,Math.floor(n/200000)),res=[];for(let i=0;i<n;i+=st)if(cell[i]>=0&&ZD[i]===ZD[i])res.push(Z[i]-ZD[i]);   // robust spread of ground about the surface
   res.sort((p,q2)=>p-q2);const md=res.length?res[res.length>>1]:0,ad=res.map(v=>Math.abs(v-md)).sort((p,q2)=>p-q2),sig=res.length?1.4826*ad[ad.length>>1]:0.1;
   const tolLo=Math.max(1,4*sig),tolHi=Math.max(0.5,3*sig);let nSnap=0,nHide=0;
   for(let i=0;i<n;i++){const s2=ZD[i];if(s2!==s2){ZD[i]=Z[i];continue;}const d=Z[i]-s2;
     if(d<-tolLo){HD[i]=1;nHide++;ZD[i]=Z[i];continue;}
     if(useG?C[i]===2:(cell[i]>=0&&d<=tolHi)){nSnap++;}else ZD[i]=Z[i];}
-  c.ZD=ZD;c.zdHide=HD;c.zsKey=k;c.zsInfo={cs,npass,r,sig,nSnap,nHide,edge,h:S&&S.h,ms:performance.now()-t0};}
+  c.ZD=ZD;c.zdHide=HD;c.zsKey=k;c.zsInfo={cs,npass,r,sig,nSnap,nHide,edge,h:S&&S.h,pt:!!PF,rPt,curbH,nSharp:PF?PF.nSharp:0,ms:performance.now()-t0};}
 // build 154 — the smoothed points for exports (surface, contours, polygon CSV, cross sections): built now if not ready
 function cloudSmZ(c){const k=cloudSmKey(c);if(!k)return null;if(c.zsKey!==k){cloudSmoothBuild(c,k);c.zsPend=null;}return c.zsKey===k&&c.ZD?{Z:c.ZD,H:c.zdHide}:null;}
 function smOptSync(id){const cb=$(id+'Sm');if(!cb)return;const on=!!(cloud&&smoothIsOn()),sp=on?smoothGroundSpec():null;cb.disabled=!on;cb.checked=on;
@@ -6596,7 +6670,7 @@ async function cloudColorFromAerial(){const c=cloud;if(!c||!c.n)return;if(aerJob
 $('lazAerGo').onclick=()=>{cloudColorFromAerial();};
 $('lazAerStop').onclick=()=>{aerStop();$('lazAerMsg').textContent='stopped — nothing was changed';};
 ['lazAerB','lazAerC','lazAerS'].forEach(id=>$(id).addEventListener('input',aerLive));$('lazAerNone').onchange=aerLive;
-function unloadCloud(){if(!cloud)return;if(!confirm('Unload the point cloud?'))return;cloud=null;prof.cKey='x';prof.cl=null;prof.gl=null;if(prof.open){syncProfCloudUi();profTick(true);}cloudImg=null;closeCloudDialog();syncCloudBox();if(xsTool)endXsTool(true);surfRes=null;surfImg=null;$('surfScrim').classList.remove('show');fitRes=null;$('fitScrim').classList.remove('show');ctrRes=null;ctrCtx=null;$('ctrScrim').classList.remove('show');$('cloudBtn').disabled=true;
+function unloadCloud(){if(!cloud)return;if(!confirm('Unload the point cloud?'))return;cloud=null;prof.cKey='x';prof.cl=null;prof.gl=null;if(prof.open){syncProfCloudUi();profTick(true);}cloudImg=null;closeCloudDialog();syncCloudBox();if(xsTool)endXsTool(true);surfRes=null;surfImg=null;$('surfScrim').classList.remove('show');fitRes=null;$('fitScrim').classList.remove('show');ctrRes=null;ctrCtx=null;$('ctrScrim').classList.remove('show');crRes=null;$('crScrim').classList.remove('show');$('cloudBtn').disabled=true;
   if(!PTS.length)$('fitBtn').disabled=true;draw();hud('point cloud unloaded');}
 function cloudFilesChosen(fs){if(!fs.length)return;
   if(cloud&&cloud.n){const add=confirm(`A point cloud is already loaded (${cloud.files.length} file(s), ${cloud.n.toLocaleString()} points).\n\nOK = add the ${fs.length} file(s) to it · Cancel = replace it`);
@@ -6627,7 +6701,7 @@ function polyClick(sx,sy){const P=polyTool,now=performance.now();
   hud(`polygon: ${P.pts.length} corner(s)${P.pts.length>=3?' · double-click / Enter / click the first corner to close':''}`);draw();}
 function closePoly(){const P=polyTool;if(!P)return;if(P.pts.length<3){hud('a polygon needs at least 3 corners');return;}
   polyShape=P.pts.slice();polyTool=null;$('tPoly').classList.remove('on');draw();
-  if(polyThen==='ctr'){polyThen=null;openCtrDialog();}else if(polyThen==='surf'){polyThen=null;openSurfDialog();}else openPolyDialog();}
+  if(polyThen==='ctr'){polyThen=null;openCtrDialog();}else if(polyThen==='surf'){polyThen=null;openSurfDialog();}else if(polyThen==='crown'){polyThen=null;openCrownDialog();}else openPolyDialog();}
 function inPoly(E,N,poly){let ins=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];
   if((a.N>N)!==(b.N>N)&&E<(b.E-a.E)*(N-a.N)/(b.N-a.N)+a.E)ins=!ins;}return ins;}
 function polyArea(poly){let s=0;for(let i=0,j=poly.length-1;i<poly.length;j=i++)s+=(poly[j].E+poly[i].E)*(poly[j].N-poly[i].N);return Math.abs(s)/2;}
@@ -6873,6 +6947,142 @@ $('ctrScrim').onclick=e=>{if(e.target===$('ctrScrim'))closeCtrDialog();};
 ['ctrZMode','ctrGnd','ctrSm','ctrSmType'].forEach(id=>$(id).addEventListener('change',()=>ctrRefresh(true)));
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ctrScrim').classList.contains('show')){e.preventDefault();e.stopPropagation();closeCtrDialog();}},true);
 
+/* ---------- build 156 — 〽 road crown from the point cloud inside a ⬠ POLY polygon ----------
+   Owner: "detect the crown of the road". The ground lidar is gridded (cloudDEM: median per cell, holes filled, one
+   edge-preserving pass). Ridge test at every node, in 4 directions (E, NE, N, NW): a straight line is fitted to the
+   grid profile on each side over the check width; the node is a crown node when both sides FALL away from it with a
+   cross-fall between min and max %, both fits are even (RMS under the roughness limit — a curb or a ditch inside the
+   window fails), the two lines meet at the node (it is the apex) and the node is the high point of the profile. The
+   along-ridge direction must not fall as much (≤ half): that keeps a hill crest along the road out (near the top of a
+   vertical curve the grade is tiny anyway, so it fails the min cross-fall). Crown nodes running the same or the next
+   direction are joined (8-neighbour), each group is ordered along its main axis, averaged per cell, simplified and
+   kept if at least the minimum length. */
+let crRes=null,crTimer=0;
+function crParams(){const v=id=>parseFloat($(id).value);
+  return{cs:v('crCell'),W:v('crWin'),minLen:Math.max(0,v('crMinLen')||0),gMin:Math.max(0,v('crGMin')||0)/100,gMax:(v('crGMax')||8)/100,rough:v('crRough')||0.08,curb:$('crCurb').checked,curbH:+$('cbSmAng').value>0?+$('cbSmAng').value:0.5,
+    gnd:$('crGnd').checked&&!$('crGndRow').hidden,sm:smOptOn('cr'),code:($('crCode').value.trim().split(/\s+/)[0]||'CROWN').toUpperCase(),space:Math.max(1,v('crSpace')||25),start:parseInt($('crStart').value,10)};}
+function crownCompute(){const c=cloud,P=crParams();
+  if(!c||!c.n)return{err:'no point cloud loaded',P};if(!polyShape||polyShape.length<3)return{err:'no polygon',P};
+  if(!(P.cs>0))return{err:'set a grid cell above 0',P};if(!(P.W>=2*P.cs))return{err:'the check width must be at least 2 grid cells',P};
+  if(!(P.gMax>P.gMin))return{err:'max cross-fall must be above min cross-fall',P};
+  const t0=performance.now(),G=cloudDEM({cs:P.cs,fill:4,smooth:1,mode:'median',gnd:P.gnd,spike:1,sm:P.sm,smType:'edge'});
+  if(G.err)return{err:G.err,P};const{z,nx,ny,x0,y0,cs}=G,NN=nx*ny,D=[[1,0],[1,1],[0,1],[1,-1]];
+  const dir=new Int8Array(NN).fill(-1),fall=new Float32Array(NN),fallL=new Float32Array(NN),fallR=new Float32Array(NN);
+  const side=(i,j,dx,dy,sg,K,ld,out)=>{let n=0,St=0,Sv=0,Stt=0,Stv=0;const v0=[],t0_=[];
+    for(let s2=1;s2<=K;s2++){const ii=i+sg*s2*dx,jj=j+sg*s2*dy;if(ii<0||jj<0||ii>=nx||jj>=ny)break;const v=z[jj*nx+ii];if(v!==v)continue;const t=s2*ld;
+      n++;St+=t;Sv+=v;Stt+=t*t;Stv+=t*v;v0.push(v);t0_.push(t);}
+    if(n<Math.max(2,Math.ceil(0.7*K)))return false;const mt=St/n,mv=Sv/n,vt=Stt/n-mt*mt;if(!(vt>0))return false;
+    const be=(Stv/n-mt*mv)/vt,al=mv-be*mt;let ss=0;for(let u=0;u<n;u++){const e=v0[u]-al-be*t0_[u];ss+=e*e;}out.a=al;out.b=be;out.r=Math.sqrt(ss/n);return true;};
+  // quadratic z = a + b·t + c·t² through the profile from −K to +K cells (t in ft): a crown, flat-topped (parabolic) or a tent
+  const quad=(i,j,dx,dy,K,ld,out)=>{let n=0,S1=0,S2=0,S3=0,S4=0,Sz=0,Stz=0,St2z=0;const tv=[],zv=[];
+    for(let s2=-K;s2<=K;s2++){const ii=i+s2*dx,jj=j+s2*dy;if(ii<0||jj<0||ii>=nx||jj>=ny)continue;const v=z[jj*nx+ii];if(v!==v)continue;const t=s2*ld,t2=t*t;
+      n++;S1+=t;S2+=t2;S3+=t2*t;S4+=t2*t2;Sz+=v;Stz+=t*v;St2z+=t2*v;tv.push(t);zv.push(v);}
+    if(n<Math.max(5,Math.ceil(0.7*(2*K+1))))return false;
+    const M=[[n,S1,S2],[S1,S2,S3],[S2,S3,S4]],y=[Sz,Stz,St2z],det3=m=>m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
+    const dt=det3(M);if(!(Math.abs(dt)>1e-9))return false;const col=k=>M.map((r,x)=>r.map((v,u)=>u===k?y[x]:v));
+    out.a=det3(col(0))/dt;out.b=det3(col(1))/dt;out.c=det3(col(2))/dt;let ss=0;for(let u=0;u<n;u++){const e=zv[u]-out.a-out.b*tv[u]-out.c*tv[u]*tv[u];ss+=e*e;}out.r=Math.sqrt(ss/n);return true;};
+  // a curb face going out from the node: the ground rises by ≥ half a curb height within a short run (gutter → curb top),
+  // somewhere between the node and check width + 15 ft
+  const ch=0.4*P.curbH,curbUp=(i,j,dx,dy,sg,ld)=>{const Kc=Math.round((P.W+15)/ld),M=Math.max(1,Math.round(Math.max(7,3*ld)/ld));
+    for(let s2=1;s2<=Kc;s2++){const a=z[(j+sg*s2*dy)*nx+i+sg*s2*dx];if(a!==a)continue;
+      for(let m2=1;m2<=M;m2++){const ii=i+sg*(s2+m2)*dx,jj=j+sg*(s2+m2)*dy;if(ii<0||jj<0||ii>=nx||jj>=ny)return -1;const v=z[jj*nx+ii];if(v===v&&v-a>=ch)return s2*ld;}}
+    return -1;};
+  // …on that side, at this cross-section or one up to ±12 ft along the road (a driveway apron has no curb)
+  const KA=Math.max(1,Math.round(12/cs)),curbNear=(i,j,dx,dy,sg,ld)=>{const rx=-dy,ry=dx;let best=-1;for(let k=0;k<=KA;k++)for(const sk of k?[1,-1]:[1]){
+      const ii=i+sk*k*rx,jj=j+sk*k*ry;if(ii<1||jj<1||ii>=nx-1||jj>=ny-1)continue;const g=curbUp(ii,jj,dx,dy,sg,ld);if(g>=0&&(best<0||g<best))best=g;}return best;};
+  const Q={},L2={},R2={};let nCand=0;
+  for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const q=j*nx+i,zq=z[q];if(zq!==zq)continue;let best=-1,bs=0,bl=0,br=0;
+    for(let d=0;d<4;d++){const[dx,dy]=D[d],ld=cs*Math.hypot(dx,dy),K=Math.max(2,Math.round(P.W/ld));
+      const za=z[q+dy*nx+dx],zb=z[q-dy*nx-dx];if(!(zq>=za-0.02&&zq>=zb-0.02))continue;          // (near) high point of the profile
+      if(!quad(i,j,dx,dy,K,ld,Q))continue;if(!(Q.c<0)||Q.r>P.rough)continue;                             // one even concave cross-section
+      const ts=-Q.b/(2*Q.c);if(Math.abs(ts)>0.6*ld)continue;                                          // its apex is at this node
+      const We=K*ld,za0=Q.a+Q.b*ts+Q.c*ts*ts,fl=(za0-(Q.a-Q.b*We+Q.c*We*We))/(We+ts),fr=(za0-(Q.a+Q.b*We+Q.c*We*We))/(We-ts);
+      if(fl<P.gMin||fr<P.gMin||fl>P.gMax||fr>P.gMax)continue;
+      if(P.curb){const gR=curbNear(i,j,dx,dy,1,ld),gL=gR<0?-1:curbNear(i,j,dx,dy,-1,ld);           // a curb on both sides,
+        if(gR<0||gL<0||Math.abs(gR-gL)>Math.max(2*ld,0.5*Math.max(gR,gL)))continue;}                    // the crown roughly midway
+      const pd=(d+2)&3,[px,py]=D[pd],pl=cs*Math.hypot(px,py),PK=Math.max(2,Math.round(P.W/pl));        // along the ridge: not a crest as strong
+      if(side(i,j,px,py,1,PK,pl,R2)&&side(i,j,px,py,-1,PK,pl,L2)&&-R2.b>0&&-L2.b>0&&Math.min(-R2.b,-L2.b)>0.5*Math.min(fl,fr))continue;
+      const sc=(fl+fr)/2;if(sc>bs){bs=sc;best=d;bl=fl;br=fr;}}
+    if(best>=0){dir[q]=best;fall[q]=bs;fallL[q]=bl;fallR[q]=br;nCand++;}}
+  // join crown nodes into lines
+  const comp=new Int32Array(NN).fill(-1),lines=[],RL=Math.max(2,Math.round(10/cs));let nDrop=0;const stack=[];
+  for(let q0=0;q0<NN;q0++){if(dir[q0]<0||comp[q0]>=0)continue;const mem=[];comp[q0]=q0;stack.push(q0);
+    while(stack.length){const q=stack.pop();mem.push(q);const i=q%nx,j=(q-i)/nx,dq=dir[q];
+      const rx=-D[dq][1],ry=D[dq][0],rn=Math.hypot(rx,ry);                                            // the ridge runs across D[dq]
+      for(let dj=-RL;dj<=RL;dj++)for(let di=-RL;di<=RL;di++){if(!di&&!dj)continue;const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=nx||jj>=ny)continue;const q2=jj*nx+ii;
+        if(dir[q2]<0||comp[q2]>=0)continue;const dd=(dir[q2]-dq+4)&3;if(dd===2)continue;const h=Math.hypot(di,dj);
+        if(h>1.5&&(h>RL||Math.abs(di*rx+dj*ry)/(h*rn)<0.85))continue;                                 // longer jumps only along the ridge (gaps up to ~10 ft)
+        comp[q2]=q0;stack.push(q2);}}
+    if(mem.length<3){nDrop++;continue;}
+    let mE=0,mN=0;mem.forEach(q=>{mE+=x0+(q%nx)*cs;mN+=y0+Math.floor(q/nx)*cs;});mE/=mem.length;mN/=mem.length;
+    let sxx=0,sxy=0,syy=0;mem.forEach(q=>{const e=x0+(q%nx)*cs-mE,n=y0+Math.floor(q/nx)*cs-mN;sxx+=e*e;sxy+=e*n;syy+=n*n;});
+    const th=0.5*Math.atan2(2*sxy,sxx-syy),ux=Math.cos(th),uy=Math.sin(th);
+    const bins=new Map();let tmin=Infinity,tmax=-Infinity,fs=0,fl=0,fr=0;
+    mem.forEach(q=>{const E=x0+(q%nx)*cs,N=y0+Math.floor(q/nx)*cs,t=(E-mE)*ux+(N-mN)*uy,b=Math.round(t/cs);const B=bins.get(b)||{E:0,N:0,n:0};B.E+=E;B.N+=N;B.n++;bins.set(b,B);
+      if(t<tmin)tmin=t;if(t>tmax)tmax=t;fs+=fall[q];fl+=fallL[q];fr+=fallR[q];});
+    const len=tmax-tmin;if(len<Math.min(P.minLen,10)){nDrop++;continue;}
+    let pts=[...bins.entries()].sort((a,b)=>a[0]-b[0]).map(([,B])=>({E:B.E/B.n,N:B.N/B.n}));
+    pts=ctrDP(pts,Math.max(0.25,cs*0.3));pts.forEach(p=>{p.Z=crZAt(G,p.E,p.N);});
+    lines.push({pts,len,nNode:mem.length,fall:fs/mem.length,fallA:fl/mem.length,fallB:fr/mem.length});}
+  // join pieces of one crown that line up across a gap (driveways, parked cars, intersections, a missed stretch): ends
+  // within 150 ft, headings within 10°, the gap running straight along them (≤ 3 ft sideways); then drop short lines
+  const hd=(a,b)=>{const L=Math.hypot(b.E-a.E,b.N-a.N)||1;return[(b.E-a.E)/L,(b.N-a.N)/L];};
+  for(let again=true;again;){again=false;
+    for(let x=0;x<lines.length&&!again;x++)for(let y=0;y<lines.length&&!again;y++){if(x===y)continue;const A=lines[x],B=lines[y];
+      for(const ra of[false,true])for(const rb of[false,true]){if(again)break;const a=ra?A.pts.slice().reverse():A.pts,b=rb?B.pts.slice().reverse():B.pts;
+        const ae=a[a.length-1],bs=b[0],gap=Math.hypot(bs.E-ae.E,bs.N-ae.N);if(gap>150)continue;
+        if(gap>3*Math.min(A.len,B.len)+30)continue;                                                      // a short piece only bridges a short gap
+        const ua=hd(a[0],ae),ub=hd(bs,b[b.length-1]);if(ua[0]*ub[0]+ua[1]*ub[1]<0.985)continue;            // whole-piece headings
+        if(gap>0.5){const ug=hd(ae,bs);if(Math.abs(ug[0]*ua[1]-ug[1]*ua[0])*gap>3||Math.abs(ug[0]*ub[1]-ug[1]*ub[0])*gap>3||ug[0]*ua[0]+ug[1]*ua[1]<0)continue;}
+        const w=A.len+B.len;A.pts=a.concat(b);A.len+=B.len+gap;A.nNode+=B.nNode;['fall','fallA','fallB'].forEach(f=>{A[f]=(A[f]*(w-B.len)+B[f]*B.len)/w;});
+        lines.splice(y,1);again=true;}}}
+  for(let x=lines.length-1;x>=0;x--)if(lines[x].len<P.minLen){lines.splice(x,1);nDrop++;}
+  lines.sort((a,b)=>b.len-a.len);
+  return{P,G,lines,nCand,nDrop,ms:performance.now()-t0,sm:G.sm};}
+function crZAt(G,E,N){const{z,nx,ny,x0,y0,cs}=G,fx=(E-x0)/cs,fy=(N-y0)/cs,i0=Math.max(0,Math.min(nx-2,Math.floor(fx))),j0=Math.max(0,Math.min(ny-2,Math.floor(fy))),ax=fx-i0,ay=fy-j0;
+  let s=0,w=0;[[0,0,(1-ax)*(1-ay)],[1,0,ax*(1-ay)],[0,1,(1-ax)*ay],[1,1,ax*ay]].forEach(([di,dj,ww])=>{const v=z[(j0+dj)*nx+i0+di];if(v===v&&ww>0){s+=v*ww;w+=ww;}});return w>0?s/w:NaN;}
+function crRefresh(now){clearTimeout(crTimer);const run=()=>{if(!$('crScrim').classList.contains('show'))return;$('crMsg').textContent='computing…';
+    setTimeout(()=>{const R=crownCompute();if(R.err){crRes=null;$('crMsg').textContent='⚠ '+R.err;$('crCreate').disabled=true;draw();return;}crRes=R;
+      const tl=R.lines.reduce((t,l)=>t+l.len,0),af=R.lines.length?R.lines.reduce((t,l)=>t+l.fall*l.len,0)/tl:0;
+      $('crMsg').innerHTML=R.lines.length?`<b>${R.lines.length}</b> crown line(s), ${tl.toFixed(0)} ft in all · average cross-fall ${(af*100).toFixed(2)} % (≈ ${(af*R.P.W).toFixed(2)} ft drop over ${R.P.W} ft) · ${R.nCand.toLocaleString()} crown node(s)${R.nDrop?`, ${R.nDrop} short group(s) dropped`:''} · grid ${R.G.nx}×${R.G.ny} at ${R.G.cs} ft · ${Math.round(R.ms)} ms${R.sm?' · <b>smoothed lidar</b>':' · raw lidar'}<br>`+
+        R.lines.slice(0,8).map((l,k)=>`${k+1}. ${l.len.toFixed(0)} ft · cross-fall ${(l.fallA*100).toFixed(1)} % / ${(l.fallB*100).toFixed(1)} % · Z ${l.pts[0].Z.toFixed(2)} → ${l.pts[l.pts.length-1].Z.toFixed(2)}`).join('<br>')+(R.lines.length>8?`<br>… ${R.lines.length-8} more`:'')
+        :`no crown found (${R.nCand} candidate node(s)) — check the polygon covers a crowned road, set the check width to about half the road width, or lower the min cross-fall / raise the roughness limit`;
+      $('crCreate').disabled=!R.lines.length||!isFinite(R.P.start);draw();},10);};
+  if(now)run();else crTimer=setTimeout(run,300);}
+function openCrownDialog(){const c=cloud;if(!c||!c.n){hud('load a point cloud (☁ Load LAZ/LAS) first');return;}if(!polyShape){hud('draw a polygon first');return;}
+  const hasG=(c.clsCount[2]||0)>0;$('crGndRow').hidden=!hasG;smOptSync('cr');
+  const key=polyShape.map(p=>p.E.toFixed(2)+','+p.N.toFixed(2)).join(';');
+  if(openCrownDialog.key!==key){openCrownDialog.key=key;const sg=ctrSuggestCell();$('crCell').value=String(Math.max(1,Math.round(sg.cs/1.5*2)/2));openCrownDialog.n=sg.n;}
+  $('crInfo').textContent=`polygon ${polyShape.length} corners · ${polyArea(polyShape).toFixed(0)} sq ft · ${(openCrownDialog.n||0).toLocaleString()} lidar point(s) inside`;
+  if(!$('crStart').value||dlnIdUsed($('crStart').value))$('crStart').value=String(PTS.length?getNextPointNumber():1);
+  $('crScrim').classList.add('show');crRefresh(true);}
+function closeCrownDialog(){$('crScrim').classList.remove('show');clearTimeout(crTimer);draw();if(crRes&&crRes.lines.length)hud('crown lines stay on the drawing — 〽 Crown reopens them, Clear crown lines removes them');}
+function drawCrowns(proj,is3d){const R=crRes;if(!R||!R.lines.length)return;ctx.save();ctx.setLineDash([9,5]);ctx.lineWidth=2.2;ctx.strokeStyle='rgba(190,140,255,.95)';
+  R.lines.forEach(l=>{ctx.beginPath();l.pts.forEach((p,k)=>{const s=proj(p.E,p.N,p.Z);k?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1]);});ctx.stroke();});
+  ctx.setLineDash([]);if(!is3d){ctx.font='600 10px ui-monospace,monospace';ctx.fillStyle='#be8cff';ctx.textAlign='left';ctx.textBaseline='bottom';
+    R.lines.forEach(l=>{if(l.len*view.s<80)return;const m=l.pts[Math.floor(l.pts.length/2)],s=proj(m.E,m.N);ctx.fillText(`CROWN ${(l.fall*100).toFixed(1)}%`,s[0]+6,s[1]-4);});}
+  ctx.restore();}
+function crCreateLinework(){const R=crRes;if(!R||!R.lines.length)return;const P=crParams();if(!isFinite(P.start)){hud('set the first point #');return;}
+  const usedIds=new Set(PTS.map(p=>String(p.id)));let num=P.start;const rows=[];
+  R.lines.forEach(l=>{const cum=[0];for(let k=1;k<l.pts.length;k++)cum.push(cum[k-1]+Math.hypot(l.pts[k].E-l.pts[k-1].E,l.pts[k].N-l.pts[k-1].N));
+    const Ltot=cum[cum.length-1],n=Math.max(2,Math.round(Ltot/P.space)+1),pts=[];
+    for(let q=0;q<n;q++){const s2=Ltot*q/(n-1);let k=1;while(k<cum.length-1&&cum[k]<s2)k++;const a=l.pts[k-1],b=l.pts[k],sg=cum[k]-cum[k-1],t=sg>0?(s2-cum[k-1])/sg:0;
+      const E=a.E+(b.E-a.E)*t,N=a.N+(b.N-a.N)*t;pts.push({E,N,Z:crZAt(R.G,E,N)});}
+    pts.forEach((p,q)=>{while(usedIds.has(String(num)))num++;const id=String(num++);usedIds.add(id);rows.push({id,E:p.E,N:p.N,Z:p.Z,desc:[P.code,q===0?'B':'',q===n-1?'E':''].filter(Boolean).join(' ')});});});
+  if(!rows.length)return;saveState();rows.forEach(r=>PTS.push({id:r.id,code:'NEZ',desc:r.desc,N:r.N,E:r.E,Z:r.Z,srcLine:-1,kind:'ctrl',deleted:false,edited:true}));
+  logEdit('code',`road crown from the point cloud: ${R.lines.length} line(s), ${rows.length} NEZ pt(s) ${rows[0].id}–${rows[rows.length-1].id} (${P.code}, every ${P.space} ft)`);
+  crRes=null;buildLinework();flagDirty();$('fitBtn').disabled=false;$('crScrim').classList.remove('show');draw();
+  hud(`${R.lines.length} crown line(s) added as ${rows.length} NEZ point(s) (${rows[0].id}–${rows[rows.length-1].id}) — exported at the end of the FBK · Ctrl+Z undoes`);}
+$('polyCrown').onclick=()=>{if(!cloud){hud('load a point cloud first');return;}$('polyScrim').classList.remove('show');polyCtx=null;openCrownDialog();};
+$('cbCrown').onclick=()=>startPolyAction('crown');
+$('crCancel').onclick=closeCrownDialog;$('crCreate').onclick=crCreateLinework;
+$('crClear').onclick=()=>{crRes=null;$('crScrim').classList.remove('show');draw();hud('crown lines cleared');};
+$('crScrim').onclick=e=>{if(e.target===$('crScrim'))closeCrownDialog();};
+['crCell','crWin','crMinLen','crGMin','crGMax','crRough'].forEach(id=>$(id).addEventListener('input',()=>crRefresh(false)));
+['crGnd','crSm','crCurb'].forEach(id=>$(id).addEventListener('change',()=>crRefresh(true)));
+$('crStart').addEventListener('input',()=>{$('crCreate').disabled=!(crRes&&crRes.lines.length)||!isFinite(parseInt($('crStart').value,10));});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('crScrim').classList.contains('show')){e.preventDefault();e.stopPropagation();closeCrownDialog();}},true);
+
 /* ---------- build 143 — △ LandXML TIN surface from the point cloud inside a ⬠ POLY polygon ----------
    Owner: "add tool to the poly selection tool to make LandXML surface from pt cloud, and add options
    to smooth out the surface noise." △ Surface… in the Polygon Export dialog (or △ Surface in the ☁
@@ -7067,7 +7277,7 @@ function surfExport(){const R=surfRes;if(!R||!R.nTri)return;const T=R.P.method==
     logEdit('code',`exported LandXML surface "${R.P.name}": ${nP} points, ${nT} triangles (${T?`adaptive TIN ±${T.maxErr.toFixed(3)} ft, `:''}grid ${R.cs} ft, ${R.P.mode}, spike ${R.P.spike}, smooth ${R.P.smooth})`);
     hud(`exported LandXML surface: ${nP.toLocaleString()} points, ${nT.toLocaleString()} triangles (${(blob.size/1e6).toFixed(2)} MB)`);},20);}
 function startPolyAction(kind){if(!cloud||!cloud.n){hud('load a point cloud first');return;}
-  const open=kind==='surf'?openSurfDialog:openCtrDialog,what=kind==='surf'?'a surface':'contours';
+  const open=kind==='surf'?openSurfDialog:kind==='crown'?openCrownDialog:openCtrDialog,what=kind==='surf'?'a surface':kind==='crown'?'the road crown':'contours';
   if(polyShape&&confirm(`Make ${what} inside the last polygon?\n\nOK = use it · Cancel = draw a new polygon`)){open();return;}
   startPolyTool();if(polyTool){polyThen=kind;hud(`${what}: click the polygon corners · double-click, Enter or click the first corner to close · Esc cancels`);}}
 $('polySurf').onclick=()=>{if(!cloud){hud('load a point cloud first');return;}$('polyScrim').classList.remove('show');polyCtx=null;openSurfDialog();};
