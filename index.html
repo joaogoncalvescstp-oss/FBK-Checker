@@ -288,7 +288,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="asBtn" title="Restore work auto-saved in this browser (last 5 jobs)">🕘 Restore</button>
     <button class="btn ghost" id="helpBtn" title="Help — quick start, tool reference, description-key codes, and the built-in curb cross-section database">❓ Help</button>
     <button class="btn gold sideToggle" id="sideToggleBtn" title="Show inspector">☰ Inspector</button>
-    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍊 ORANGE</span>
+    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍓 STRAWBERRY</span>
   </div>
 
   <div class="main">
@@ -353,7 +353,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
         <div id="cbTitle" title="Drag to move · double-click to put it back">☁ POINT CLOUD</div>
         <div id="cbInfo" style="font-weight:400;color:var(--ink)"></div>
         <div class="dlnRow"><span title="How many of the loaded points are drawn (display only — snapping in 2D, POLY and XSEC use them all)">Shown</span><input type="range" id="cbDens" min="1" max="100" step="1" value="10"><span id="cbDensV">10%</span></div>
-        <div class="dlnRow"><label class="file cbFile" title="Add more .laz / .las files to the loaded cloud">＋ Add files<input type="file" id="lazAddInput" accept=".laz,.las" multiple></label><button id="cbCtr" title="Contours: draw a polygon (or use the last one) and make contour lines from the lidar inside it">〰 Contours</button><button id="cbSurf" title="Surface: draw a polygon (or use the last one) and make a LandXML TIN surface from the lidar inside it">△ Surface</button><button id="cbSettings" title="Elevation adjustment, coordinate system, colour, classes">⚙ Settings</button><button id="cbHide" title="Hide this panel (☁ Cloud shows it again)">✕</button></div>
+        <div class="dlnRow"><label class="file cbFile" title="Add more .laz / .las files to the loaded cloud">＋ Add files<input type="file" id="lazAddInput" accept=".laz,.las" multiple></label><button id="cbCtr" title="Contours: draw a polygon (or use the last one) and make contour lines from the lidar inside it">〰 Contours</button><button id="cbSurf" title="Surface: draw a polygon (or use the last one) and make a LandXML TIN surface from the lidar inside it">△ Surface</button><button id="cbFit" title="Fit report: how well the survey shots sit on the point cloud (vertical differences, by code, outliers, estimated shift)">📊 Fit</button><button id="cbSettings" title="Elevation adjustment, coordinate system, colour, classes">⚙ Settings</button><button id="cbHide" title="Hide this panel (☁ Cloud shows it again)">✕</button></div>
       </div>
       <div class="vex" id="vex">
         <span class="dragGrip" id="vexGrip" title="Drag to move · double-click to put it back">⠿</span><span>VERT&nbsp;EXAG</span><input type="range" id="vexR" min="1" max="12" step="0.5" value="3">
@@ -825,6 +825,30 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
   </div>
 </div>
 
+<div class="scrim" id="fitScrim">
+  <div class="modal wide" style="width:min(860px,94vw)">
+    <h4>Survey ↔ Point Cloud Fit Report</h4>
+    <div class="field3">
+      <div class="field"><label>Search radius (ft)</label><input type="number" id="fitR" value="1" min="0.1" step="0.25"></div>
+      <div class="field"><label>Lidar elevation from</label><select id="fitMode" class="mSel"><option value="plane">local plane fit (best on slopes)</option><option value="near">nearest lidar point</option><option value="avg">average of points in radius</option><option value="low">lowest point in radius</option></select></div>
+      <div class="field"><label>Flag shots off by more than (ft)</label><input type="number" id="fitTol" value="0.2" min="0.01" step="0.05"></div>
+    </div>
+    <div class="field"><label>Leave out codes (space separated — shots not on the ground, e.g. top of wall, building eave)</label><input type="text" id="fitExcl" placeholder="e.g. TTW BLDE UPPT" autocomplete="off"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;margin-bottom:8px">
+      <label id="fitGndRow" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="fitGnd" checked>Ground class only</label>
+      <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="fitCtrl" checked>Include control / NEZ points</label>
+      <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="fitMap" checked>Colour the shots on the drawing</label>
+    </div>
+    <div id="fitOut" style="max-height:52vh;overflow:auto;font-size:12px;line-height:1.5"></div>
+    <div class="row">
+      <button class="btn ghost" id="fitClear" title="Remove the coloured rings from the drawing">Clear colours</button>
+      <button class="btn ghost" id="fitCsv" title="Every compared shot: point, N, E, survey Z, lidar Z, difference">↓ CSV</button>
+      <button class="btn ghost" id="fitHtml" title="Printable report (open in a browser, print to PDF)">↓ Report</button>
+      <button class="btn gold" id="fitClose">Close</button>
+    </div>
+  </div>
+</div>
+
 <div class="scrim" id="dlnScrim">
   <div class="modal">
     <h4>Draw line</h4>
@@ -1019,7 +1043,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const FRUITS=['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍌','🍐','🥥'];
 // VERSION MARKER — bumped on every push so you can confirm the page isn't cached.
 // If the badge below matches what Claude said it pushed, you have the latest build.
-const VERSION={fruit:'🍊',name:'ORANGE',build:145};
+const VERSION={fruit:'🍓',name:'STRAWBERRY',build:146};
 function randomFruit(){return FRUITS[Math.floor(Math.random()*FRUITS.length)];}
 function rotateFruit(){const badge=$('fruitBadge');badge.style.transform='rotate(360deg)';setTimeout(()=>{badge.style.transform='rotate(0deg)';},200);}
 function showVersion(){const b=$('fruitBadge');b.textContent=`${VERSION.fruit} ${VERSION.name}`;b.title=`Build ${VERSION.build} · ${VERSION.name} — if this matches what Claude pushed, you're on the latest (no cache)`;}
@@ -3967,7 +3991,7 @@ function draw2D(){
   if(showArrows)drawArrows((E,N)=>W2S(E,N));
   drawCircles((E,N)=>W2S(E,N));
   PTS.forEach((p,i)=>{const[x,y]=W2S(p.E,p.N);if(x<-20||x>w+20||y<-20||y>h+20)return;drawPt(p,i,x,y);});
-  drawSurfPreview();drawContours((E,N)=>W2S(E,N),false);drawPoly();drawXs();drawTempLines((E,N)=>W2S(E,N),false);drawInverse((E,N)=>W2S(E,N));drawSelFig();drawFlash();drawUgwPickRing();drawOrdPick((E,N)=>W2S(E,N));drawNpAdd((E,N)=>W2S(E,N));drawDrawLine((E,N)=>W2S(E,N));drawMapError();drawSnapMarker();drawCircleCtrPick((E,N)=>W2S(E,N));drawRefKdPick((E,N)=>W2S(E,N));
+  drawSurfPreview();drawContours((E,N)=>W2S(E,N),false);drawFitMarkers((E,N)=>W2S(E,N),false);drawPoly();drawXs();drawTempLines((E,N)=>W2S(E,N),false);drawInverse((E,N)=>W2S(E,N));drawSelFig();drawFlash();drawUgwPickRing();drawOrdPick((E,N)=>W2S(E,N));drawNpAdd((E,N)=>W2S(E,N));drawDrawLine((E,N)=>W2S(E,N));drawMapError();drawSnapMarker();drawCircleCtrPick((E,N)=>W2S(E,N));drawRefKdPick((E,N)=>W2S(E,N));
 }
 function draw3D(){
   const w=cv.width/devicePixelRatio,h=cv.height/devicePixelRatio;ctx.clearRect(0,0,w,h);
@@ -3980,7 +4004,7 @@ function draw3D(){
     ctx.moveTo(a[0],a[1]);ctx.lineTo(c[0],c[1]);}
   ctx.stroke();
   drawCloud();
-  drawContours((E,N,Z)=>P3(E,N,Z),true);
+  drawContours((E,N,Z)=>P3(E,N,Z),true);drawFitMarkers((E,N,Z)=>P3(E,N,Z),true);
   // figures in 3D
   ctx.lineWidth=1.5;const figs3=figures();figs3.forEach(f=>strokeFigure(f,(E,N,Z)=>P3(E,N,Z)));
   drawConnectLinks(figs3,(E,N,Z)=>P3(E,N,Z));
@@ -5724,7 +5748,7 @@ const HELP_TOOLBAR=[
   ['📂 Job','Trimble job viewer: every point record (code edits, deletes, raw HA/VA/SD, target height), station setups and field notes. Click a point row to zoom to it.'],
   ['↥ Import CSV','Import a comma-delimited PNEZD file (point#, N, E, Z, description) — a header row is auto-detected, points are appended to whatever is loaded.'],
   ['☁ Load LAZ/LAS','Load a lidar point cloud (.laz or .las, LAS 1.0–1.4). It reads the file\'s own coordinate system (WKT or GeoTIFF keys — e.g. MnTopo\'s UTM zone 15N metres) and converts the points to Ramsey County ft so they land on the survey; with no coordinate system in the file it guesses (UTM 15N, as-is, or metres→ft), and you can change it or add an E/N shift. It also asks for the elevation adjustment (added to every lidar Z — <i>Suggest from survey</i> compares your shots with the nearest lidar ground point), colour (elevation / intensity / RGB / class), point size and which classes show. Pick one file or many at once (all the tiles of a job load into one cloud; ＋ Add files in the ☁ panel adds more later); over 8 million points in total, every file is thinned evenly on load. The floating ☁ panel\'s <i>Shown</i> slider sets how many of the loaded points are drawn (default 10%). The cloud is view-only — never exported in the FBK/CSV/DXF.'],
-  ['☁ Cloud','Reopen the point cloud settings (elevation adjustment, units, colour, classes) or unload it, and show the floating ☁ panel (density slider, ＋ Add files). 🎨 Colour from aerial photo gives every point the colour of the aerial pixel under it (county → Esri → USGS NAIP), with pixel size, area, brightness / contrast / saturation and what to do with points that have no photo.'],
+  ['☁ Cloud','Reopen the point cloud settings (elevation adjustment, units, colour, classes) or unload it, and show the floating ☁ panel (density slider, ＋ Add files). 📊 Fit (in the ☁ panel) reports how well the survey shots sit on the lidar: elevation differences (median, RMS, spread, % within tolerance), by code, the worst shots, an estimated vertical and horizontal offset of the cloud with Apply buttons, coloured rings on the drawing, CSV and printable report. 🎨 Colour from aerial photo gives every point the colour of the aerial pixel under it (county → Esri → USGS NAIP), with pixel size, area, brightness / contrast / saturation and what to do with points that have no photo.'],
   ['⊡ Fit','Frame the whole survey (F).'],
   ['↻ Refresh','Force a full rebuild of the linework and curb offset lanes from the current point data — use if the drawing (especially the green offset lines) looks stale after an edit.'],
   ['↶ Undo / ↷ Redo','Step edit history back/forward (Ctrl+Z / Ctrl+Y) — covers point moves, code edits, deletes, Knockdown, UGW→CPN, and inserts.'],
@@ -5976,7 +6000,7 @@ window.addEventListener('keydown',e=>{
   // undo/redo shortcuts
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();performUndo();return;}
   if((e.ctrlKey||e.metaKey)&&(e.key.toLowerCase()==='y'||e.shiftKey&&e.key.toLowerCase()==='z')){e.preventDefault();performRedo();return;}
-  if($('scrim').classList.contains('show')||$('helpScrim').classList.contains('show')||$('jobScrim').classList.contains('show')||$('unkdReportScrim').classList.contains('show')||$('kdReviewScrim').classList.contains('show')||$('refKdScrim').classList.contains('show')||$('codeChkScrim').classList.contains('show')||$('lazScrim').classList.contains('show')||$('polyScrim').classList.contains('show')||$('dlnScrim').classList.contains('show')||$('xsScrim').classList.contains('show')||$('ctrScrim').classList.contains('show')||$('surfScrim').classList.contains('show'))return;
+  if($('scrim').classList.contains('show')||$('helpScrim').classList.contains('show')||$('jobScrim').classList.contains('show')||$('unkdReportScrim').classList.contains('show')||$('kdReviewScrim').classList.contains('show')||$('refKdScrim').classList.contains('show')||$('codeChkScrim').classList.contains('show')||$('lazScrim').classList.contains('show')||$('polyScrim').classList.contains('show')||$('dlnScrim').classList.contains('show')||$('xsScrim').classList.contains('show')||$('ctrScrim').classList.contains('show')||$('surfScrim').classList.contains('show')||$('fitScrim').classList.contains('show'))return;
   if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();
   if(k==='v')setMode('sel');else if(k==='m')setMode('move');else if(k==='p')setMode('pan');
   else if(k==='z')setMode('zoom');else if(k==='o')setMode('orbit');else if(k==='i')setMode('inv');
@@ -6412,7 +6436,7 @@ async function cloudColorFromAerial(){const c=cloud;if(!c||!c.n)return;if(aerJob
 $('lazAerGo').onclick=()=>{cloudColorFromAerial();};
 $('lazAerStop').onclick=()=>{aerStop();$('lazAerMsg').textContent='stopped — nothing was changed';};
 ['lazAerB','lazAerC','lazAerS'].forEach(id=>$(id).addEventListener('input',aerLive));$('lazAerNone').onchange=aerLive;
-function unloadCloud(){if(!cloud)return;if(!confirm('Unload the point cloud?'))return;cloud=null;cloudImg=null;closeCloudDialog();syncCloudBox();if(xsTool)endXsTool(true);surfRes=null;surfImg=null;$('surfScrim').classList.remove('show');ctrRes=null;ctrCtx=null;$('ctrScrim').classList.remove('show');$('cloudBtn').disabled=true;
+function unloadCloud(){if(!cloud)return;if(!confirm('Unload the point cloud?'))return;cloud=null;cloudImg=null;closeCloudDialog();syncCloudBox();if(xsTool)endXsTool(true);surfRes=null;surfImg=null;$('surfScrim').classList.remove('show');fitRes=null;$('fitScrim').classList.remove('show');ctrRes=null;ctrCtx=null;$('ctrScrim').classList.remove('show');$('cloudBtn').disabled=true;
   if(!PTS.length)$('fitBtn').disabled=true;draw();hud('point cloud unloaded');}
 function cloudFilesChosen(fs){if(!fs.length)return;
   if(cloud&&cloud.n){const add=confirm(`A point cloud is already loaded (${cloud.files.length} file(s), ${cloud.n.toLocaleString()} points).\n\nOK = add the ${fs.length} file(s) to it · Cancel = replace it`);
@@ -7007,6 +7031,162 @@ function cloudZAt(c,E,N,r,filt,mode){if(mode==='near'){const i=cloudNearest(c,E,
   for(let y=gy-rr;y<=gy+rr;y++){if(y<0||y>=g.gh)continue;for(let x=gx-rr;x<=gx+rr;x++){if(x<0||x>=g.gw)continue;const k=y*g.gw+x;
     for(let j=g.start[k];j<g.start[k+1];j++){const i=g.idx[j];if(filt&&!filt(i))continue;if((c.E[i]-E)**2+(c.N[i]-N)**2>r2)continue;sum+=c.Z[i];n++;if(c.Z[i]<lo)lo=c.Z[i];}}}
   if(!n)return null;return(mode==='low'?lo:sum/n)+c.zAdj;}
+/* ---------- build 146 — survey ↔ point cloud fit report ----------
+   For every live survey shot: the lidar elevation at the same E/N (local least-squares plane through
+   the lidar points within the radius — exact on a slope; or nearest / average / lowest), d = survey Z −
+   lidar Z (lidar Z includes the cloud's elevation adjustment). Reports overall and per-code stats,
+   the worst shots, and estimates the cloud's offset by solving d ≈ b + gx·sE + gy·sN over the shots
+   (g = lidar surface slope at the shot): b = vertical bias, (sE,sN) = horizontal displacement of the
+   cloud relative to the survey. Robust: shots far from the median (walls, tree tops, bad codes) are
+   left out of that solve. */
+var fitRes=null,fitTimer=0;const FIT_SLOPE_R=5,FIT_SOLVE_R=2.5;
+function fitParams(){const v=id=>parseFloat($(id).value);
+  return{r:Math.max(0.05,v('fitR')||1),mode:$('fitMode').value,tol:Math.max(0.005,v('fitTol')||0.2),
+    excl:new Set($('fitExcl').value.toUpperCase().split(/[\s,;]+/).filter(Boolean)),
+    gnd:$('fitGnd').checked&&!$('fitGndRow').hidden,ctrl:$('fitCtrl').checked};}
+// lidar elevation at (E,N): {z (incl. zAdj), n, gx, gy} or null. Plane mode is robust: fit, drop points more than
+// max(0.25 ft, 3·robust σ) off the plane (a stray tree / car / bird hit), refit.
+function fitPlane(X,Y,Zs,keep){let n=0,sx=0,sy=0,sz=0,sxx=0,syy=0,sxy=0,sxz=0,syz=0;
+  for(let k=0;k<X.length;k++){if(keep&&!keep[k])continue;const x=X[k],y=Y[k],z=Zs[k];n++;sx+=x;sy+=y;sz+=z;sxx+=x*x;syy+=y*y;sxy+=x*y;sxz+=x*z;syz+=y*z;}
+  if(n<4)return null;const M=[[n,sx,sy],[sx,sxx,sxy],[sy,sxy,syy]],R=[sz,sxz,syz];
+  const det=m=>m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
+  const D=det(M),sc=Math.max(sxx,syy);if(!(Math.abs(D)>1e-9*n*sc*sc))return null;
+  const col=k=>M.map((row,ri)=>row.map((v,ci)=>ci===k?R[ri]:v));return{a:det(col(0))/D,bx:det(col(1))/D,by:det(col(2))/D,n,avg:sz/n};}
+function cloudLocalZ(c,E,N,r,filt,mode){
+  if(mode==='near'){const i=cloudNearest(c,E,N,r,filt);return i<0?null:{z:c.Z[i]+c.zAdj,n:1};}
+  const g=cloudGrid(c),b=c.b,gx=Math.floor((E-b.minE)/g.cs),gy=Math.floor((N-b.minN)/g.cs),rr=Math.ceil(r/g.cs),r2=r*r,X=[],Y=[],Zs=[];
+  for(let y=gy-rr;y<=gy+rr;y++){if(y<0||y>=g.gh)continue;for(let x=gx-rr;x<=gx+rr;x++){if(x<0||x>=g.gw)continue;const k=y*g.gw+x;
+    for(let j=g.start[k];j<g.start[k+1];j++){const i=g.idx[j];if(filt&&!filt(i))continue;const dx=c.E[i]-E,dy=c.N[i]-N;if(dx*dx+dy*dy>r2)continue;X.push(dx);Y.push(dy);Zs.push(c.Z[i]);}}}
+  const n=Zs.length;if(!n)return null;let sz=0,lo=Infinity;for(const z of Zs){sz+=z;if(z<lo)lo=z;}const avg=sz/n;
+  if(mode==='low')return{z:lo+c.zAdj,n};if(mode==='avg')return{z:avg+c.zAdj,n};
+  let F=fitPlane(X,Y,Zs,null);if(!F)return{z:avg+c.zAdj,n};
+  const res=Zs.map((z,k)=>Math.abs(z-(F.a+F.bx*X[k]+F.by*Y[k]))),srt=res.slice().sort((p,q)=>p-q),lim=Math.max(0.25,3*1.4826*srt[Math.floor((n-1)/2)]);
+  if(srt[n-1]>lim){const keep=res.map(v=>v<=lim),F2=fitPlane(X,Y,Zs,keep);if(F2)F=F2;}
+  if(!isFinite(F.a)||Math.abs(F.a-F.avg)>Math.max(2,r*2))return{z:avg+c.zAdj,n};
+  return{z:F.a+c.zAdj,n:F.n,gx:F.bx,gy:F.by};}
+function fitStats(ds,tol){const n=ds.length;if(!n)return null;const s=ds.slice().sort((a,b)=>a-b),q=t=>s[Math.min(n-1,Math.floor(t*(n-1)+0.5))];
+  let sum=0,ss=0;for(const d of ds){sum+=d;ss+=d*d;}const mean=sum/n,med=q(0.5);let sd=0;for(const d of ds)sd+=(d-mean)**2;sd=n>1?Math.sqrt(sd/(n-1)):0;
+  const ad=ds.map(d=>Math.abs(d-med)).sort((a,b)=>a-b),nmad=1.4826*ad[Math.floor((n-1)/2)];
+  const abs=ds.map(Math.abs).sort((a,b)=>a-b),p95=abs[Math.min(n-1,Math.floor(0.95*(n-1)+0.5))];
+  const w=t=>100*ds.filter(d=>Math.abs(d)<=t).length/n;
+  return{n,mean,med,sd,rms:Math.sqrt(ss/n),min:s[0],max:s[n-1],p95,nmad,w01:w(0.1),w02:w(0.2),w05:w(0.5),wt:w(tol)};}
+// d ≈ b + gx·sE + gy·sN  (least squares over shots with a plane slope, outliers removed)
+function fitShift(rows){const cand=rows.filter(r=>r.ds!=null);if(cand.length<20)return{ok:false,why:`only ${cand.length} shot(s) with enough lidar around them for a slope`};
+  const st=fitStats(cand.map(r=>r.ds),1),use=cand.filter(r=>Math.abs(r.ds-st.med)<=Math.max(0.15,3*st.nmad));
+  if(use.length<20)return{ok:false,why:`only ${use.length} shot(s) with a usable lidar slope`};
+  const A=[[0,0,0],[0,0,0],[0,0,0]],B=[0,0,0];
+  for(const r of use){const v=[1,r.gx,r.gy];for(let a=0;a<3;a++){B[a]+=v[a]*r.ds;for(let b=0;b<3;b++)A[a][b]+=v[a]*v[b];}}
+  const inv=m=>{const[a,b,c]=m[0],[d,e,f]=m[1],[g,h,i]=m[2],D=a*(e*i-f*h)-b*(d*i-f*g)+c*(d*h-e*g);if(Math.abs(D)<1e-12)return null;
+    return[[(e*i-f*h)/D,(c*h-b*i)/D,(b*f-c*e)/D],[(f*g-d*i)/D,(a*i-c*g)/D,(c*d-a*f)/D],[(d*h-e*g)/D,(b*g-a*h)/D,(a*e-b*d)/D]];};
+  const Ai=inv(A);if(!Ai)return{ok:false,why:'the ground is too uniform (flat or one slope) to tell a sideways shift from a vertical one'};
+  const x=[0,1,2].map(a=>Ai[a][0]*B[0]+Ai[a][1]*B[1]+Ai[a][2]*B[2]);let ss=0;
+  for(const r of use){const e=r.ds-(x[0]+r.gx*x[1]+r.gy*x[2]);ss+=e*e;}const s2=ss/Math.max(1,use.length-3),se=[0,1,2].map(a=>Math.sqrt(Math.max(0,s2*Ai[a][a])));
+  const ok=se[1]<0.25&&se[2]<0.25;
+  return{ok,b:x[0],sE:x[1],sN:x[2],seB:se[0],seE:se[1],seN:se[2],n:use.length,why:ok?'':'not enough slope variety (uncertainty over 0.25 ft)'};}
+function fitCompute(){const c=cloud,P=fitParams();if(!c||!c.n)return{err:'no point cloud loaded'};
+  const C=c.C,hid=c.hidden,filt=(hid.size||P.gnd)?(i=>!hid.has(C[i])&&(!P.gnd||C[i]===2)):null,b=c.b;
+  const rows=[],skip={deleted:0,noZ:0,excluded:0,ctrl:0,outside:0,noLidar:0};
+  PTS.forEach((p,i)=>{if(p.deleted){skip.deleted++;return;}if(!isFinite(p.Z)||!isFinite(p.E)||!isFinite(p.N)){skip.noZ++;return;}
+    if(p.kind==='ctrl'&&!P.ctrl){skip.ctrl++;return;}const code=((p.desc||'').trim().split(/\s+/)[0]||'').toUpperCase()||'(none)';
+    if(P.excl.has(code)){skip.excluded++;return;}
+    if(p.E<b.minE-P.r||p.E>b.maxE+P.r||p.N<b.minN-P.r||p.N>b.maxN+P.r){skip.outside++;return;}
+    const L=cloudLocalZ(c,p.E,p.N,P.r,filt,P.mode);if(!L){skip.noLidar++;return;}
+    // for the offset solve: slope from a wide plane (FIT_SLOPE_R — a 1 ft patch is too noisy) and the lidar Z from a
+    // genuine plane fit (FIT_SOLVE_R) — an average of a few points sits off the shot, and that error follows the slope
+    const G=cloudLocalZ(c,p.E,p.N,Math.max(FIT_SLOPE_R,P.r),filt,'plane'),gx=G&&G.gx!=null?G.gx:null,gy=gx!=null?G.gy:null;
+    const Q=gx!=null?cloudLocalZ(c,p.E,p.N,Math.max(FIT_SOLVE_R,P.r),filt,'plane'):null,ds=Q&&Q.gx!=null?p.Z-Q.z:null;
+    rows.push({i,id:p.id,code,E:p.E,N:p.N,Z:p.Z,lz:L.z,d:p.Z-L.z,n:L.n,gx,gy,ds,slope:gx!=null?Math.hypot(gx,gy):null});});
+  if(!rows.length)return{err:'no survey shot has lidar within the search radius — check the coordinate system / E-N shift, or raise the radius',P,skip};
+  const st=fitStats(rows.map(r=>r.d),P.tol);const by={};rows.forEach(r=>{(by[r.code]=by[r.code]||[]).push(r.d);});
+  const codes=Object.keys(by).map(k=>({code:k,...fitStats(by[k],P.tol)})).sort((a,b)=>b.rms-a.rms);
+  const flat=rows.filter(r=>r.slope!=null&&r.slope<0.05).map(r=>r.d),steep=rows.filter(r=>r.slope!=null&&r.slope>=0.10).map(r=>r.d);
+  return{P,rows,st,codes,skip,shift:fitShift(rows),flat:flat.length?fitStats(flat,P.tol):null,steep:steep.length?fitStats(steep,P.tol):null,zAdj:c.zAdj,dE:c.dE,dN:c.dN,
+    out:rows.filter(r=>Math.abs(r.d)>P.tol).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d))};}
+const fmtD=(v,k=3)=>(v>=0?'+':'')+v.toFixed(k);
+function fitVerdict(R){const st=R.st,t=R.P.tol,sp=st.nmad;
+  const grade=sp<=0.05?['excellent','#3ddc84']:sp<=0.1?['very good','#3ddc84']:sp<=0.2?['good','#a8d672']:sp<=0.5?['fair','#f1b434']:['poor','#ff5d52'];
+  const bias=Math.abs(st.med)<=Math.max(0.03,t/4)?'no meaningful vertical offset':`the survey sits <b>${Math.abs(st.med).toFixed(3)} ft ${st.med>0?'above':'below'}</b> the lidar (median)`;
+  return{grade,txt:`Fit is <b style="color:${grade[1]}">${grade[0]}</b>: shot-to-shot spread ±${sp.toFixed(3)} ft (robust σ), ${bias}; <b>${st.wt.toFixed(1)}%</b> of shots within ±${t} ft.`};}
+function fitHistSVG(ds,tol,w=560,h=120){const bw=tol/2,lim=4*tol,nb=Math.round(2*lim/bw)+2,cnt=new Array(nb).fill(0);
+  for(const d of ds){let k=d<=-lim?0:d>=lim?nb-1:1+Math.floor((d+lim)/bw);k=Math.max(0,Math.min(nb-1,k));cnt[k]++;}
+  const mx=Math.max(1,...cnt),cw=w/nb;let g='';
+  cnt.forEach((n,k)=>{const lo=k===0?-Infinity:-lim+(k-1)*bw,hi=k===nb-1?Infinity:lo+bw,mid=k===0?-lim-1:k===nb-1?lim+1:(lo+hi)/2;
+    const col=Math.abs(mid)<=tol?'#3ddc84':mid>0?'#ff7b6e':'#5aa9ff',bh=(h-18)*n/mx;
+    g+=`<rect x="${(k*cw+1).toFixed(1)}" y="${(h-16-bh).toFixed(1)}" width="${(cw-2).toFixed(1)}" height="${bh.toFixed(1)}" fill="${col}"><title>${k===0?'≤ '+(-lim):k===nb-1?'≥ '+lim:lo.toFixed(2)+' … '+hi.toFixed(2)} ft: ${n}</title></rect>`;});
+  const x0=w/2;g+=`<line x1="${x0}" y1="0" x2="${x0}" y2="${h-16}" stroke="#888" stroke-dasharray="3 3"/>`;
+  g+=`<text x="2" y="${h-3}" font-size="10" fill="#888">≤${(-lim).toFixed(2)}</text><text x="${x0-4}" y="${h-3}" font-size="10" fill="#888">0</text><text x="${w-40}" y="${h-3}" font-size="10" fill="#888">≥+${lim.toFixed(2)}</text>`;
+  return`<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;display:block">${g}</svg>`;}
+function fitStatTable(st,cls='helpTbl'){const f=v=>v.toFixed(3);
+  return`<table class="${cls}"><tr><td>Shots compared</td><td><b>${st.n}</b></td><td>Median difference</td><td><b>${fmtD(st.med)}</b> ft</td></tr>
+  <tr><td>Mean difference</td><td>${fmtD(st.mean)} ft</td><td>Robust spread (1.48·MAD)</td><td>±${f(st.nmad)} ft</td></tr>
+  <tr><td>Std deviation</td><td>${f(st.sd)} ft</td><td>RMS</td><td>${f(st.rms)} ft</td></tr>
+  <tr><td>Min / max</td><td>${fmtD(st.min)} / ${fmtD(st.max)} ft</td><td>95% of shots within</td><td>±${f(st.p95)} ft</td></tr>
+  <tr><td>Within ±0.10 ft</td><td>${st.w01.toFixed(1)}%</td><td>Within ±0.20 / ±0.50 ft</td><td>${st.w02.toFixed(1)}% / ${st.w05.toFixed(1)}%</td></tr></table>`;}
+function fitRender(R){const o=$('fitOut');if(R.err){o.innerHTML=`<div style="color:var(--fail)">⚠ ${R.err}</div>`;return;}
+  const st=R.st,V=fitVerdict(R),sk=R.skip,S=R.shift,t=R.P.tol;
+  const skTxt=[sk.outside&&`${sk.outside} outside the cloud`,sk.noLidar&&`${sk.noLidar} with no lidar ${R.P.gnd?'ground ':''}point within ${R.P.r} ft`,sk.excluded&&`${sk.excluded} left out by code`,sk.ctrl&&`${sk.ctrl} control`,sk.noZ&&`${sk.noZ} without an elevation`].filter(Boolean).join(' · ');
+  let h=`<div style="margin-bottom:6px">${V.txt} <span style="color:var(--mut)">Difference = survey Z − lidar Z (lidar includes the ${fmtD(R.zAdj)} ft adjustment).</span></div>`;
+  h+=fitStatTable(st)+(skTxt?`<div style="color:var(--mut);margin:2px 0 6px">Not compared: ${skTxt}.</div>`:'');
+  h+=`<div style="font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:8px 0 2px">Distribution (green = within ±${t} ft, red = survey above lidar, blue = below)</div>`+fitHistSVG(st.n?R.rows.map(r=>r.d):[],t);
+  // offset estimate
+  h+=`<div style="font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:10px 0 2px">Estimated cloud offset</div>`;
+  const vb=S.ok?S.b:st.med;
+  h+=`<div>Vertical: the lidar is <b>${Math.abs(vb).toFixed(3)} ft ${vb>0?'low':'high'}</b> relative to the survey${S.ok?` (±${S.seB.toFixed(3)}, from the joint fit)`:' (median)'}. <button class="btn ghost" id="fitApplyZ" style="padding:2px 8px;font-size:11px" ${Math.abs(vb)<0.0005?'disabled':''}>Apply ${fmtD(vb)} ft to the elevation adjustment</button></div>`;
+  if(S.ok){const mag=Math.hypot(S.sE,S.sN),sig=mag>3*Math.hypot(S.seE,S.seN)&&mag>0.1;
+    h+=`<div>Horizontal: the cloud looks shifted <b>E ${fmtD(S.sE,2)} ft, N ${fmtD(S.sN,2)} ft</b> (±${S.seE.toFixed(2)} / ±${S.seN.toFixed(2)}) relative to the survey, from ${S.n} shots on sloped ground. ${sig?`<button class="btn ghost" id="fitApplyH" style="padding:2px 8px;font-size:11px">Apply: move the cloud E ${fmtD(-S.sE,2)}, N ${fmtD(-S.sN,2)}</button>`:'<span style="color:var(--mut)">— not significant, no horizontal correction needed.</span>'}</div>`;}
+  else h+=`<div style="color:var(--mut)">Horizontal: can't estimate — ${S.why}.</div>`;
+  if(R.flat&&R.steep)h+=`<div style="color:var(--mut)">Flat ground (slope &lt; 5%): RMS ${R.flat.rms.toFixed(3)} ft over ${R.flat.n} · sloped (≥ 10%): RMS ${R.steep.rms.toFixed(3)} ft over ${R.steep.n}${R.steep.rms>2*R.flat.rms+0.05?' — <span style="color:var(--gold)">much worse on slopes: a sign of a horizontal offset</span>':''}.</div>`;
+  // per code
+  h+=`<div style="font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:10px 0 2px">By code (worst first)</div><table class="helpTbl"><tr><th>Code</th><th>Shots</th><th>Median</th><th>RMS</th><th>Max |Δ|</th><th>Within ±${t}</th><th></th></tr>`+
+    R.codes.map(k=>`<tr><td><b>${cloudEsc(k.code)}</b></td><td>${k.n}</td><td>${fmtD(k.med)}</td><td>${k.rms.toFixed(3)}</td><td>${Math.max(Math.abs(k.min),Math.abs(k.max)).toFixed(3)}</td><td>${k.wt.toFixed(0)}%</td><td><button class="btn ghost fitEx" data-c="${cloudEsc(k.code)}" style="padding:1px 6px;font-size:10px" title="Leave this code out (not a ground shot)">leave out</button></td></tr>`).join('')+'</table>';
+  // outliers
+  const ol=R.out.slice(0,200);
+  h+=`<div style="font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:10px 0 2px">Shots off by more than ${t} ft (${R.out.length}${R.out.length>200?', worst 200 listed':''})</div>`+
+    (ol.length?`<table class="helpTbl"><tr><th>Pt</th><th>Code</th><th>Survey Z</th><th>Lidar Z</th><th>Δ</th><th>Lidar pts</th><th></th></tr>`+ol.map(r=>`<tr><td>${cloudEsc(String(r.id))}</td><td>${cloudEsc(r.code)}</td><td>${r.Z.toFixed(3)}</td><td>${r.lz.toFixed(3)}</td><td style="color:${r.d>0?'#ff7b6e':'#5aa9ff'}"><b>${fmtD(r.d)}</b></td><td>${r.n}</td><td><button class="btn ghost fitGo" data-i="${r.i}" style="padding:1px 6px;font-size:10px">⌖</button></td></tr>`).join('')+'</table>':'<div style="color:#3ddc84">none ✓</div>');
+  o.innerHTML=h;
+  if($('fitApplyZ'))$('fitApplyZ').onclick=()=>{cloud.zAdj=+(cloud.zAdj+vb).toFixed(4);hud(`elevation adjustment now ${fmtD(cloud.zAdj)} ft`);draw();fitRefresh(true);};
+  if($('fitApplyH'))$('fitApplyH').onclick=()=>{const c=cloud;cloudSetXf(c,c.xf,+(c.dE-S.sE).toFixed(3),+(c.dN-S.sN).toFixed(3));hud(`cloud shift now E ${c.dE.toFixed(3)} N ${c.dN.toFixed(3)} ft`);syncCloudBox();draw();fitRefresh(true);};
+  o.querySelectorAll('.fitEx').forEach(b=>b.onclick=()=>{const v=$('fitExcl').value.trim();$('fitExcl').value=(v?v+' ':'')+b.dataset.c;fitRefresh(true);});
+  o.querySelectorAll('.fitGo').forEach(b=>b.onclick=()=>{$('fitScrim').classList.remove('show');const i=+b.dataset.i;sel=i;selFig=null;zoomToPoint(i);inspect(i);hud('📊 Fit in the ☁ panel reopens the report');});}
+function fitRefresh(now){clearTimeout(fitTimer);const run=()=>{if(!$('fitScrim').classList.contains('show'))return;$('fitOut').innerHTML='<div style="color:var(--mut)">comparing…</div>';
+    setTimeout(()=>{const t0=performance.now();fitRes=fitCompute();if(fitRes.rows)fitRes.ms=performance.now()-t0;fitRender(fitRes);
+      $('fitCsv').disabled=$('fitHtml').disabled=!fitRes.rows;draw();},10);};if(now)run();else fitTimer=setTimeout(run,300);}
+function openFitReport(){const c=cloud;if(!c||!c.n){hud('load a point cloud (☁ Load LAZ/LAS) first');return;}
+  if(!PTS.some(p=>!p.deleted)){hud('load the survey (FBK / JOB / CSV) first');return;}
+  $('fitGndRow').hidden=!((c.clsCount[2]||0)>0);$('fitScrim').classList.add('show');fitRefresh(true);}
+function closeFitReport(){$('fitScrim').classList.remove('show');clearTimeout(fitTimer);draw();
+  if(fitRes&&fitRes.rows&&$('fitMap').checked)hud('the coloured rings stay on the drawing — 📊 Fit reopens the report, Clear colours removes them');}
+function drawFitMarkers(proj,is3d){const R=fitRes;if(!R||!R.rows||!$('fitMap').checked)return;const t=R.P.tol,lbl=!is3d&&view.s>4;
+  ctx.save();ctx.lineWidth=2;ctx.font='600 10px ui-monospace,monospace';
+  for(const r of R.rows){const p=PTS[r.i];if(!p||p.deleted)continue;const q=proj(p.E,p.N,p.Z);
+    const col=Math.abs(r.d)<=t?'#3ddc84':r.d>0?(r.d>3*t?'#ff3b30':'#ff8a65'):(r.d<-3*t?'#2f7dff':'#64b5ff');
+    ctx.strokeStyle=col;ctx.beginPath();ctx.arc(q[0],q[1],Math.abs(r.d)>t?7:5,0,7);ctx.stroke();
+    if(lbl&&Math.abs(r.d)>t){ctx.fillStyle=col;ctx.fillText(fmtD(r.d,2),q[0]+9,q[1]+12);}}
+  ctx.restore();}
+function fitBase(){return(($('jobpill').textContent||'survey').trim().replace(/\s+/g,'_'))||'survey';}
+function fitCsv(){const R=fitRes;if(!R||!R.rows)return;const q=s=>/[",]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+  const L=['Point,Northing,Easting,SurveyZ,LidarZ,DiffZ,Code,LidarPts,Slope'].concat(R.rows.map(r=>[q(String(r.id)),r.N.toFixed(3),r.E.toFixed(3),r.Z.toFixed(3),r.lz.toFixed(3),r.d.toFixed(3),q(r.code),r.n,r.slope==null?'':r.slope.toFixed(3)].join(',')));
+  const blob=new Blob([L.join('\r\n')+'\r\n'],{type:'text/csv'}),el=document.createElement('a');el.href=URL.createObjectURL(blob);el.download=fitBase()+'_lidar_fit.csv';el.click();setTimeout(()=>URL.revokeObjectURL(el.href),4000);
+  hud(`exported ${R.rows.length} compared shot(s)`);}
+function fitHtml(){const R=fitRes;if(!R||!R.rows)return;const st=R.st,V=fitVerdict(R),S=R.shift,c=cloud,t=R.P.tol,e=cloudEsc;
+  const css='body{font:13px/1.5 system-ui,sans-serif;color:#222;max-width:900px;margin:24px auto;padding:0 16px}h1{font-size:20px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 6px;border-bottom:1px solid #ccc}table{border-collapse:collapse;width:100%;font-size:12px}td,th{border:1px solid #ddd;padding:3px 6px;text-align:left}th{background:#f3f3f3}.m{color:#666}';
+  const tbl=st=>fitStatTable(st,'');const cfg=`search radius ${R.P.r} ft · lidar Z from ${$('fitMode').selectedOptions[0].textContent} · ${R.P.gnd?'ground class only':'all shown classes'} · tolerance ±${t} ft${R.P.excl.size?' · left out: '+e([...R.P.excl].join(' ')):''}${R.P.ctrl?'':' · control points left out'}`;
+  const html=`<!doctype html><html><head><meta charset="utf-8"><title>Lidar fit — ${e(fitBase())}</title><style>${css}</style></head><body>
+<h1>Survey ↔ point cloud fit report</h1><div class="m">${e(fitBase())} · ${e(c.files.map(f=>f.name).join(', '))} · ${new Date().toLocaleString()}</div>
+<p>${V.txt.replace(/color:#[0-9a-f]+/i,'color:#000')}</p><div class="m">Difference = survey Z − lidar Z. Lidar includes elevation adjustment ${fmtD(R.zAdj)} ft, coordinate system ${e(CLOUD_XF[c.xf])}${c.dE||c.dN?`, shift E ${c.dE.toFixed(3)} N ${c.dN.toFixed(3)}`:''}. Settings: ${cfg}.</div>
+<h2>Summary</h2>${tbl(st)}<h2>Distribution</h2>${fitHistSVG(R.rows.map(r=>r.d),t,700,140)}
+<h2>Estimated cloud offset</h2><p>Vertical: lidar ${Math.abs(S.ok?S.b:st.med).toFixed(3)} ft ${(S.ok?S.b:st.med)>0?'low':'high'} relative to the survey.<br>${S.ok?`Horizontal: cloud shifted E ${fmtD(S.sE,2)} ft, N ${fmtD(S.sN,2)} ft (±${S.seE.toFixed(2)} / ±${S.seN.toFixed(2)}, ${S.n} shots on sloped ground).`:'Horizontal: not estimated — '+e(S.why)+'.'}${R.flat&&R.steep?`<br>Flat ground RMS ${R.flat.rms.toFixed(3)} ft (${R.flat.n}) · sloped ground RMS ${R.steep.rms.toFixed(3)} ft (${R.steep.n}).`:''}</p>
+<h2>By code</h2><table><tr><th>Code</th><th>Shots</th><th>Median</th><th>Mean</th><th>RMS</th><th>Max |Δ|</th><th>Within ±${t}</th></tr>${R.codes.map(k=>`<tr><td>${e(k.code)}</td><td>${k.n}</td><td>${fmtD(k.med)}</td><td>${fmtD(k.mean)}</td><td>${k.rms.toFixed(3)}</td><td>${Math.max(Math.abs(k.min),Math.abs(k.max)).toFixed(3)}</td><td>${k.wt.toFixed(0)}%</td></tr>`).join('')}</table>
+<h2>Shots off by more than ${t} ft (${R.out.length})</h2>${R.out.length?`<table><tr><th>Pt</th><th>Code</th><th>Northing</th><th>Easting</th><th>Survey Z</th><th>Lidar Z</th><th>Δ</th></tr>${R.out.slice(0,1000).map(r=>`<tr><td>${e(String(r.id))}</td><td>${e(r.code)}</td><td>${r.N.toFixed(3)}</td><td>${r.E.toFixed(3)}</td><td>${r.Z.toFixed(3)}</td><td>${r.lz.toFixed(3)}</td><td>${fmtD(r.d)}</td></tr>`).join('')}</table>`:'<p>None.</p>'}
+</body></html>`;
+  const blob=new Blob([html],{type:'text/html'}),el=document.createElement('a');el.href=URL.createObjectURL(blob);el.download=fitBase()+'_lidar_fit_report.html';el.click();setTimeout(()=>URL.revokeObjectURL(el.href),4000);hud('report saved — open it in a browser and print to PDF if needed');}
+$('cbFit').onclick=openFitReport;$('fitClose').onclick=closeFitReport;$('fitCsv').onclick=fitCsv;$('fitHtml').onclick=fitHtml;
+$('fitClear').onclick=()=>{fitRes=null;$('fitScrim').classList.remove('show');draw();hud('fit colours cleared');};
+$('fitScrim').onclick=e=>{if(e.target===$('fitScrim'))closeFitReport();};
+['fitR','fitTol','fitExcl'].forEach(id=>$(id).addEventListener('input',()=>fitRefresh(false)));
+['fitMode','fitGnd','fitCtrl'].forEach(id=>$(id).addEventListener('change',()=>fitRefresh(true)));
+$('fitMap').addEventListener('change',()=>draw());
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('fitScrim').classList.contains('show')){e.preventDefault();e.stopPropagation();closeFitReport();}},true);
 function xsCompute(){const a=xsAlign,c=cloud,P=xsParams(),L=xsLen(a);
   const bad=!(P.W>0)?'section width':!(P.I>0)?'interval':!(P.sp>0)?'point spacing':!(P.r>0)?'search radius':'';
   if(bad)return{err:`enter a positive ${bad}`,secs:[],L};
