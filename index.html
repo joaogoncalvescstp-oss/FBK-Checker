@@ -853,7 +853,13 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
       <label style="display:flex;align-items:center;gap:6px" title="Window radius for the LOESS / morphological / cloth methods (they need more points than the search radius)">LOESS / PMF / CSF window <input type="number" id="fitSmR" value="3" min="0.5" step="0.5" style="width:64px">ft</label>
       <button class="btn ghost" id="fitCmpBtn" style="padding:3px 10px" title="Run every ground method on your survey shots and mark the one that agrees best with your topo">⚖ Compare all methods</button>
     </div>
-    <div id="fitOut" style="max-height:52vh;overflow:auto;font-size:12px;line-height:1.5"><div id="fitCmpOut"></div><div id="fitMain"></div></div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:12px;margin-bottom:8px;padding:6px 8px;border:1px solid var(--line);border-radius:6px">
+      <label style="display:flex;align-items:center;gap:6px;flex:1 1 260px" title="Drag right for more smoothing: the lidar is averaged over a bigger area around each shot (noise goes down, but real breaks like curb faces get rounded off)"><b>Smoothing</b> <span style="color:var(--mut)">less</span><input type="range" id="fitSmooth" min="0" max="14" step="1" value="2" style="flex:1"><span style="color:var(--mut)">more</span></label>
+      <span id="fitSmLbl" style="font:11px var(--mono);color:#29d3e8"></span>
+      <label style="display:flex;align-items:center;gap:5px" title="Auto-fit also tries every ground method, not just the one picked"><input type="checkbox" id="fitAutoAll">every method</label>
+      <button class="btn" id="fitAutoBtn" style="padding:3px 10px" title="Try every smoothing setting and keep the one where the lidar agrees best with your survey shots">🎯 Auto-fit to my topo</button>
+    </div>
+    <div id="fitOut" style="max-height:52vh;overflow:auto;font-size:12px;line-height:1.5"><div id="fitAutoOut"></div><div id="fitCmpOut"></div><div id="fitMain"></div></div>
     <div class="row">
       <button class="btn ghost" id="fitClear" title="Remove the coloured rings from the drawing">Clear colours</button>
       <button class="btn ghost" id="fitCsv" title="Every compared shot: point, N, E, survey Z, lidar Z, difference">↓ CSV</button>
@@ -1054,7 +1060,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <label title="Only ground-classified lidar points (class 2)"><input type="checkbox" id="profGnd">ground only</label>
     <label title="Draw the lidar ground along the line (median of ground points per station step)"><input type="checkbox" id="profGLine" checked>lidar ground line</label>
     <label title="How the lidar ground line is made. Pick the one that suits your data — ⚖ marks the best for your topo">ground <select id="profGm"><option value="bins">Median per station step (fast)</option></select></label>
-    <label title="Radius around each station the method uses (ft)">r <input type="number" id="profGmR" value="2" min="0.25" step="0.5" style="width:56px">ft</label>
+    <label title="Radius around each station the method uses (ft) — drag right for more smoothing">r <input type="number" id="profGmR" value="2" min="0.25" step="0.5" style="width:56px">ft
+      <input type="range" id="profGmRR" min="0" max="14" step="1" value="4" style="width:80px"></label>
+    <label title="Smooth the lidar ground line along the line (robust local-linear LOESS over ± this many feet of station). 0 = off">along ±<input type="range" id="profAlong" min="0" max="20" step="0.5" value="0" style="width:80px"><span id="profAlongV" style="font-family:var(--mono)">off</span></label>
+    <button id="profAuto" title="Try every r and along-smoothing setting and keep the one where the lidar ground line agrees best with this line's own survey points">🎯 Auto-fit</button>
     <button id="profGmCmp" title="Run every ground method at this line's own survey points and mark (★) the one that agrees best with them">⚖ best for this line</button>
     <label>colour <select id="profCol"><option value="cloud">as cloud</option><option value="off">left / right of line</option><option value="dist">distance from line</option></select></label>
     <label>size <input type="range" id="profSz" min="1" max="4" step="1" value="2" style="width:60px"></label></div>
@@ -7125,7 +7134,7 @@ function lowNoiseKeep(Zs){const s=Zs.slice().sort((a,b)=>a-b),m=s[(s.length-1)>>
   const lim=Math.max(1,5*mad);return Zs.map(z=>z>=m-lim);}
 function planeOn(X,Y,Zs,keep){const F=fitPlane(X,Y,Zs,keep);if(F)return F;let s=0,n=0;Zs.forEach((z,k)=>{if(keep[k]){s+=z;n++;}});return n?{a:s/n,bx:null,by:null,n,avg:s/n}:null;}
 function sorKeep(X,Y,Zs){const n=Zs.length;if(n<5)return Zs.map(()=>true);const k=Math.min(8,n-1),md=new Float64Array(n),d=new Float64Array(n);
-  for(let i=0;i<n;i++){for(let j=0;j<n;j++)d[j]=j===i?Infinity:Math.hypot(X[i]-X[j],Y[i]-Y[j],Zs[i]-Zs[j]);const s=Array.from(d).sort((a,b)=>a-b);let t=0;for(let q=0;q<k;q++)t+=s[q];md[i]=t/k;}
+  const s=new Float64Array(k);for(let i=0;i<n;i++){s.fill(Infinity);for(let j=0;j<n;j++){if(j===i)continue;const v=Math.hypot(X[i]-X[j],Y[i]-Y[j],Zs[i]-Zs[j]);if(v>=s[k-1])continue;let q=k-1;while(q>0&&s[q-1]>v){s[q]=s[q-1];q--;}s[q]=v;}let t=0;for(let q=0;q<k;q++)t+=s[q];md[i]=t/k;}
   let mu=0;for(const v of md)mu+=v;mu/=n;let sd=0;for(const v of md)sd+=(v-mu)**2;sd=Math.sqrt(sd/n);return Array.from(md,v=>v<=mu+3*sd);}
 function gridOf(X,Y,R,cs){const G=Math.max(2,Math.ceil(2*R/cs)),cell=X.map((x,k)=>{const ix=Math.min(G-1,Math.max(0,Math.floor((x+R)/cs))),iy=Math.min(G-1,Math.max(0,Math.floor((Y[k]+R)/cs)));return iy*G+ix;});return{G,cell};}
 function fillGrid(A,G){for(let pass=0;pass<G;pass++){let any=false;const B=A.slice();for(let y=0;y<G;y++)for(let x=0;x<G;x++){const k=y*G+x;if(isFinite(A[k]))continue;let s=0,c=0;
@@ -7155,6 +7164,10 @@ function cloudLocalZ(c,E,N,r,filt,mode,track){
   const g=cloudGrid(c),b=c.b,gx=Math.floor((E-b.minE)/g.cs),gy=Math.floor((N-b.minN)/g.cs),rr=Math.ceil(r/g.cs),r2=r*r,X=[],Y=[],Zs=[],II=[];
   for(let y=gy-rr;y<=gy+rr;y++){if(y<0||y>=g.gh)continue;for(let x=gx-rr;x<=gx+rr;x++){if(x<0||x>=g.gw)continue;const k=y*g.gw+x;
     for(let j=g.start[k];j<g.start[k+1];j++){const i=g.idx[j];if(filt&&!filt(i))continue;const dx=c.E[i]-E,dy=c.N[i]-N;if(dx*dx+dy*dy>r2)continue;X.push(dx);Y.push(dy);Zs.push(c.Z[i]);II.push(i);}}}
+  // build 150 — big smoothing radii: thin evenly so the heavy methods stay fast (SOR is n², capped lower)
+  {const cap=mode==='sor'?300:(mode==='plane'||mode==='loess'||mode==='pmf'||mode==='csf')?2500:0;if(cap&&Zs.length>cap){const st=Zs.length/cap,a=[X,Y,Zs,II].map(()=>[]);
+    for(let q=0;q<cap;q++){const k=Math.floor(q*st);a[0].push(X[k]);a[1].push(Y[k]);a[2].push(Zs[k]);a[3].push(II[k]);}X.length=Y.length=Zs.length=II.length=0;
+    X.push(...a[0]);Y.push(...a[1]);Zs.push(...a[2]);II.push(...a[3]);}}
   const n=Zs.length;if(!n)return null;let sz=0,lo=Infinity;for(const z of Zs){sz+=z;if(z<lo)lo=z;}const avg=sz/n;
   if(mode==='low')return{z:lo+c.zAdj,n};if(mode==='avg')return{z:avg+c.zAdj,n};
   if(mode==='median'){const s=Zs.slice().sort((a,b)=>a-b),m=n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2;return{z:m+c.zAdj,n};}
@@ -7287,12 +7300,52 @@ function fitCmpRender(){const o=$('fitCmpOut');if(!o)return;const F=fitCmp;if(!F
       <td>${r.id===cur?'':`<button class="btn ghost fitUseGm" data-id="${r.id}" style="padding:1px 8px">Use</button>`}</td></tr>`;});
   h+='</table><div style="color:var(--mut);margin:-4px 0 8px">Bias (a constant up/down offset) is left out of the score — fix it with the Z adjustment. Use the method that is best for <i>your</i> data; it can change with lidar density, vegetation and terrain.</div>';
   o.innerHTML=h;o.querySelectorAll('.fitUseGm').forEach(b=>b.onclick=()=>{$('fitMode').value=b.dataset.id;fitRefresh(true);});}
+// ===== build 150 — smoothing slider + auto-fit =====
+// one slider over the radius the current method smooths over (window for LOESS/PMF/CSF, search radius otherwise)
+const SM_RAD=[0.5,0.75,1,1.5,2,2.5,3,4,5,6,8,10,12,15,20];
+function smIdx(r){let b=0;SM_RAD.forEach((v,k)=>{if(Math.abs(v-r)<Math.abs(SM_RAD[b]-r))b=k;});return b;}
+function cloudDensity(c,gnd){const b=c.b,A=Math.max(1,(b.maxE-b.minE)*(b.maxN-b.minN));let n=c.n;if(gnd&&c.clsCount[2])n=c.clsCount[2];return n/A;}
+function fitSmoothSync(){const c=cloud,P=fitParams(),r=gmRadius(P.mode,P.r,P.smR);$('fitSmooth').value=smIdx(r);
+  const m=GM_BY[P.mode],n=c?Math.round(cloudDensity(c,P.gnd)*Math.PI*r*r):0;
+  $('fitSmLbl').textContent=P.mode==='near'?'nearest point — no smoothing (pick another method)':`radius ${r} ft${n?` · ~${n.toLocaleString()} lidar pts per spot`:''}`;}
+function fitSmoothSet(r){const m=GM_BY[$('fitMode').value];
+  if(m&&m.win){$('fitSmR').value=r;if(+$('fitR').value>r)$('fitR').value=r;}else $('fitR').value=r;fitSmoothSync();}
+var fitAuto=null;
+function fitAutoFit(){const R=fitRes,c=cloud;if(!R||!R.rows||!R.rows.length||!c){hud('open the fit report first');return;}
+  const P=fitParams(),C=c.C,hid=c.hidden,filt=(hid.size||P.gnd)?(i=>!hid.has(C[i])&&(!P.gnd||C[i]===2)):null,shots=R.rows.map(r=>PTS[r.i]).filter(Boolean);
+  const all=$('fitAutoAll').checked,meths=all?GROUND_METHODS.filter(m=>m.id!=='near').map(m=>m.id):[P.mode];
+  if(meths[0]==='near'){hud('nearest point has nothing to smooth — pick another ground method first');return;}
+  const cand=[];meths.forEach(id=>SM_RAD.forEach(r=>cand.push({id,r})));let ci=0;const t0=performance.now();$('fitAutoBtn').disabled=true;
+  const step=()=>{if(ci>=cand.length){done();return;}const end=Math.min(cand.length,ci+(all?1:2));
+    $('fitAutoOut').innerHTML=`<div style="color:var(--mut);margin-bottom:6px">🎯 auto-fit… ${GM_BY[cand[ci].id].name}, radius ${cand[ci].r} ft (${ci+1}/${cand.length})</div>`;
+    setTimeout(()=>{for(;ci<end;ci++){const q=cand[ci];q.d=shots.map(p=>{const L=cloudLocalZ(c,p.E,p.N,q.r,filt,q.id);return L?p.Z-L.z:null;});}step();},5);};
+  const done=()=>{$('fitAutoBtn').disabled=false;
+    // score on the shots every candidate could measure (small radii can miss a few)
+    let ok=shots.map((p,k)=>cand.every(q=>q.d[k]!=null));if(ok.filter(Boolean).length<10)ok=shots.map((p,k)=>cand.filter(q=>q.r>=2).every(q=>q.d[k]!=null));
+    cand.forEach(q=>{const ds=q.d.filter((v,k)=>ok[k]&&v!=null);q.sc=ds.length>=5?gmScore(ds,P.tol):null;q.n=ds.length;delete q.d;});
+    let best=null;for(const q of cand){if(!q.sc)continue;if(!best||q.sc.spread<best.sc.spread*0.99)best=q;}   // ties within 1 % keep the smaller radius / earlier method
+    if(!best){$('fitAutoOut').innerHTML='<div style="color:var(--fail)">⚠ not enough shots with lidar to auto-fit — raise the search radius or check the cloud position</div>';return;}
+    fitAuto={best,cand,all,n:best.n,ms:performance.now()-t0};
+    $('fitMode').value=best.id;fitSmoothSet(best.r);fitAutoRender();fitRefresh(true);
+    hud(`🎯 best fit: ${GM_BY[best.id].name}, smoothing radius ${best.r} ft — ±${best.sc.spread.toFixed(3)} ft vs your topo`);};
+  step();}
+function fitAutoRender(){const o=$('fitAutoOut'),A=fitAuto;if(!o||!A)return;const b=A.best,mx=Math.max(...A.cand.filter(q=>q.sc).map(q=>q.sc.spread));
+  const rowsFor=id=>A.cand.filter(q=>q.id===id&&q.sc);const ids=[...new Set(A.cand.map(q=>q.id))];
+  const bar=(q)=>`<span style="display:inline-block;height:9px;width:${Math.max(2,Math.round(160*q.sc.spread/mx))}px;background:${q===b?'#3ddc84':'#3a6ea8'};vertical-align:middle"></span>`;
+  let h=`<div style="font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:0 0 3px">🎯 Auto-fit — spread of (survey − lidar) vs smoothing, ${A.n} shots (smaller = closer to your topo)</div>`;
+  if(A.all){h+=`<table class="fitTbl" style="border-collapse:collapse;font:11px var(--mono);margin-bottom:4px"><tr style="color:var(--mut);text-align:left"><th>Method</th><th>Best radius</th><th>Spread</th><th></th></tr>`;
+    ids.map(id=>{const r=rowsFor(id);let m=null;r.forEach(q=>{if(!m||q.sc.spread<m.sc.spread*0.99)m=q;});return m;}).filter(Boolean).sort((p,q)=>p.sc.spread-q.sc.spread)
+      .forEach(q=>{const B=q===b;h+=`<tr style="${B?'color:#9ff0c4;font-weight:700':''}"><td>${B?'★ ':''}${GM_BY[q.id].name}</td><td>${q.r} ft</td><td>±${q.sc.spread.toFixed(3)}</td><td>${bar(q)}</td></tr>`;});h+='</table>';}
+  h+=`<div style="font:11px var(--mono);margin-bottom:4px">${GM_BY[b.id].name}:</div><table class="fitTbl" style="border-collapse:collapse;font:11px var(--mono);margin-bottom:4px">`+
+    rowsFor(b.id).map(q=>{const B=q===b;return`<tr style="${B?'color:#9ff0c4;font-weight:700':''}"><td style="padding-right:8px">${B?'★':''} ${q.r} ft</td><td style="padding-right:8px">±${q.sc.spread.toFixed(3)}</td><td>${bar(q)}</td><td style="padding-left:6px">${B?'best — now in use':`<button class="btn ghost fitAutoUse" data-r="${q.r}" style="padding:0 6px;font-size:10px">use</button>`}</td></tr>`;}).join('')+'</table>';
+  h+=`<div style="color:var(--mut);margin:0 0 8px">Too little smoothing leaves lidar noise in; too much rounds off real features (curb faces, ditches) and the spread goes back up — the ★ is the sweet spot for your data. Drag the Smoothing slider to try others. (${(A.ms/1000).toFixed(1)} s)</div>`;
+  o.innerHTML=h;o.querySelectorAll('.fitAutoUse').forEach(x=>x.onclick=()=>{$('fitMode').value=b.id;fitSmoothSet(+x.dataset.r);fitRefresh(true);});}
 function fitRefresh(now){clearTimeout(fitTimer);const run=()=>{if(!$('fitScrim').classList.contains('show'))return;$('fitMain').innerHTML='<div style="color:var(--mut)">comparing…</div>';fitCmpRender();
     setTimeout(()=>{const t0=performance.now();fitRes=fitCompute();if(fitRes.rows)fitRes.ms=performance.now()-t0;fitRender(fitRes);
       $('fitCsv').disabled=$('fitHtml').disabled=!fitRes.rows;draw();},10);};if(now)run();else fitTimer=setTimeout(run,300);}
 function openFitReport(){const c=cloud;if(!c||!c.n){hud('load a point cloud (☁ Load LAZ/LAS) first');return;}
   if(!PTS.some(p=>!p.deleted)){hud('load the survey (FBK / JOB / CSV) first');return;}
-  $('fitGndRow').hidden=!((c.clsCount[2]||0)>0);$('fitScrim').classList.add('show');fitRefresh(true);}
+  $('fitGndRow').hidden=!((c.clsCount[2]||0)>0);$('fitScrim').classList.add('show');fitSmoothSync();fitRefresh(true);}
 function closeFitReport(){$('fitScrim').classList.remove('show');clearTimeout(fitTimer);draw();
   if(fitRes&&fitRes.rows&&$('fitMap').checked)hud('the coloured rings stay on the drawing — 📊 Fit reopens the report, Clear colours removes them');}
 function drawFitMarkers(proj,is3d){const R=fitRes;if(!R||!R.rows||!$('fitMap').checked)return;const t=R.P.tol,lbl=!is3d&&view.s>4;
@@ -7325,12 +7378,15 @@ $('fitScrim').onclick=e=>{if(e.target===$('fitScrim'))closeFitReport();};
 ['fitR','fitTol','fitExcl','fitSmR'].forEach(id=>$(id).addEventListener('input',()=>fitRefresh(false)));
 ['fitMode','fitGnd','fitCtrl'].forEach(id=>$(id).addEventListener('change',()=>fitRefresh(true)));
 $('fitMode').innerHTML=gmOptionsHTML('plane');$('fitCmpBtn').onclick=fitCompareAll;
+$('fitSmooth').addEventListener('input',()=>{fitSmoothSet(SM_RAD[+$('fitSmooth').value]);fitRefresh(false);});
+['fitR','fitSmR'].forEach(id=>$(id).addEventListener('input',fitSmoothSync));['fitMode','fitGnd'].forEach(id=>$(id).addEventListener('change',fitSmoothSync));
+$('fitAutoBtn').onclick=fitAutoFit;
 $('fitMap').addEventListener('change',()=>draw());
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('fitScrim').classList.contains('show')){e.preventDefault();e.stopPropagation();closeFitReport();}},true);
 // ===== build 147 — profile view of a selected line (with point cloud corridor) =====
 var prof={open:false,figId:null,key:'',cKey:'',rKey:'',line:null,cl:null,gl:null,v:null,hover:null,mapHover:null,drag:null,raf:0};
 function profParams(){return{w:Math.max(0.05,+$('profW').value||1),cloud:$('profCloud').checked,gnd:$('profGnd').checked,gline:$('profGLine').checked,
-  col:$('profCol').value,ve:+$('profVE').value||0,gm:$('profGm').value,gmR:Math.max(0.25,+$('profGmR').value||2),follow:$('profFollow').checked,sz:+$('profSz').value||1};}
+  col:$('profCol').value,ve:+$('profVE').value||0,gm:$('profGm').value,gmR:Math.max(0.25,+$('profGmR').value||2),along:+$('profAlong').value||0,follow:$('profFollow').checked,sz:+$('profSz').value||1};}
 // stationed polyline of the line's actual drawn shape (curves, arcs, jogs)
 function profLine(f){const pl=(figurePolyline(f).pts||[]).filter(q=>q&&isFinite(q.E)&&isFinite(q.N));
   const pts=[];let s=0;pl.forEach((q,k)=>{if(k)s+=Math.hypot(q.E-pl[k-1].E,q.N-pl[k-1].N);pts.push({E:q.E,N:q.N,Z:isFinite(q.Z)?q.Z:null,s});});
@@ -7396,10 +7452,11 @@ function profTick(force){if(!prof||!prof.open)return;const P=profParams();
   prof.rKey=rKey;
   const geomChanged=key.split('|')[0]!==(prof.key||'').split('|')[0];
   prof.key=key;prof.line=line;
-  if(cKey!==prof.cKey){prof.cKey=cKey;prof.cl=c?profCorridor(c,line.pts,P.w,P.gnd):null;prof.gl=c&&P.gline?profGroundLine(c,prof.cl,line,P):null;}
-  if(c&&P.gline&&!prof.gl&&prof.cl)prof.gl=profGroundLine(c,prof.cl,line,P);if(!P.gline)prof.gl=null;
+  if(cKey!==prof.cKey){prof.cKey=cKey;prof.cl=c?profCorridor(c,line.pts,P.w,P.gnd):null;prof.gl0=c&&P.gline?profGroundLine(c,prof.cl,line,P):null;prof.glA=null;}
+  if(c&&P.gline&&!prof.gl0&&prof.cl){prof.gl0=profGroundLine(c,prof.cl,line,P);prof.glA=null;}if(!P.gline||!c)prof.gl0=null;
+  if(!prof.gl0)prof.gl=null;else if(prof.glA!==P.along){prof.gl=profSmoothGl(prof.gl0,P.along);prof.glA=P.along;}
   if(geomChanged)prof.v=null;
-  $('profInfo').textContent=`${f.code} · ${line.verts.length} pts · ${line.L.toFixed(2)} ft`+(prof.cl?` · ${prof.cl.total.toLocaleString()} cloud pts within ±${P.w} ft${prof.cl.step>1?` (showing every ${prof.cl.step}th)`:''}`:'')+(prof.gl&&prof.gl.gm?` · ground: ${GM_BY[prof.gl.gm].name}, r ${prof.gl.R} ft${prof.gl.nNoise?`, ${prof.gl.nNoise.toLocaleString()} noise pt(s) red`:''}`:'');
+  $('profInfo').textContent=`${f.code} · ${line.verts.length} pts · ${line.L.toFixed(2)} ft`+(prof.cl?` · ${prof.cl.total.toLocaleString()} cloud pts within ±${P.w} ft${prof.cl.step>1?` (showing every ${prof.cl.step}th)`:''}`:'')+(prof.gl&&prof.gl.gm?` · ground: ${GM_BY[prof.gl.gm].name}, r ${prof.gl.R} ft${prof.gl.nNoise?`, ${prof.gl.nNoise.toLocaleString()} noise pt(s) red`:''}`:'')+(prof.gl&&prof.gl.along?` · smoothed along ±${prof.gl.along} ft`:'');
   profSchedule();}
 function profSchedule(){if(prof.raf)return;prof.raf=requestAnimationFrame(()=>{prof.raf=0;profRender();});}
 function profFit(cv,line){const P=profParams(),W=cv.clientWidth,H=cv.clientHeight,padL=54,padR=14,padT=14,padB=26;
@@ -7477,6 +7534,28 @@ function drawProfMap(proj,is3d){if(!prof||!prof.open||!prof.line||!prof.line.pts
   const m=prof.mapHover;if(m){const s=proj(m.E,m.N,m.Z!=null?m.Z:0);ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(s[0],s[1],7,0,7);ctx.stroke();
     ctx.fillStyle='#29d3e8';ctx.beginPath();ctx.arc(s[0],s[1],3,0,7);ctx.fill();ctx.restore();}}
 // build 149 — score every ground method at this line's own survey points (same score as the fit report)
+// build 150 — smooth the ground line along the station: robust local-linear LOESS (tricube over ±span, one bisquare pass)
+function profSmoothGl(gl,span){if(!gl||!(span>0)||gl.pts.length<3)return gl;const P=gl.pts,n=P.length,S=P.map(q=>q.s),Z=P.map(q=>q.z);
+  const fit=(w)=>{const out=new Float64Array(n);let lo=0,hi=0;
+    for(let k=0;k<n;k++){const s0=S[k];while(S[lo]<s0-span)lo++;while(hi<n-1&&S[hi+1]<=s0+span)hi++;let sw=0,sx=0,sz=0,sxx=0,sxz=0;
+      for(let j=lo;j<=hi;j++){const u=Math.abs(S[j]-s0)/span,t=u<1?(1-u*u*u)**3*w[j]:0;if(!(t>0))continue;const x=S[j]-s0;sw+=t;sx+=t*x;sz+=t*Z[j];sxx+=t*x*x;sxz+=t*x*Z[j];}
+      const D=sw*sxx-sx*sx;out[k]=sw>0?(Math.abs(D)>1e-12*sw*sw?(sz*sxx-sx*sxz)/D:sz/sw):Z[k];}return out;};
+  let w=new Float64Array(n).fill(1),F=fit(w);const res=Z.map((z,k)=>z-F[k]);w=Float64Array.from(bisquareW(res,Array.from(w)));F=fit(w);
+  return{...gl,pts:P.map((q,k)=>({s:q.s,z:F[k]})),along:span};}
+function profScoreGl(gl,line,c){const ds=[];line.verts.forEach(o=>{const p=o.p;if(!isFinite(p.Z))return;const g=profGroundAt(gl,o.s);if(g!=null)ds.push(p.Z-(g+c.zAdj));});return ds;}
+function profAutoFit(){const c=cloud,line=prof.line;if(!c||!c.n||!line||!prof.cl){hud('load a point cloud and open a line first');return;}
+  const P=profParams(),nv=line.verts.filter(o=>isFinite(o.p.Z)).length;if(nv<5){hud(`this line has only ${nv} point(s) with an elevation — auto-fit needs at least 5`);return;}
+  const rs=P.gm==='bins'?[null]:SM_RAD,AL=[0,1,2,3,5,8,12,20],res=[];let ri=0;$('profAuto').disabled=true;const old=$('profAuto').textContent;
+  const step=()=>{if(ri>=rs.length){done();return;}const r=rs[ri++];$('profAuto').textContent=`🎯 ${ri}/${rs.length}…`;
+    setTimeout(()=>{const g0=profGroundLine(c,prof.cl,line,{...P,gmR:r==null?P.gmR:r});if(g0)AL.forEach(a=>{const ds=profScoreGl(profSmoothGl(g0,a),line,c);if(ds.length>=Math.min(5,nv))res.push({r,a,n:ds.length,ds});});step();},5);};
+  const done=()=>{$('profAuto').disabled=false;$('profAuto').textContent=old;if(!res.length){hud('no lidar ground near this line\'s points — widen the corridor or raise r');return;}
+    const nMax=Math.max(...res.map(q=>q.n));let best=null;
+    res.filter(q=>q.n>=nMax*0.9).forEach(q=>{q.sc=gmScore(q.ds,0.2);if(!best||q.sc.spread<best.sc.spread*0.99)best=q;});
+    if(best.r!=null){$('profGmR').value=best.r;$('profGmRR').value=smIdx(best.r);}$('profAlong').value=best.a;profAlongLbl();prof.cKey='x';profTick(true);draw();
+    const base=res.find(q=>q.r===best.r&&q.a===0);
+    hud(`🎯 best for this line: ${best.r!=null?'r '+best.r+' ft, ':''}along ±${best.a||0} ft — ±${best.sc.spread.toFixed(3)} ft vs its ${best.n} survey points${base&&base.sc&&best.a?` (unsmoothed ±${base.sc.spread.toFixed(3)})`:''}`);};
+  step();}
+function profAlongLbl(){const a=+$('profAlong').value||0;$('profAlongV').textContent=a?a+' ft':'off';}
 function profCompareMethods(){const c=cloud,line=prof.line;if(!c||!c.n||!line){hud('load a point cloud and open a line first');return;}
   const P=profParams(),useG=(c.clsCount[2]||0)>0,hid=c.hidden,C=c.C,filt=i=>!hid.has(C[i])&&(!useG||C[i]===2),vs=line.verts.map(o=>o.p).filter(p=>isFinite(p.Z));
   const res=GROUND_METHODS.map(m=>({id:m.id,d:vs.map(p=>{const L=cloudLocalZ(c,p.E,p.N,P.gmR,filt,m.id);return L?p.Z-L.z:null;})}));
@@ -7501,7 +7580,9 @@ function profPng(){const cv=$('profCv');const f=getFig(prof.figId);const a=docum
   ['profCloud','profGnd','profGLine'].forEach(id=>$(id).onchange=()=>{prof.cKey='x';profTick(true);draw();});
   $('profGm').insertAdjacentHTML('beforeend',gmOptionsHTML(''));
   $('profGm').onchange=()=>{if($('profGm').value!=='bins')$('profGLine').checked=true;prof.cKey='x';profTick(true);draw();};
-  $('profGmR').oninput=()=>{prof.cKey='x';profTick(true);};
+  $('profGmR').oninput=()=>{$('profGmRR').value=smIdx(+$('profGmR').value||2);prof.cKey='x';profTick(true);};
+  $('profGmRR').oninput=()=>{$('profGmR').value=SM_RAD[+$('profGmRR').value];if($('profGm').value==='bins'){$('profGm').value='loess';$('profGLine').checked=true;}prof.cKey='x';profTick(true);draw();};
+  $('profAlong').oninput=()=>{profAlongLbl();if(+$('profAlong').value)$('profGLine').checked=true;profTick(true);};$('profAuto').onclick=profAutoFit;
   $('profGmCmp').onclick=profCompareMethods;
   $('profCol').onchange=profSchedule;$('profSz').oninput=profSchedule;$('profVE').oninput=()=>{if(!(+$('profVE').value>0))prof.v=null;profSchedule();};
   $('profFollow').onchange=()=>profTick();
