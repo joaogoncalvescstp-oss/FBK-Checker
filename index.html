@@ -306,7 +306,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="asBtn" title="Restore work auto-saved in this browser (last 5 jobs)">🕘 Restore</button>
     <button class="btn ghost" id="helpBtn" title="Help — quick start, tool reference, description-key codes, and the built-in curb cross-section database">❓ Help</button>
     <button class="btn gold sideToggle" id="sideToggleBtn" title="Show inspector">☰ Inspector</button>
-    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍇 GRAPE</span>
+    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍊 ORANGE</span>
   </div>
 
   <div class="main">
@@ -731,6 +731,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
         <div class="field"><label>Description</label><input type="text" id="polyDesc" value="LIDAR" autocomplete="off"></div>
       </div>
       <label style="display:flex;align-items:center;gap:6px;font-size:11px;margin-left:20px"><input type="checkbox" id="polyClsDesc">add the class name (e.g. LIDAR GROUND)</label>
+      <label id="polySmRow" style="display:flex;align-items:center;gap:6px;font-size:11px;margin-left:20px" title="Use the lidar as smoothed by ☁ Smooth ground (the same smoothed points the 3D view shows): ground points on the smoothed surface, low noise left out. Untick for the raw lidar."><input type="checkbox" id="polySm">Use the smoothed lidar (☁ Smooth ground)<span id="polySmV" style="font:11px var(--mono);color:var(--mut)"></span></label>
     </div>
     <label style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" id="polyIncPts">Survey points</label>
     <div id="polyPtsN" style="font-size:11px;color:var(--mut);margin:2px 0 8px 20px"></div>
@@ -760,6 +761,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
       <div class="field"><label>Elevation from</label><select id="xsZMode" class="mSel"><option value="near">nearest lidar point</option><option value="avg">average within radius</option><option value="low">lowest within radius</option></select></div>
     </div>
     <label id="xsGndRow" style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" id="xsGnd" checked>Ground class only</label>
+    <label id="xsSmRow" style="display:flex;align-items:center;gap:6px;font-size:12px" title="Use the lidar as smoothed by ☁ Smooth ground (the same smoothed points the 3D view shows): ground points on the smoothed surface, low noise left out. Untick for the raw lidar."><input type="checkbox" id="xsSm">Use the smoothed lidar (☁ Smooth ground)<span id="xsSmV" style="font:11px var(--mono);color:var(--mut)"></span></label>
     <label style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" id="xsEnd" checked>Also a section at the end of the line</label>
     <div class="field3" style="margin-top:8px">
       <div class="field"><label>Code / description</label><input type="text" id="xsCode" value="XS" autocomplete="off"></div>
@@ -797,6 +799,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
       <div class="field"><label>DXF label height (ft, 0 = none)</label><input type="number" id="ctrLblH" value="1" min="0" step="0.25"></div>
     </div>
     <label id="ctrGndRow" style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" id="ctrGnd" checked>Ground class only</label>
+    <label id="ctrSmRow" style="display:flex;align-items:center;gap:6px;font-size:12px" title="Use the lidar as smoothed by ☁ Smooth ground (the same smoothed points the 3D view shows): ground points on the smoothed surface, low noise left out. Untick for the raw lidar."><input type="checkbox" id="ctrSm">Use the smoothed lidar (☁ Smooth ground)<span id="ctrSmV" style="font:11px var(--mono);color:var(--mut)"></span></label>
     <div class="field3" style="margin-top:8px">
       <div class="field"><label>Minor contour code</label><input type="text" id="ctrCodeMin" value="CONT" autocomplete="off"></div>
       <div class="field"><label>Major contour code</label><input type="text" id="ctrCodeMaj" value="CONTM" autocomplete="off"></div>
@@ -833,6 +836,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
       <div class="field"><label>Fill gaps up to (cells)</label><input type="number" id="surfFill" value="3" min="0" step="1"></div>
     </div>
     <label id="surfGndRow" style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" id="surfGnd" checked>Ground class only</label>
+    <label id="surfSmRow" style="display:flex;align-items:center;gap:6px;font-size:12px" title="Use the lidar as smoothed by ☁ Smooth ground (the same smoothed points the 3D view shows): ground points on the smoothed surface, low noise left out. Untick for the raw lidar."><input type="checkbox" id="surfSm">Use the smoothed lidar (☁ Smooth ground)<span id="surfSmV" style="font:11px var(--mono);color:var(--mut)"></span></label>
     <label style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" id="surfShade" checked>Show a shaded preview on the drawing</label>
     <div class="hint" style="margin-top:6px">Noise control, in order: each grid cell takes the median (or average / lowest) of the lidar points in it; holes are filled from their neighbours; a cell that differs from the median of its 8 neighbours by more than the spike limit is replaced by that median (removes stray tree/car/bird hits); then the grid is smoothed (each pass is a 3×3 1-2-1 average — more passes = smoother, but softer curbs and edges). Cells outside the polygon are dropped. <b>Adaptive TIN</b> (feature-based thinning): starting from the polygon edge, it keeps adding the grid point that is furthest above or below the surface built so far, until every grid point is within the vertical tolerance (or the point limit is reached) — flat ground gets a few large triangles, curbs, breaks and mounds get dense ones, so detail stays and the file shrinks. Use a fine grid spacing for detail; the tolerance decides how much is kept. <b>Uniform grid</b> writes two triangles per grid cell (split along the flatter diagonal). Either way the surface is a TIN in LandXML 1.2, US survey feet, N E Z — import it in Civil 3D with Insert → LandXML. Z includes the cloud's elevation adjustment.</div>
     <div id="surfMsg" style="font-size:11px;color:var(--ink);margin-top:8px;line-height:1.5"></div>
@@ -1067,6 +1071,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
       <input type="range" id="profWR" min="0.1" max="25" step="0.1" value="1"></label>
     <label title="Only ground-classified lidar points (class 2)"><input type="checkbox" id="profGnd">ground only</label>
     <label title="Draw the lidar ground along the line (median of ground points per station step)"><input type="checkbox" id="profGLine" checked>lidar ground line</label>
+    <label id="profSurfRow" style="display:none" title="Draw the △ Surface (the one shown on the map / exported to LandXML — adaptive TIN or uniform grid) along the line"><input type="checkbox" id="profSurf" checked><span style="color:#ff6ad5">△ surface</span></label>
     <label title="How the lidar ground line is made. Pick the one that suits your data — ⚖ marks the best for your topo">ground <select id="profGm"><option value="bins">Median per station step (fast)</option></select></label>
     <label title="Radius around each station the method uses (ft) — drag right for more smoothing">r <input type="number" id="profGmR" value="2" min="0.25" step="0.5" style="width:56px">ft
       <input type="range" id="profGmRR" min="0" max="14" step="1" value="4" style="width:80px"></label>
@@ -1098,7 +1103,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const FRUITS=['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍌','🍐','🥥'];
 // VERSION MARKER — bumped on every push so you can confirm the page isn't cached.
 // If the badge below matches what Claude said it pushed, you have the latest build.
-const VERSION={fruit:'🍇',name:'GRAPE',build:153};
+const VERSION={fruit:'🍊',name:'ORANGE',build:154};
 function randomFruit(){return FRUITS[Math.floor(Math.random()*FRUITS.length)];}
 function rotateFruit(){const badge=$('fruitBadge');badge.style.transform='rotate(360deg)';setTimeout(()=>{badge.style.transform='rotate(0deg)';},200);}
 function showVersion(){const b=$('fruitBadge');b.textContent=`${VERSION.fruit} ${VERSION.name}`;b.title=`Build ${VERSION.build} · ${VERSION.name} — if this matches what Claude pushed, you're on the latest (no cache)`;}
@@ -6368,6 +6373,11 @@ function cloudSmoothBuild(c,k){const t0=performance.now(),P=k.split('|'),r=+P[2]
     if(d<-tolLo){HD[i]=1;nHide++;ZD[i]=Z[i];continue;}
     if(useG?C[i]===2:(cell[i]>=0&&d<=tolHi)){nSnap++;}else ZD[i]=Z[i];}
   c.ZD=ZD;c.zdHide=HD;c.zsKey=k;c.zsInfo={cs,npass,r,sig,nSnap,nHide,ms:performance.now()-t0};}
+// build 154 — the smoothed points for exports (surface, contours, polygon CSV, cross sections): built now if not ready
+function cloudSmZ(c){const k=cloudSmKey(c);if(!k)return null;if(c.zsKey!==k){cloudSmoothBuild(c,k);c.zsPend=null;}return c.zsKey===k&&c.ZD?{Z:c.ZD,H:c.zdHide}:null;}
+function smOptSync(id){const cb=$(id+'Sm');if(!cb)return;const on=!!(cloud&&smoothIsOn()),sp=on?smoothGroundSpec():null;cb.disabled=!on;cb.checked=on;
+  $(id+'SmV').textContent=on?(sp?` — ${GM_BY[sp.mode].name.replace(/ \(.*$/,'')}, ${sp.r} ft`:''):' — off on the ☁ panel, raw lidar is used';}
+const smOptOn=id=>{const cb=$(id+'Sm');return!!(cb&&cb.checked&&!cb.disabled);};
 function drawCloud(){const c=cloud;if(!c||!c.show||!c.n)return;
   const ZD=cloudDispZ(c),HD=ZD?c.zdHide:null,zk=ZD?c.zsKey:'';c.zdDrawnKey=cloudSmKey(c);
   if(c.colZK!==zk&&(c.colorBy==='elev'||c.colorBy==='aer'||!c.colorBy))c.col=null;c.colZD=ZD;c.colZK=zk;
@@ -6603,14 +6613,15 @@ function openPolyDialog(){if(!polyShape)return;hud('finding the points inside th
     $('polyIncCloud').checked=!!cloud&&polyCtx.cloud.length>0;$('polyIncPts').checked=polyCtx.pts.length>0&&!(cloud&&polyCtx.cloud.length);
     $('polyCloudN').textContent=cloud?`${polyCtx.cloud.length.toLocaleString()} lidar point(s) inside (shown classes only${cloud.stride>1?`; the file was thinned to every ${cloudOrd(cloud.stride)} on load`:''})`:'';
     $('polyPtsN').textContent=`${polyCtx.pts.length} survey point(s) inside — written with their own point # and description`;
-    $('polyStart').value=String(PTS.length?getNextPointNumber():1);
+    $('polyStart').value=String(PTS.length?getNextPointNumber():1);$('polySmRow').style.display=cloud?'':'none';smOptSync('poly');
     $('polyScrim').classList.add('show');polyCount();},20);}
+function polyCloudList(){const SM=cloud&&smOptOn('poly')?cloudSmZ(cloud):null;return{SM,list:SM?polyCtx.cloud.filter(i=>!SM.H[i]):polyCtx.cloud};}
 function polyCount(){if(!polyCtx)return;const sp=parseFloat($('polyThin').value)||0;
-  const nc=$('polyIncCloud').checked&&cloud?polyThinned(polyCtx.cloud,sp).length:0,np=$('polyIncPts').checked?polyCtx.pts.length:0;
+  const nc=$('polyIncCloud').checked&&cloud?polyThinned(polyCloudList().list,sp).length:0,np=$('polyIncPts').checked?polyCtx.pts.length:0;
   const start=parseInt($('polyStart').value,10);let warn='';
   if(nc&&isFinite(start)){const ids=new Set(PTS.filter(p=>!p.deleted).map(p=>String(p.id)));let hit=0;for(let k=0;k<nc&&hit<1;k++)if(ids.has(String(start+k)))hit++;
     if(hit)warn=' · ⚠ the lidar point numbers overlap existing survey point numbers';}
-  $('polyMsg').textContent=`will write ${(nc+np).toLocaleString()} row(s)${nc?` · lidar Z includes the ${(cloud.zAdj>=0?'+':'')+cloud.zAdj.toFixed(3)} adjustment`:''}${warn}`;
+  $('polyMsg').textContent=`will write ${(nc+np).toLocaleString()} row(s)${nc?` · lidar Z includes the ${(cloud.zAdj>=0?'+':'')+cloud.zAdj.toFixed(3)} adjustment${smOptOn('poly')?' · smoothed lidar':''}`:''}${warn}`;
   $('polyExport').disabled=!(nc+np)||(nc>0&&!isFinite(start));}
 function closePolyDialog(){$('polyScrim').classList.remove('show');polyCtx=null;draw();}
 function exportPolyCSV(){if(!polyCtx)return;const sp=parseFloat($('polyThin').value)||0,start=parseInt($('polyStart').value,10);
@@ -6618,9 +6629,9 @@ function exportPolyCSV(){if(!polyCtx)return;const sp=parseFloat($('polyThin').va
   const q=d=>/[",\n\r]/.test(d)?'"'+d.replace(/"/g,'""')+'"':d;
   const rows=['Point,Northing,Easting,Elevation,Description'];let np=0,nc=0;
   if($('polyIncPts').checked)polyCtx.pts.forEach(i=>{const p=PTS[i];rows.push(`${p.id},${p.N.toFixed(3)},${p.E.toFixed(3)},${isFinite(p.Z)?p.Z.toFixed(3):''},${q(p.desc||'')}`);np++;});
-  if($('polyIncCloud').checked&&cloud){const c=cloud;polyThinned(polyCtx.cloud,sp).forEach(i=>{
+  if($('polyIncCloud').checked&&cloud){const c=cloud,PL=polyCloudList(),ZZ=PL.SM?PL.SM.Z:c.Z;polyThinned(PL.list,sp).forEach(i=>{
     const d=addCls?`${desc} ${(LAS_CLASS[c.C[i]]||'class '+c.C[i]).toUpperCase()}`:desc;
-    rows.push(`${start+nc},${c.N[i].toFixed(3)},${c.E[i].toFixed(3)},${(c.Z[i]+c.zAdj).toFixed(3)},${q(d)}`);nc++;});}
+    rows.push(`${start+nc},${c.N[i].toFixed(3)},${c.E[i].toFixed(3)},${(ZZ[i]+c.zAdj).toFixed(3)},${q(d)}`);nc++;});}
   if(!(np+nc)){hud('nothing to export');return;}
   const base=(cloud&&nc?cloud.name.replace(/\.(laz|las)$/i,''):($('jobpill').textContent||'points')).replace(/\s+/g,'_');
   const blob=new Blob([rows.join('\r\n')],{type:'text/csv'}),a=document.createElement('a');
@@ -6631,7 +6642,7 @@ $('polyCancel').onclick=closePolyDialog;$('polyExport').onclick=exportPolyCSV;
 $('polyClear').onclick=()=>{polyShape=null;closePolyDialog();hud('polygon cleared');};
 $('polyScrim').onclick=e=>{if(e.target===$('polyScrim'))closePolyDialog();};
 ['polyThin','polyStart'].forEach(id=>$(id).addEventListener('input',polyCount));
-['polyIncCloud','polyIncPts'].forEach(id=>$(id).addEventListener('change',polyCount));
+['polyIncCloud','polyIncPts','polySm'].forEach(id=>$(id).addEventListener('change',polyCount));
 window.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&$('lazScrim').classList.contains('show')){e.preventDefault();e.stopPropagation();closeCloudDialog();return;}
   if(e.key==='Escape'&&$('polyScrim').classList.contains('show')){e.preventDefault();e.stopPropagation();closePolyDialog();return;}
@@ -6655,7 +6666,7 @@ const CTR_MAX_NODES=4000000;
 function ctrParams(){const v=id=>parseFloat($(id).value);
   return{I:v('ctrInt'),maj:Math.max(1,Math.round(v('ctrMaj'))||5),cs:v('ctrCell'),mode:$('ctrZMode').value,fill:Math.max(0,Math.round(v('ctrFill'))||0),
     smooth:Math.max(0,Math.min(10,Math.round(v('ctrSmooth'))||0)),simp:Math.max(0,v('ctrSimp')||0),minLen:Math.max(0,v('ctrMinLen')||0),
-    gnd:$('ctrGnd').checked&&!$('ctrGndRow').hidden,lblH:Math.max(0,v('ctrLblH')||0),
+    gnd:$('ctrGnd').checked&&!$('ctrGndRow').hidden,sm:smOptOn('ctr'),lblH:Math.max(0,v('ctrLblH')||0),
     codeMin:($('ctrCodeMin').value.trim().split(/\s+/)[0]||'CONT').toUpperCase(),codeMaj:($('ctrCodeMaj').value.trim().split(/\s+/)[0]||'CONTM').toUpperCase(),
     start:parseInt($('ctrStart').value,10)};}
 function ctrBox(poly){let minE=Infinity,maxE=-Infinity,minN=Infinity,maxN=-Infinity;
@@ -6680,15 +6691,15 @@ function cloudDEM(o){const c=cloud,poly=polyShape;
   const b=ctrBox(poly),cs=o.cs,pad=cs*(o.fill+2);
   const x0=b.minE-pad,y0=b.minN-pad,nx=Math.ceil((b.maxE-b.minE+2*pad)/cs)+1,ny=Math.ceil((b.maxN-b.minN+2*pad)/cs)+1,NN=nx*ny;
   if(NN>CTR_MAX_NODES)return{err:`the grid would have ${NN.toLocaleString()} cells — raise the grid cell to at least ${(cs*Math.sqrt(NN/CTR_MAX_NODES)).toFixed(1)} ft or draw a smaller polygon`};
-  const cnt=new Uint32Array(NN),hid=c.hidden,gnd=o.gnd,med=o.mode==='median';let used=0;
+  const cnt=new Uint32Array(NN),hid=c.hidden,gnd=o.gnd,med=o.mode==='median',SM=o.sm?cloudSmZ(c):null,ZZ=SM?SM.Z:c.Z,HH=SM?SM.H:null;let used=0;
   const sum=med?null:new Float64Array(NN),low=o.mode==='low'?new Float32Array(NN).fill(Infinity):null,cellOf=med?new Int32Array(c.n).fill(-1):null;
   for(let i=0;i<c.n;i++){const e=c.E[i],n=c.N[i];const ix=Math.round((e-x0)/cs),iy=Math.round((n-y0)/cs);if(ix<0||iy<0||ix>=nx||iy>=ny)continue;
-    const cl=c.C[i];if(hid.has(cl)||(gnd&&cl!==2))continue;const k=iy*nx+ix,zz=c.Z[i];cnt[k]++;used++;
+    const cl=c.C[i];if(hid.has(cl)||(gnd&&cl!==2)||(HH&&HH[i]))continue;const k=iy*nx+ix,zz=ZZ[i];cnt[k]++;used++;
     if(med)cellOf[i]=k;else{sum[k]+=zz;if(low&&zz<low[k])low[k]=zz;}}
   if(!used)return{err:'no lidar points (of the shown'+(gnd?' ground':'')+' classes) in the polygon'};
   let z=new Float32Array(NN);
   if(med){const off=new Uint32Array(NN+1);for(let k=0;k<NN;k++)off[k+1]=off[k]+cnt[k];const fillp=off.slice(0,NN),vals=new Float32Array(used);
-    for(let i=0;i<c.n;i++){const k=cellOf[i];if(k>=0)vals[fillp[k]++]=c.Z[i];}
+    for(let i=0;i<c.n;i++){const k=cellOf[i];if(k>=0)vals[fillp[k]++]=ZZ[i];}
     for(let k=0;k<NN;k++){const m=cnt[k];if(!m){z[k]=NaN;continue;}const sub=vals.subarray(off[k],off[k+1]);sub.sort();z[k]=(m&1?sub[m>>1]:(sub[m/2-1]+sub[m/2])/2)+c.zAdj;}}
   else for(let k=0;k<NN;k++)z[k]=cnt[k]?(low?low[k]:sum[k]/cnt[k])+c.zAdj:NaN;
   for(let pass=0;pass<o.fill;pass++){const z2=z.slice();let ch=0;                 // fill holes from ≥3 of the 8 neighbours
@@ -6708,11 +6719,11 @@ function cloudDEM(o){const c=cloud,poly=polyShape;
   for(let j=0;j<ny;j++){const N=y0+j*cs;for(let i=0;i<nx;i++){const k=j*nx+i;if(z[k]!==z[k])continue;if(!inPoly(x0+i*cs,N,poly)){z[k]=NaN;continue;}
     nOk++;if(z[k]<zmin)zmin=z[k];if(z[k]>zmax)zmax=z[k];}}
   if(nOk<4)return{err:'too few grid cells with lidar inside the polygon — try a smaller grid cell or more gap filling'};
-  return{z,nx,ny,x0,y0,cs,used,zmin,zmax,nOk,nSpike};}
+  return{z,nx,ny,x0,y0,cs,used,zmin,zmax,nOk,nSpike,sm:!!SM};}
 function ctrCompute(){const c=cloud,poly=polyShape,P=ctrParams();
   if(!c||!c.n)return{err:'no point cloud loaded',P};if(!poly||poly.length<3)return{err:'no polygon',P};
   if(!(P.I>0))return{err:'set a contour interval above 0',P};if(!(P.cs>0))return{err:'set a grid cell size above 0',P};
-  const t0=performance.now(),G=cloudDEM({cs:P.cs,fill:P.fill,smooth:P.smooth,mode:P.mode,gnd:P.gnd,spike:0});
+  const t0=performance.now(),G=cloudDEM({cs:P.cs,fill:P.fill,smooth:P.smooth,mode:P.mode,gnd:P.gnd,spike:0,sm:P.sm});
   if(G.err)return{err:G.err,P};const{z,nx,ny,x0,y0,cs,used,zmin,zmax}=G,NN=nx*ny;
   const I=P.I,k0=Math.ceil(zmin/I-1e-9),k1=Math.floor(zmax/I+1e-9),nL=k1-k0+1;
   if(nL<=0)return{err:`the surface is flat at this interval (Z ${zmin.toFixed(2)}–${zmax.toFixed(2)})`,P};
@@ -6740,18 +6751,18 @@ function ctrCompute(){const c=cloud,poly=polyShape,P=ctrParams();
       pts=ctrDP(pts,P.simp);let len=0;for(let q=1;q<pts.length;q++)len+=Math.hypot(pts[q].E-pts[q-1].E,pts[q].N-pts[q-1].N);
       if(pts.length<2||len<P.minLen||(closed&&pts.length<4)){nDrop++;continue;}
       lines.push({z:L,k,major:((k%P.maj)+P.maj)%P.maj===0,closed,len,pts:pts.map(q=>({E:q.E,N:q.N,Z:L}))});}});
-  return{P,lines,nDrop,used,nx,ny,zmin,zmax,ms:performance.now()-t0};}
+  return{P,lines,nDrop,used,nx,ny,zmin,zmax,sm:G.sm,ms:performance.now()-t0};}
 function ctrRefresh(now){clearTimeout(ctrTimer);const run=()=>{if(!$('ctrScrim').classList.contains('show'))return;$('ctrMsg').textContent='computing…';
     setTimeout(()=>{ctrCtx=ctrCompute();const R=ctrCtx;
       if(R.err){ctrRes=null;$('ctrMsg').textContent='⚠ '+R.err;$('ctrCreate').disabled=$('ctrDxf').disabled=true;draw();return;}
       ctrRes=R;const nv=R.lines.reduce((t,l)=>t+(l.closed?l.pts.length-1:l.pts.length),0),nMaj=R.lines.filter(l=>l.major).length;
       $('ctrMsg').innerHTML=`<b>${R.lines.length.toLocaleString()}</b> contour line(s) (${nMaj} major) from ${R.used.toLocaleString()} lidar point(s) · Z ${R.zmin.toFixed(2)}–${R.zmax.toFixed(2)} · grid ${R.nx}×${R.ny}`+
-        `${R.nDrop?` · ${R.nDrop} short piece(s) dropped`:''} · ${nv.toLocaleString()} vertices · ${Math.round(R.ms)} ms · Z includes the ${(cloud.zAdj>=0?'+':'')+cloud.zAdj.toFixed(3)} adjustment`+
+        `${R.nDrop?` · ${R.nDrop} short piece(s) dropped`:''} · ${nv.toLocaleString()} vertices · ${Math.round(R.ms)} ms · Z includes the ${(cloud.zAdj>=0?'+':'')+cloud.zAdj.toFixed(3)} adjustment${R.sm?' · <b>smoothed lidar</b>':' · raw lidar'}`+
         (nv>20000?` · <span style="color:var(--gold)">a lot of vertices for linework — raise the simplify tolerance or the interval</span>`:'');
       $('ctrDxf').disabled=!R.lines.length;$('ctrCreate').disabled=!R.lines.length||!isFinite(R.P.start);draw();},10);};
   if(now)run();else ctrTimer=setTimeout(run,300);}
 function openCtrDialog(){const c=cloud;if(!c||!c.n){hud('load a point cloud (☁ Load LAZ/LAS) first');return;}if(!polyShape){hud('draw a polygon first');return;}
-  const hasG=(c.clsCount[2]||0)>0;$('ctrGndRow').hidden=!hasG;
+  const hasG=(c.clsCount[2]||0)>0;$('ctrGndRow').hidden=!hasG;smOptSync('ctr');
   const key=polyShape.map(p=>p.E.toFixed(2)+','+p.N.toFixed(2)).join(';');
   if(openCtrDialog.key!==key){openCtrDialog.key=key;const sg=ctrSuggestCell();$('ctrCell').value=String(sg.cs);openCtrDialog.n=sg.n;}
   $('ctrInfo').textContent=`polygon ${polyShape.length} corners · ${polyArea(polyShape).toFixed(0)} sq ft · ${(openCtrDialog.n||0).toLocaleString()} lidar point(s) inside · all loaded points are used, whatever the display density`;
@@ -6819,7 +6830,7 @@ $('ctrCancel').onclick=closeCtrDialog;$('ctrDxf').onclick=ctrExportDXF;$('ctrCre
 $('ctrClear').onclick=()=>{ctrRes=null;ctrCtx=null;$('ctrScrim').classList.remove('show');draw();hud('contours cleared');};
 $('ctrScrim').onclick=e=>{if(e.target===$('ctrScrim'))closeCtrDialog();};
 ['ctrInt','ctrMaj','ctrCell','ctrFill','ctrSmooth','ctrSimp','ctrMinLen','ctrStart'].forEach(id=>$(id).addEventListener('input',()=>ctrRefresh(false)));
-['ctrZMode','ctrGnd'].forEach(id=>$(id).addEventListener('change',()=>ctrRefresh(true)));
+['ctrZMode','ctrGnd','ctrSm'].forEach(id=>$(id).addEventListener('change',()=>ctrRefresh(true)));
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ctrScrim').classList.contains('show')){e.preventDefault();e.stopPropagation();closeCtrDialog();}},true);
 
 /* ---------- build 143 — △ LandXML TIN surface from the point cloud inside a ⬠ POLY polygon ----------
@@ -6923,7 +6934,7 @@ const SURF_MAX_TRI=4000000;
 function surfParams(){const v=id=>parseFloat($(id).value);
   return{cs:v('surfCell'),mode:$('surfZMode').value,fill:Math.max(0,Math.round(v('surfFill'))||0),smooth:Math.max(0,Math.min(10,Math.round(v('surfSmooth'))||0)),
     spike:Math.max(0,v('surfSpike')||0),gnd:$('surfGnd').checked&&!$('surfGndRow').hidden,name:($('surfName').value.trim()||'LIDAR'),
-    method:$('surfMethod').value,tol:Math.max(0.005,v('surfTol')||0.1),maxPts:Math.max(100,Math.round(v('surfMax'))||250000)};}
+    sm:smOptOn('surf'),method:$('surfMethod').value,tol:Math.max(0.005,v('surfTol')||0.1),maxPts:Math.max(100,Math.round(v('surfMax'))||250000)};}
 function surfCompute(){const P=surfParams(),t0=performance.now(),G=cloudDEM(P);if(G.err)return{err:G.err,P};
   const{z,nx,ny}=G;let nTri=0,nPt=0;const ok=k=>z[k]===z[k];
   for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,c4=[a,a+1,a+nx+1,a+nx].filter(ok).length;nTri+=c4===4?2:c4===3?1:0;}
@@ -6958,7 +6969,7 @@ function surfRefresh(now){clearTimeout(surfTimer);const run=()=>{if(!$('surfScri
 const surfMB=(nPt,nTri)=>(nPt*46+nTri*30)/1e6;                                        // LandXML size estimate
 function surfShowMsg(R){const tin=R.P.method==='tin',T=R.tin,gMB=surfMB(R.nPt,R.nTri);
   let h=`grid ${R.nx}×${R.ny} @ ${R.cs} ft from ${R.used.toLocaleString()} lidar point(s) · <b>${R.nPt.toLocaleString()}</b> grid points · Z ${R.zmin.toFixed(2)}–${R.zmax.toFixed(2)}`+
-    `${R.P.spike>0?` · ${R.nSpike.toLocaleString()} spike(s) removed`:''} · roughness ${R.rough.toFixed(3)} ft/cell · ${Math.round(R.ms)} ms · Z includes the ${(cloud.zAdj>=0?'+':'')+cloud.zAdj.toFixed(3)} adjustment<br>`;
+    `${R.P.spike>0?` · ${R.nSpike.toLocaleString()} spike(s) removed`:''} · roughness ${R.rough.toFixed(3)} ft/cell · ${Math.round(R.ms)} ms · Z includes the ${(cloud.zAdj>=0?'+':'')+cloud.zAdj.toFixed(3)} adjustment${R.sm?' · <b>smoothed lidar</b>':' · raw lidar'}<br>`;
   if(!tin)h+=`Uniform grid: <b>${R.nTri.toLocaleString()}</b> triangles · ~${gMB.toFixed(1)} MB`+(R.nTri>SURF_MAX_TRI?` · <span style="color:var(--gold)">too many triangles to export — raise the grid spacing</span>`:'');
   else if(R.tinErr)h+=`<span style="color:var(--fail)">⚠ ${R.tinErr}</span>`;
   else if(!T)h+=`Adaptive TIN: building… <b>${(R.tinProg||0).toLocaleString()}</b> point(s) so far`;
@@ -6979,7 +6990,7 @@ function surfTinRun(R){if(surfTinJob)surfTinJob.cancel=true;const job={cancel:fa
     R.tin=tinResult(S,R.poly);R.tinMs=performance.now()-t0;surfTinJob=null;surfShowMsg(R);draw();};
   setTimeout(tick,0);}
 function openSurfDialog(){const c=cloud;if(!c||!c.n){hud('load a point cloud (☁ Load LAZ/LAS) first');return;}if(!polyShape){hud('draw a polygon first');return;}
-  $('surfGndRow').hidden=!((c.clsCount[2]||0)>0);
+  $('surfGndRow').hidden=!((c.clsCount[2]||0)>0);smOptSync('surf');
   const key=polyShape.map(p=>p.E.toFixed(2)+','+p.N.toFixed(2)).join(';');
   if(openSurfDialog.key!==key){openSurfDialog.key=key;const sg=ctrSuggestCell();$('surfCell').value=String(sg.cs);openSurfDialog.n=sg.n;
     if(!openSurfDialog.named){$('surfName').value=(c.files.length===1?c.name.replace(/\.(laz|las)$/i,''):'LIDAR').replace(/[<>&"]/g,'');}}
@@ -6999,7 +7010,7 @@ function surfLandXML(R){const{z,nx,ny,x0,y0,cs}=R,idOf=new Int32Array(nx*ny),pts
     if(n===4){if(Math.abs(z[a]-z[c])<=Math.abs(z[b]-z[d])){tri(a,b,c);tri(a,c,d);}else{tri(a,b,d);tri(b,c,d);}}   // counter-clockwise in E,N
     else if(n===3){const q=[a,b,c,d].filter(ok);tri(q[0],q[1],q[2]);}}
   const now=new Date(),dt=now.toISOString().slice(0,10),tm=now.toTimeString().slice(0,8),P=R.P;
-  const desc=`from lidar: ${T?`adaptive TIN, tolerance ${P.tol} ft (max deviation ${T.maxErr.toFixed(3)} ft), `:''}grid ${cs} ft, ${P.mode} per cell, spike ${P.spike} ft, ${P.smooth} smoothing pass(es), fill ${P.fill}, ${P.gnd?'ground only':'shown classes'}, Z adj ${cloud.zAdj}`;
+  const desc=`from lidar: ${T?`adaptive TIN, tolerance ${P.tol} ft (max deviation ${T.maxErr.toFixed(3)} ft), `:''}grid ${cs} ft, ${P.mode} per cell, spike ${P.spike} ft, ${P.smooth} smoothing pass(es), fill ${P.fill}, ${P.gnd?'ground only':'shown classes'}, ${R.sm?'smoothed lidar ('+($('surfSmV').textContent.replace(/^ — /,''))+')':'raw lidar'}, Z adj ${cloud.zAdj}`;
   return['<?xml version="1.0" encoding="UTF-8"?>',
     `<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.landxml.org/schema/LandXML-1.2 http://www.landxml.org/schema/LandXML-1.2/LandXML-1.2.xsd" date="${dt}" time="${tm}" version="1.2" language="English" readOnly="false">`,
     '<Units><Imperial areaUnit="squareFoot" linearUnit="USSurveyFoot" volumeUnit="cubicYard" temperatureUnit="fahrenheit" pressureUnit="inchHG" diameterUnit="inch" angularUnit="decimal degrees" directionUnit="decimal degrees"/></Units>',
@@ -7026,7 +7037,7 @@ $('surfClear').onclick=()=>{if(surfTinJob)surfTinJob.cancel=true;surfTinJob=null
 $('surfScrim').onclick=e=>{if(e.target===$('surfScrim'))closeSurfDialog();};
 $('surfName').addEventListener('input',()=>{openSurfDialog.named=true;if(surfRes)surfRes.P.name=$('surfName').value.trim()||'LIDAR';});
 ['surfCell','surfSpike','surfSmooth','surfFill','surfTol','surfMax'].forEach(id=>$(id).addEventListener('input',()=>surfRefresh(false)));
-['surfZMode','surfGnd','surfMethod'].forEach(id=>$(id).addEventListener('change',()=>surfRefresh(true)));
+['surfZMode','surfGnd','surfMethod','surfSm'].forEach(id=>$(id).addEventListener('change',()=>surfRefresh(true)));
 $('surfShade').addEventListener('change',()=>draw());
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('surfScrim').classList.contains('show')){e.preventDefault();e.stopPropagation();closeSurfDialog();}},true);
 
@@ -7161,13 +7172,13 @@ function xsAt(a,s){let acc=0;
   return null;}
 function xsParams(){const n=id=>parseFloat($(id).value);
   return{W:n('xsWidth'),I:n('xsInt'),sp:n('xsSp'),r:n('xsRad'),s0:n('xsSta0')||0,mode:$('xsZMode').value,gnd:$('xsGnd').checked&&!$('xsGndRow').hidden,
-    end:$('xsEnd').checked,code:($('xsCode').value.trim()||'XS').toUpperCase(),lines:$('xsLines').checked,start:parseInt($('xsStart').value,10)};}
+    sm:smOptOn('xs'),end:$('xsEnd').checked,code:($('xsCode').value.trim()||'XS').toUpperCase(),lines:$('xsLines').checked,start:parseInt($('xsStart').value,10)};}
 function xsStaText(s){s=Math.round(s*100)/100;const a=Math.floor(s/100+1e-9),b=s-a*100;return a+'+'+(b<10?'0':'')+b.toFixed(2);}
 // lidar elevation at (E,N): nearest / average / lowest of the points within r (shown classes; ground only if asked)
-function cloudZAt(c,E,N,r,filt,mode){if(mode==='near'){const i=cloudNearest(c,E,N,r,filt);return i<0?null:c.Z[i]+c.zAdj;}
+function cloudZAt(c,E,N,r,filt,mode,ZZ){ZZ=ZZ||c.Z;if(mode==='near'){const i=cloudNearest(c,E,N,r,filt);return i<0?null:ZZ[i]+c.zAdj;}
   const g=cloudGrid(c),b=c.b,gx=Math.floor((E-b.minE)/g.cs),gy=Math.floor((N-b.minN)/g.cs),rr=Math.ceil(r/g.cs),r2=r*r;let sum=0,n=0,lo=Infinity;
   for(let y=gy-rr;y<=gy+rr;y++){if(y<0||y>=g.gh)continue;for(let x=gx-rr;x<=gx+rr;x++){if(x<0||x>=g.gw)continue;const k=y*g.gw+x;
-    for(let j=g.start[k];j<g.start[k+1];j++){const i=g.idx[j];if(filt&&!filt(i))continue;if((c.E[i]-E)**2+(c.N[i]-N)**2>r2)continue;sum+=c.Z[i];n++;if(c.Z[i]<lo)lo=c.Z[i];}}}
+    for(let j=g.start[k];j<g.start[k+1];j++){const i=g.idx[j];if(filt&&!filt(i))continue;if((c.E[i]-E)**2+(c.N[i]-N)**2>r2)continue;const z=ZZ[i];sum+=z;n++;if(z<lo)lo=z;}}}
   if(!n)return null;return(mode==='low'?lo:sum/n)+c.zAdj;}
 /* ---------- build 146 — survey ↔ point cloud fit report ----------
    For every live survey shot: the lidar elevation at the same E/N (local least-squares plane through
@@ -7494,7 +7505,7 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('fitScrim').classLi
 // ===== build 147 — profile view of a selected line (with point cloud corridor) =====
 var prof={open:false,figId:null,key:'',cKey:'',rKey:'',line:null,cl:null,gl:null,v:null,hover:null,mapHover:null,drag:null,raf:0};
 function profParams(){return{w:Math.max(0.05,+$('profW').value||1),cloud:$('profCloud').checked,gnd:$('profGnd').checked,gline:$('profGLine').checked,
-  col:$('profCol').value,ve:+$('profVE').value||0,gm:$('profGm').value,gmR:Math.max(0.25,+$('profGmR').value||2),along:+$('profAlong').value||0,follow:$('profFollow').checked,sz:+$('profSz').value||1};}
+  col:$('profCol').value,ve:+$('profVE').value||0,gm:$('profGm').value,gmR:Math.max(0.25,+$('profGmR').value||2),along:+$('profAlong').value||0,follow:$('profFollow').checked,sz:+$('profSz').value||1,surf:$('profSurf').checked};}
 // stationed polyline of the line's actual drawn shape (curves, arcs, jogs)
 function profLine(f){const pl=(figurePolyline(f).pts||[]).filter(q=>q&&isFinite(q.E)&&isFinite(q.N));
   const pts=[];let s=0;pl.forEach((q,k)=>{if(k)s+=Math.hypot(q.E-pl[k-1].E,q.N-pl[k-1].N);pts.push({E:q.E,N:q.N,Z:isFinite(q.Z)?q.Z:null,s});});
@@ -7512,6 +7523,30 @@ function profAtSta(pts,s){if(!pts.length)return null;if(s<=pts[0].s)return pts[0
   for(let k=1;k<pts.length;k++){const a=pts[k-1],b=pts[k];if(s<=b.s){const t=b.s>a.s?(s-a.s)/(b.s-a.s):0;
       return{E:a.E+(b.E-a.E)*t,N:a.N+(b.N-a.N)*t,Z:a.Z!=null&&b.Z!=null?a.Z+(b.Z-a.Z)*t:(a.Z!=null?a.Z:b.Z),s};}}
   return pts[pts.length-1];}
+// build 154 — △ surface along the profile: the same triangles that go into the LandXML (adaptive TIN, or the uniform grid split along the flatter diagonal)
+function triZ(x,y,ax,ay,az,bx,by,bz,cx,cy,cz){const d=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(!d)return null;
+  const l1=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/d,l2=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/d,l3=1-l1-l2,e=-1e-7;
+  return l1>=e&&l2>=e&&l3>=e?l1*az+l2*bz+l3*cz:null;}
+function surfTinIndex(T){if(T._ix)return T._ix;let e0=Infinity,e1=-Infinity,n0=Infinity,n1=-Infinity;for(let i=0;i<T.nPt;i++){const E=T.E[i],N=T.N[i];if(E<e0)e0=E;if(E>e1)e1=E;if(N<n0)n0=N;if(N>n1)n1=N;}
+  const cs=Math.max(0.5,Math.sqrt(Math.max(1,(e1-e0)*(n1-n0))/Math.max(1,T.nTri))*2),gw=Math.ceil((e1-e0)/cs)+1,gh=Math.ceil((n1-n0)/cs)+1,cells=new Map(),tr=T.tri;
+  for(let t=0;t<tr.length;t+=3){const a=tr[t],b=tr[t+1],c=tr[t+2];
+    const x0=Math.floor((Math.min(T.E[a],T.E[b],T.E[c])-e0)/cs),x1=Math.floor((Math.max(T.E[a],T.E[b],T.E[c])-e0)/cs),y0=Math.floor((Math.min(T.N[a],T.N[b],T.N[c])-n0)/cs),y1=Math.floor((Math.max(T.N[a],T.N[b],T.N[c])-n0)/cs);
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const k=y*gw+x;let L=cells.get(k);if(!L)cells.set(k,L=[]);L.push(t);}}
+  return T._ix={e0,n0,cs,gw,gh,cells};}
+function surfZAt(R,E,N){const T=R.P.method==='tin'?R.tin:null;
+  if(T){const I=surfTinIndex(T),x=Math.floor((E-I.e0)/I.cs),y=Math.floor((N-I.n0)/I.cs);if(x<0||y<0||x>=I.gw||y>=I.gh)return null;const L=I.cells.get(y*I.gw+x);if(!L)return null;
+    for(const t of L){const a=T.tri[t],b=T.tri[t+1],c=T.tri[t+2],z=triZ(E,N,T.E[a],T.N[a],T.Z[a],T.E[b],T.N[b],T.Z[b],T.E[c],T.N[c],T.Z[c]);if(z!=null)return z;}return null;}
+  if(R.P.method==='tin')return null;                                              // TIN still building
+  const{z,nx,ny,x0,y0,cs}=R,fx=(E-x0)/cs,fy=(N-y0)/cs,i=Math.floor(fx),j=Math.floor(fy);if(i<0||j<0||i>=nx-1||j>=ny-1)return null;
+  const a=j*nx+i,b=a+1,c=a+nx+1,d=a+nx,ok=k=>z[k]===z[k],X=[i,i+1,i+1,i],Y=[j,j,j+1,j+1],K=[a,b,c,d],tri=(p,q,r)=>triZ(fx,fy,X[p],Y[p],z[K[p]],X[q],Y[q],z[K[q]],X[r],Y[r],z[K[r]]);
+  const n=ok(a)+ok(b)+ok(c)+ok(d);
+  if(n===4){if(Math.abs(z[a]-z[c])<=Math.abs(z[b]-z[d])){const v=tri(0,1,2);return v!=null?v:tri(0,2,3);}const v=tri(0,1,3);return v!=null?v:tri(1,2,3);}
+  if(n===3){const q=[0,1,2,3].filter(k=>ok(K[k]));return tri(q[0],q[1],q[2]);}return null;}
+function profSurfLine(line,R){const L=line.L,step=Math.max(0.1,Math.min(R.cs/2,L/3000)),pts=[];
+  for(let s=0;;s+=step){if(s>L)s=L;const q=profAtSta(line.pts,s),z=q?surfZAt(R,q.E,q.N):null;pts.push({s,z});if(s>=L)break;}
+  return{pts,step,n:pts.filter(q=>q.z!=null).length};}
+function profSurfAt(sf,s){if(!sf)return null;const P=sf.pts,k=Math.round(s/sf.step);if(k<0||k>=P.length)return null;
+  const k0=Math.max(0,Math.min(P.length-2,Math.floor(s/sf.step))),a=P[k0],b=P[k0+1];if(!b)return a.z;if(a.z==null||b.z==null)return P[k].z;const t=(s-a.s)/((b.s-a.s)||1);return a.z+(b.z-a.z)*Math.max(0,Math.min(1,t));}
 // cloud points within ±w of the line (nearest segment wins), with station and right-of-travel offset
 function profCorridor(c,pts,w,gnd){const g=cloudGrid(c),b=c.b,hid=c.hidden,best=new Map();
   for(let k=1;k<pts.length;k++){const a=pts[k-1],q=pts[k],dx=q.E-a.E,dy=q.N-a.N,L=Math.hypot(dx,dy);if(L<1e-9)continue;const ux=dx/L,uy=dy/L;
@@ -7556,6 +7591,8 @@ function profTick(force){if(!prof||!prof.open)return;const P=profParams();
   const c=cloud&&cloud.n&&P.cloud?cloud:null;
   const cKey=c?[key,P.w,P.gnd,c.n,c.dE,c.dN,c.xf,[...c.hidden].join(','),P.gm,P.gmR].join('|'):'';
   const rKey=sel+'|'+(cloud?cloud.zAdj+'|'+cloud.colorBy+'|'+cloud.n:'');
+  const R=surfRes,sKey=R&&P.surf?[key,R.ms,R.P.method,R.tin?R.tin.nPt:-1].join('|'):'';$('profSurfRow').style.display=R?'':'none';
+  if(sKey!==prof.sKey){prof.sKey=sKey;prof.sf=sKey?profSurfLine(line,R):null;force=true;}
   if(!force&&key===prof.key&&cKey===prof.cKey){if(rKey!==prof.rKey){prof.rKey=rKey;profSchedule();}return;}
   prof.rKey=rKey;
   const geomChanged=key.split('|')[0]!==(prof.key||'').split('|')[0];
@@ -7564,12 +7601,13 @@ function profTick(force){if(!prof||!prof.open)return;const P=profParams();
   if(c&&P.gline&&!prof.gl0&&prof.cl){prof.gl0=profGroundLine(c,prof.cl,line,P);prof.glA=null;}if(!P.gline||!c)prof.gl0=null;
   if(!prof.gl0)prof.gl=null;else if(prof.glA!==P.along){prof.gl=profSmoothGl(prof.gl0,P.along);prof.glA=P.along;}
   if(geomChanged)prof.v=null;
-  $('profInfo').textContent=`${f.code} · ${line.verts.length} pts · ${line.L.toFixed(2)} ft`+(prof.cl?` · ${prof.cl.total.toLocaleString()} cloud pts within ±${P.w} ft${prof.cl.step>1?` (showing every ${prof.cl.step}th)`:''}`:'')+(prof.gl&&prof.gl.gm?` · ground: ${GM_BY[prof.gl.gm].name}, r ${prof.gl.R} ft${prof.gl.nNoise?`, ${prof.gl.nNoise.toLocaleString()} noise pt(s) red`:''}`:'')+(prof.gl&&prof.gl.along?` · smoothed along ±${prof.gl.along} ft`:'');
+  $('profInfo').textContent=`${f.code} · ${line.verts.length} pts · ${line.L.toFixed(2)} ft`+(prof.cl?` · ${prof.cl.total.toLocaleString()} cloud pts within ±${P.w} ft${prof.cl.step>1?` (showing every ${prof.cl.step}th)`:''}`:'')+(prof.gl&&prof.gl.gm?` · ground: ${GM_BY[prof.gl.gm].name}, r ${prof.gl.R} ft${prof.gl.nNoise?`, ${prof.gl.nNoise.toLocaleString()} noise pt(s) red`:''}`:'')+(prof.gl&&prof.gl.along?` · smoothed along ±${prof.gl.along} ft`:'')+(prof.sf?` · △ surface "${surfRes.P.name}" (${surfRes.P.method==='tin'?'adaptive TIN':'uniform grid'}${surfRes.sm?', smoothed lidar':''})${prof.sf.n?'':' — does not cross this line'}`:'');
   profSchedule();}
 function profSchedule(){if(prof.raf)return;prof.raf=requestAnimationFrame(()=>{prof.raf=0;profRender();});}
 function profFit(cv,line){const P=profParams(),W=cv.clientWidth,H=cv.clientHeight,padL=54,padR=14,padT=14,padB=26;
   let zl=1e9,zh=-1e9;line.pts.forEach(q=>{if(q.Z!=null){zl=Math.min(zl,q.Z);zh=Math.max(zh,q.Z);}});
   if(prof.gl)prof.gl.pts.forEach(q=>{const z=q.z+cloud.zAdj;zl=Math.min(zl,z);zh=Math.max(zh,z);});
+  if(prof.sf)prof.sf.pts.forEach(q=>{if(q.z!=null){zl=Math.min(zl,q.z);zh=Math.max(zh,q.z);}});
   if(prof.cl&&prof.cl.n&&!(prof.gl&&prof.gl.pts.length)){const a=[];for(let k=0;k<prof.cl.n;k+=Math.max(1,Math.floor(prof.cl.n/4000)))a.push(cloud.Z[prof.cl.I[k]]+cloud.zAdj);a.sort((x,y)=>x-y);
     zl=Math.min(zl,a[Math.floor(.01*(a.length-1))]);zh=Math.max(zh,a[Math.floor(.99*(a.length-1))]);}
   if(!(zh>=zl)){zl=0;zh=1;}if(zh-zl<0.5){const m=(zl+zh)/2;zl=m-.25;zh=m+.25;}
@@ -7610,6 +7648,9 @@ function profRender(){const cv=$('profCv');if(!prof.open||!cv)return;const dpr=d
   // lidar ground profile
   if(prof.gl&&prof.gl.pts.length&&c){g.strokeStyle='#29d3e8';g.lineWidth=1.6;g.beginPath();let pen=false,ps=null;
     prof.gl.pts.forEach(q=>{const x=profS2X(q.s),y=profZ2Y(q.z+c.zAdj);if(pen&&ps!=null&&q.s-ps>3*prof.gl.bw)pen=false;pen?g.lineTo(x,y):g.moveTo(x,y);pen=true;ps=q.s;});g.stroke();}
+  // △ surface
+  if(prof.sf&&prof.sf.n){g.strokeStyle='#ff6ad5';g.lineWidth=1.6;g.beginPath();let pn=false;
+    prof.sf.pts.forEach(q=>{if(q.z==null){pn=false;return;}const x=profS2X(q.s),y=profZ2Y(q.z);pn?g.lineTo(x,y):g.moveTo(x,y);pn=true;});g.stroke();}
   // the line
   g.strokeStyle='#F1B434';g.lineWidth=2;g.beginPath();let pen=false;line.pts.forEach(q=>{if(q.Z==null){pen=false;return;}const x=profS2X(q.s),y=profZ2Y(q.Z);pen?g.lineTo(x,y):g.moveTo(x,y);pen=true;});g.stroke();
   let lastLx=-1e9;g.font='600 10px ui-monospace,monospace';
@@ -7621,6 +7662,7 @@ function profRender(){const cv=$('profCv');if(!prof.open||!cv)return;const dpr=d
     const q=s>=-1e-6&&s<=line.L+1e-6?profAtSta(line.pts,s):null,gz=c&&prof.gl?profGroundAt(prof.gl,s):null;
     let t=`Sta ${xsStaText(Math.max(0,s))}`;if(q&&q.Z!=null){t+=`  line Z ${q.Z.toFixed(3)}`;g.beginPath();g.arc(x,profZ2Y(q.Z),4,0,7);g.strokeStyle='#fff';g.stroke();}
     if(gz!=null){t+=`  lidar ${(gz+c.zAdj).toFixed(3)}`;if(q&&q.Z!=null)t+=`  Δ ${(q.Z-gz-c.zAdj>=0?'+':'')+(q.Z-gz-c.zAdj).toFixed(3)}`;}
+    const sz2=prof.sf?profSurfAt(prof.sf,s):null;if(sz2!=null){t+=`  surface ${sz2.toFixed(3)}`;if(q&&q.Z!=null)t+=`  Δsurf ${(q.Z-sz2>=0?'+':'')+(q.Z-sz2).toFixed(3)}`;}
     if(h.cp!=null){t+=`  ·  cloud pt Z ${(c.Z[cl.I[h.cp]]+c.zAdj).toFixed(3)} off ${(cl.O[h.cp]>=0?'R ':'L ')+Math.abs(cl.O[h.cp]).toFixed(2)} cls ${c.C[cl.I[h.cp]]}`;}
     else if(h.vi!=null){const o=line.verts[h.vi];t+=`  ·  pt ${o.p.id} ${o.p.desc||''} Z ${o.p.Z.toFixed(3)}`;}
     $('profRead').textContent=t;}
@@ -7672,10 +7714,12 @@ function profCompareMethods(){const c=cloud,line=prof.line;if(!c||!c.n||!line){h
   gmMarkSelect($('profGm'),scores,best&&best.id);
   hud(`best ground method for this line (${nOk} pts): ${best?GM_BY[best.id].name+' — ±'+best.sc.spread.toFixed(3)+' ft':'none'} — marked ★ in the list; pick the one you want`);}
 function profCsv(){const line=prof.line;if(!line)return;const c=cloud,gl=prof.gl;
-  const rows=['Point,Station,Northing,Easting,Z,LidarGroundZ,DiffZ,Description'];
-  line.verts.forEach(o=>{const p=o.p,gz=c&&gl?profGroundAt(gl,o.s):null,lz=gz!=null?gz+c.zAdj:null;
-    rows.push([p.id,o.s.toFixed(3),p.N.toFixed(3),p.E.toFixed(3),isFinite(p.Z)?p.Z.toFixed(3):'',lz!=null?lz.toFixed(3):'',lz!=null&&isFinite(p.Z)?(p.Z-lz).toFixed(3):'','"'+String(p.desc||'').replace(/"/g,'""')+'"'].join(','));});
+  const sf=prof.sf,rows=['Point,Station,Northing,Easting,Z,LidarGroundZ,DiffZ,SurfaceZ,DiffSurfaceZ,Description'];
+  line.verts.forEach(o=>{const p=o.p,gz=c&&gl?profGroundAt(gl,o.s):null,lz=gz!=null?gz+c.zAdj:null,sz=sf&&surfRes?surfZAt(surfRes,p.E,p.N):null;
+    rows.push([p.id,o.s.toFixed(3),p.N.toFixed(3),p.E.toFixed(3),isFinite(p.Z)?p.Z.toFixed(3):'',lz!=null?lz.toFixed(3):'',lz!=null&&isFinite(p.Z)?(p.Z-lz).toFixed(3):'',
+      sz!=null?sz.toFixed(3):'',sz!=null&&isFinite(p.Z)?(p.Z-sz).toFixed(3):'','"'+String(p.desc||'').replace(/"/g,'""')+'"'].join(','));});
   if(gl){rows.push('');rows.push('LidarStation,LidarGroundZ');gl.pts.forEach(q=>rows.push(q.s.toFixed(2)+','+(q.z+c.zAdj).toFixed(3)));}
+  if(sf&&sf.n){rows.push('');rows.push('SurfaceStation,SurfaceZ');sf.pts.forEach(q=>{if(q.z!=null)rows.push(q.s.toFixed(2)+','+q.z.toFixed(3));});}
   const f=getFig(prof.figId),base=(($('jobpill').textContent||'job').replace(/\s+/g,'_'))+'_profile_'+(f?f.code:'line');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\r\n')+'\r\n'],{type:'text/csv'}));a.download=base+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);hud('profile CSV saved');}
 function profPng(){const cv=$('profCv');const f=getFig(prof.figId);const a=document.createElement('a');a.href=cv.toDataURL('image/png');
@@ -7686,6 +7730,7 @@ function profPng(){const cv=$('profCv');const f=getFig(prof.figId);const a=docum
   $('profW').oninput=()=>{$('profWR').value=Math.min(25,+$('profW').value||1);profTick();};
   $('profWR').oninput=()=>{$('profW').value=$('profWR').value;profTick();};
   ['profCloud','profGnd','profGLine'].forEach(id=>$(id).onchange=()=>{prof.cKey='x';profTick(true);draw();});
+  $('profSurf').onchange=()=>{profTick(true);};
   $('profGm').insertAdjacentHTML('beforeend',gmOptionsHTML(''));
   $('profGm').onchange=()=>{syncCbSmooth();if($('profGm').value!=='bins')$('profGLine').checked=true;prof.cKey='x';profTick(true);draw();};
   $('profGmR').oninput=()=>{$('profGmRR').value=smIdx(+$('profGmR').value||2);syncCbSmooth();prof.cKey='x';profTick(true);};
@@ -7717,13 +7762,13 @@ function xsCompute(){const a=xsAlign,c=cloud,P=xsParams(),L=xsLen(a);
   const st=[];for(let s=Math.max(0,P.s0);s<=L+1e-6&&st.length<5000;s+=P.I)st.push(Math.min(s,L));
   if(P.end&&(!st.length||L-st[st.length-1]>0.01))st.push(L);
   const half=P.W/2,offs=[0];for(let o=P.sp;o<half-1e-6;o+=P.sp)offs.push(o,-o);offs.push(half,-half);offs.sort((x,y)=>x-y);
-  const hid=c.hidden,anyHid=hid.size>0,gnd=P.gnd,filt=(anyHid||gnd)?(i=>(!gnd||c.C[i]===2)&&!(anyHid&&hid.has(c.C[i]))):null;
+  const hid=c.hidden,anyHid=hid.size>0,gnd=P.gnd,SM=P.sm?cloudSmZ(c):null,HH=SM?SM.H:null,filt=(anyHid||gnd||HH)?(i=>(!gnd||c.C[i]===2)&&!(anyHid&&hid.has(c.C[i]))&&!(HH&&HH[i])):null;
   const secs=st.map(s=>{const g=xsAt(a,s);const rE=g.tN,rN=-g.tE,pts=[];let miss=0;
-    for(const o of offs){const E=g.E+rE*o,N=g.N+rN*o,Z=cloudZAt(c,E,N,P.r,filt,P.mode);if(Z==null){miss++;continue;}pts.push({E,N,Z,o});}
+    for(const o of offs){const E=g.E+rE*o,N=g.N+rN*o,Z=cloudZAt(c,E,N,P.r,filt,P.mode,SM?SM.Z:null);if(Z==null){miss++;continue;}pts.push({E,N,Z,o});}
     return{s,a:{E:g.E-rE*half,N:g.N-rN*half},b:{E:g.E+rE*half,N:g.N+rN*half},c:{E:g.E,N:g.N},pts,miss};});
-  return{secs,L,P,per:offs.length};}
+  return{secs,L,P,per:offs.length,sm:!!SM};}
 function openXsDialog(src){const a=xsAlign,c=cloud;const hasG=(c.clsCount[2]||0)>0;
-  $('xsGndRow').hidden=!hasG;$('xsInfo').textContent=`${src} · ${a.length} vertices · length ${xsLen(a).toFixed(2)} ft · cloud ${c.n.toLocaleString()} pts (all loaded points are used, whatever the display density)`;
+  $('xsGndRow').hidden=!hasG;smOptSync('xs');$('xsInfo').textContent=`${src} · ${a.length} vertices · length ${xsLen(a).toFixed(2)} ft · cloud ${c.n.toLocaleString()} pts (all loaded points are used, whatever the display density)`;
   if(!$('xsStart').value||dlnIdUsed($('xsStart').value))$('xsStart').value=String(PTS.length?getNextPointNumber():1);
   $('xsScrim').classList.add('show');xsRefresh(true);}
 function xsRefresh(now){clearTimeout(xsTimer);const run=()=>{if(!xsAlign||!cloud)return;xsCtx=xsCompute();const R=xsCtx;
@@ -7767,7 +7812,7 @@ $('xsCancel').onclick=closeXsDialog;$('xsCreate').onclick=xsCreatePoints;$('xsCs
 $('xsClear').onclick=()=>{xsAlign=null;closeXsDialog();hud('alignment cleared');};
 $('xsScrim').onclick=e=>{if(e.target===$('xsScrim'))closeXsDialog();};
 ['xsWidth','xsInt','xsSp','xsRad','xsSta0','xsStart','xsCode'].forEach(id=>$(id).addEventListener('input',()=>xsRefresh(false)));
-['xsZMode','xsGnd','xsEnd','xsLines'].forEach(id=>$(id).addEventListener('change',()=>xsRefresh(true)));
+['xsZMode','xsGnd','xsEnd','xsLines','xsSm'].forEach(id=>$(id).addEventListener('change',()=>xsRefresh(true)));
 window.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&$('xsScrim').classList.contains('show')){e.preventDefault();e.stopPropagation();closeXsDialog();return;}
   if(!xsTool)return;const t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;
