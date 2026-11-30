@@ -306,7 +306,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="asBtn" title="Restore work auto-saved in this browser (last 5 jobs)">🕘 Restore</button>
     <button class="btn ghost" id="helpBtn" title="Help — quick start, tool reference, description-key codes, and the built-in curb cross-section database">❓ Help</button>
     <button class="btn gold sideToggle" id="sideToggleBtn" title="Show inspector">☰ Inspector</button>
-    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍌 BANANA</span>
+    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍇 GRAPE</span>
   </div>
 
   <div class="main">
@@ -743,11 +743,52 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
       <button class="btn ghost" id="polyCtr" title="Make contour lines from the lidar points inside this polygon">〰 Contours…</button>
       <button class="btn ghost" id="polySurf" title="Make a LandXML TIN surface from the lidar points inside this polygon, with noise smoothing">△ Surface…</button>
       <button class="btn ghost" id="polyCrown" title="Find the road crown (the high line down the middle of a crowned road) in the lidar inside this polygon">〽 Crown…</button>
+      <button class="btn ghost" id="polyUsgs" title="Download free public USGS 3DEP lidar for the area inside this polygon into the app as a point cloud (surface, contours, XSEC, fit report and exports all work on it)">🛰 USGS lidar…</button>
+      <button class="btn ghost" id="polyG3d" title="View Google's photorealistic 3D mesh for this polygon with your survey on top — view only, nothing is saved or exported (Google's terms)">🌐 Google 3D…</button>
       <button class="btn gold" id="polyExport">↓ Export CSV</button>
     </div>
   </div>
 </div>
 
+
+<div class="scrim" id="usgsScrim">
+  <div class="modal wide">
+    <h4>USGS 3DEP lidar for the polygon</h4>
+    <div id="usgsInfo" style="font:11px var(--mono);color:var(--mut);margin-bottom:10px"></div>
+    <div class="field"><label>Lidar project covering the polygon</label><select id="usgsProj"></select></div>
+    <div class="field"><label>Detail</label><select id="usgsDetail">
+      <option value="0">Full resolution (every point)</option>
+      <option value="2.5">About 2.5 ft spacing</option>
+      <option value="5" selected>About 5 ft spacing</option>
+      <option value="10">About 10 ft spacing</option></select></div>
+    <div id="usgsEst" style="font:11px var(--mono);color:var(--ink);margin:4px 0 8px"></div>
+    <div class="hint">Free public data from the USGS 3D Elevation Program (AWS <code>usgs-lidar-public</code>, Entwine format), downloaded straight into the app and kept to the points inside the polygon. It loads as the point cloud (it replaces a loaded cloud), converted from Web Mercator to Ramsey County ft and from metres to ft. Heights are as USGS delivered them (normally NAVD88) — check the Z adjustment with ☁ Settings → Suggest, or the 📊 Fit report. Not saved with the job.</div>
+    <div id="usgsMsg" style="font-size:11px;color:var(--gold);margin-top:8px"></div>
+    <div class="row">
+      <button class="btn ghost" id="usgsClose">Close</button>
+      <button class="btn ghost" id="usgsStop" hidden>Stop</button>
+      <button class="btn gold" id="usgsGo" disabled>↓ Download</button>
+    </div>
+  </div>
+</div>
+
+<div class="scrim" id="g3dScrim">
+  <div class="modal" style="width:min(1200px,96vw);max-height:96vh">
+    <h4 style="display:flex;align-items:center;gap:10px">Google 3D — polygon area <span style="font:400 10px var(--mono);color:var(--mut)">view only</span>
+      <button class="btn ghost" id="g3dClose" style="margin-left:auto;padding:3px 10px">✕ Close</button></h4>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:11px;margin-bottom:6px">
+      <label style="display:flex;align-items:center;gap:5px"><input type="checkbox" id="g3dClip" checked>only inside the polygon</label>
+      <label style="display:flex;align-items:center;gap:5px"><input type="checkbox" id="g3dPts" checked>survey points</label>
+      <label style="display:flex;align-items:center;gap:5px"><input type="checkbox" id="g3dLines" checked>lines</label>
+      <span style="display:flex;align-items:center;gap:5px" title="Ellipsoid height − survey elevation, in metres (about the geoid height: −27.8 m around St Paul). Auto measures it from the Google surface at your points.">height offset (m)
+        <input type="number" id="g3dOff" value="-27.8" step="0.1" style="width:78px;padding:3px 5px">
+        <button class="btn ghost" id="g3dAuto" style="padding:2px 8px;font-size:10px">Auto</button></span>
+      <button class="btn ghost" id="g3dHome" style="padding:2px 8px;font-size:10px">⊡ Fit</button>
+    </div>
+    <div id="g3dView" style="position:relative;width:100%;height:min(72vh,760px);background:#0a1426;border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12px">Loading…</div>
+    <div id="g3dMsg" style="font-size:11px;color:var(--mut);margin-top:6px">Drag to orbit, right-drag or wheel to zoom, Ctrl-drag to tilt. Google's 3D tiles are shown for viewing only — they are not saved, measured into points or exported (Google Maps Platform terms). Needs the <b>Map Tiles API</b> enabled on the app's Google key.</div>
+  </div>
+</div>
 <div class="scrim" id="xsScrim">
   <div class="modal wide">
     <h4>Cross Sections from the Point Cloud</h4>
@@ -1139,7 +1180,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const FRUITS=['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍌','🍐','🥥'];
 // VERSION MARKER — bumped on every push so you can confirm the page isn't cached.
 // If the badge below matches what Claude said it pushed, you have the latest build.
-const VERSION={fruit:'🍌',name:'BANANA',build:158};
+const VERSION={fruit:'🍇',name:'GRAPE',build:159};
 function randomFruit(){return FRUITS[Math.floor(Math.random()*FRUITS.length)];}
 function rotateFruit(){const badge=$('fruitBadge');badge.style.transform='rotate(360deg)';setTimeout(()=>{badge.style.transform='rotate(0deg)';},200);}
 function showVersion(){const b=$('fruitBadge');b.textContent=`${VERSION.fruit} ${VERSION.name}`;b.title=`Build ${VERSION.build} · ${VERSION.name} — if this matches what Claude pushed, you're on the latest (no cache)`;}
@@ -5906,7 +5947,7 @@ const HELP_CANVAS_TOOLS=[
   ['⊙ CTR','Place a new point at the circumcircle center of 3 clicked points, or of an existing CIR-coded line\'s own first 3 vertices.'],
   ['⟋ TMP','Temp line (L) — click two spots (full snap) to draw a dashed construction line for computing. Works in 3D too: snaps to points, lines, offset lanes and other temp lines; a free click lands on the level plane at the start point\'s elevation; a drag orbits. It snaps like any other line, so two temp lines give an intersection to place a point on. Click it (SEL) to see bearing/length, edit its ends (or azimuth + length), and create points along it — divide, every interval, or at a distance, with an optional offset and code; tick “make linework” to give the new points B/E so they draw a line. Temp lines are not exported.'],
   ['✎ DRAW','Draw line (D): asks for the figure code (plus optional extra text for the first point, e.g. a curb code) and the first point #. Click points in 2D or 3D — clicks snap to existing points and lines and take their elevation; a free click uses the Z in the floating box (in 3D it lands on that elevation). Dragging still pans (2D) / orbits (3D). The floating box puts BC / OC / EC on the last vertex, ↶ Undo (Backspace) removes it, End (Enter) writes E on the last point, Close writes CLS. The first point gets B. The vertices become new NEZ points written at the end of the FBK (numbers in use are skipped); Ctrl+Z undoes the whole line.'],
-  ['⬠ POLY','Polygon select (Y): click the corners; double-click, Enter or click the first corner to close (Backspace removes the last corner, Esc cancels). Then choose lidar points (shown classes, optional minimum spacing, numbering and description) and/or survey points inside, and export them as a PNEZD CSV — lidar Z includes the elevation adjustment. 〰 Contours… (also 〰 Contours in the ☁ panel) makes contour lines from the lidar inside the polygon: interval, major every N, grid cell, average/lowest, gap filling, smoothing, simplify; preview in 2D/3D, ↓ Export DXF (CONTOUR-MAJOR/MINOR) or ＋ Add as linework (NEZ points, one B…E / CLS line per contour). △ Surface… (also △ Surface in the ☁ panel) makes a LandXML 1.2 TIN surface from the lidar inside the polygon, with noise control: grid spacing, median/average/lowest per cell, spike removal, smoothing passes, gap filling; Surface type Adaptive TIN (default — keeps grid points only where the ground changes, within a vertical tolerance, so breaks stay sharp and flat ground uses few triangles) or Uniform grid; shaded preview with the TIN wireframe; ↓ Export LandXML for Civil 3D.'],
+  ['⬠ POLY','Polygon select (Y): click the corners; double-click, Enter or click the first corner to close (Backspace removes the last corner, Esc cancels). Then choose lidar points (shown classes, optional minimum spacing, numbering and description) and/or survey points inside, and export them as a PNEZD CSV — lidar Z includes the elevation adjustment. 〰 Contours… (also 〰 Contours in the ☁ panel) makes contour lines from the lidar inside the polygon: interval, major every N, grid cell, average/lowest, gap filling, smoothing, simplify; preview in 2D/3D, ↓ Export DXF (CONTOUR-MAJOR/MINOR) or ＋ Add as linework (NEZ points, one B…E / CLS line per contour). △ Surface… (also △ Surface in the ☁ panel) makes a LandXML 1.2 TIN surface from the lidar inside the polygon, with noise control: grid spacing, median/average/lowest per cell, spike removal, smoothing passes, gap filling; Surface type Adaptive TIN (default — keeps grid points only where the ground changes, within a vertical tolerance, so breaks stay sharp and flat ground uses few triangles) or Uniform grid; shaded preview with the TIN wireframe; ↓ Export LandXML for Civil 3D. 🛰 USGS lidar… downloads the free USGS 3DEP lidar inside the polygon as the point cloud; 🌐 Google 3D… shows Google\'s photorealistic 3D mesh for the polygon with your survey on top (view only — nothing is saved or exported).'],
   ['⫴ XSEC','Cross sections from the point cloud (X): click the alignment points (2D, with snap; double-click / Enter finishes) — or select a line first and use it. Set the section width (total, centred), the interval along the line, the point spacing across, the search radius and how Z is taken (nearest / average / lowest lidar point, ground class only by default). Preview the sections, then ＋ Create points (new NEZ points, one B…E line per section, at the end of the FBK; Ctrl+Z undoes) and/or ↓ Export CSV.'],
   ['➤ DIR','Toggle direction arrows on the linework (A).'],
   ['🗺 MAP','Toggle the aerial imagery background (2D only).'],
@@ -7105,6 +7146,190 @@ function crCreateLinework(){const R=crRes;if(!R||!R.lines.length)return;const P=
   crRes=null;buildLinework();flagDirty();$('fitBtn').disabled=false;$('crScrim').classList.remove('show');draw();
   hud(`${R.lines.length} crown line(s) added as ${rows.length} NEZ point(s) (${rows[0].id}–${rows[rows.length-1].id}) — exported at the end of the FBK · Ctrl+Z undoes`);}
 $('polyCrown').onclick=()=>{if(!cloud){hud('load a point cloud first');return;}$('polyScrim').classList.remove('show');polyCtx=null;openCrownDialog();};
+/* ---------- build 159 — ⬠ POLY: 🛰 USGS 3DEP lidar download + 🌐 Google 3D view ----------
+   Owner: "add way to import google 3d data into the app inside the poly line" → after hearing that
+   Google's terms don't allow extracting its 3D tiles, chose both: (1) a view-only Google
+   Photorealistic 3D Tiles viewer for the polygon area with the survey drawn on top (CesiumJS,
+   loaded on first use; nothing saved/measured/exported), and (2) the free USGS 3DEP lidar for the
+   polygon, downloaded into the app as the point cloud. USGS lidar comes from the public AWS
+   bucket usgs-lidar-public in Entwine (EPT) form: the project index (hobuinc/usgs-lidar
+   resources.geojson) finds the projects covering the polygon, the EPT octree hierarchy finds the
+   nodes over the polygon down to the chosen detail, each node's LAZ is decoded with laz-perf and
+   only points inside the polygon are kept. EPT data is in Web Mercator metres; it is stored as a
+   cloud with that coordinate system ("file" transform → Ramsey County ft, Z metres → US ft). */
+const USGS_INDEX_URL='https://raw.githubusercontent.com/hobuinc/usgs-lidar/master/boundaries/resources.geojson';
+let usgsIndexP=null,usgsCtx=null;
+function usgsIndex(){if(!usgsIndexP){usgsIndexP=fetch(USGS_INDEX_URL).then(r=>{if(!r.ok)throw new Error('USGS project index: HTTP '+r.status);return r.json();});
+  usgsIndexP.catch(()=>{usgsIndexP=null;});}return usgsIndexP;}
+function llInRing(lon,lat,ring){let ins=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];
+  if((a[1]>lat)!==(b[1]>lat)&&lon<(b[0]-a[0])*(lat-a[1])/(b[1]-a[1])+a[0])ins=!ins;}return ins;}
+function usgsProjectsFor(idx,poly){const ll=poly.map(p=>surveyToLL(p.E,p.N)),cE=poly.reduce((s,p)=>s+p.E,0)/poly.length,cN=poly.reduce((s,p)=>s+p.N,0)/poly.length;
+  const tests=ll.concat([surveyToLL(cE,cN)]),out=[];
+  (idx.features||[]).forEach(f=>{const g=f.geometry;if(!g)return;const polys=g.type==='MultiPolygon'?g.coordinates:g.type==='Polygon'?[g.coordinates]:[];
+    const hit=tests.filter(([la,lo])=>polys.some(p=>llInRing(lo,la,p[0])&&!p.slice(1).some(h=>llInRing(lo,la,h)))).length;
+    if(hit)out.push({name:f.properties.name,url:f.properties.url,count:f.properties.count,full:hit===tests.length});});
+  const yr=n=>{const m=/(?:^|_)(?:B)?(\d{2,4})$/.exec(n)||/(20\d\d)/.exec(n);if(!m)return 0;const y=+m[1];return y<100?2000+y:y;};
+  out.forEach(p=>p.year=yr(p.name));
+  out.sort((a,b)=>(b.full-a.full)||(/FullState/i.test(a.name)-/FullState/i.test(b.name))||(b.year-a.year)||(a.count-b.count));return out;}
+function polyMercBox(poly,pad){let b={minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity};
+  poly.forEach(p=>{const[la,lo]=surveyToLL(p.E,p.N),[x,y]=llToMerc(la,lo);b.minX=Math.min(b.minX,x);b.maxX=Math.max(b.maxX,x);b.minY=Math.min(b.minY,y);b.maxY=Math.max(b.maxY,y);});
+  b.minX-=pad;b.minY-=pad;b.maxX+=pad;b.maxY+=pad;return b;}
+const USGS_PROJ={fwd:(la,lo)=>llToMerc(la,lo),inv:(x,y)=>mercToLL(x,y)};
+async function usgsFetch(url,kind){let last;for(let t=0;t<2;t++){try{const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);return kind==='json'?await r.json():await r.arrayBuffer();}catch(err){last=err;}}throw last;}
+// walk the EPT octree: every node over the polygon's box, depth ≤ maxD (spacing target in ft, 0 = all)
+async function usgsPlan(proj,mb,spFt,tok){const base=proj.url.replace(/ept\.json$/,''),ept=await usgsFetch(proj.url,'json');
+  if(ept.dataType&&ept.dataType!=='laszip')throw new Error('unsupported EPT data type '+ept.dataType);
+  const B=ept.bounds,W=B[3]-B[0],span=ept.span||128,H={};let maxD=99;
+  if(spFt>0){const t=spFt*US_FT;maxD=0;while(W/2**maxD/span>t&&maxD<30)maxD++;}
+  Object.assign(H,await usgsFetch(base+'ept-hierarchy/0-0-0-0.json','json'));
+  const nodes=[];let est=0,deepest=0;
+  const visit=async(d,x,y,z)=>{if(tok.stop)return;const k=`${d}-${x}-${y}-${z}`;let v=H[k];if(v===undefined)return;
+    const sz=W/2**d,x0=B[0]+x*sz,y0=B[1]+y*sz;if(x0>mb.maxX||x0+sz<mb.minX||y0>mb.maxY||y0+sz<mb.minY)return;
+    if(v===-1){Object.assign(H,await usgsFetch(base+'ept-hierarchy/'+k+'.json','json'));v=H[k];if(!(v>=0))return;}
+    if(v>0){const fx=(Math.min(mb.maxX,x0+sz)-Math.max(mb.minX,x0))/sz,fy=(Math.min(mb.maxY,y0+sz)-Math.max(mb.minY,y0))/sz;
+      nodes.push({k,d,n:v});est+=v*Math.max(0,fx)*Math.max(0,fy);deepest=Math.max(deepest,d);}
+    if(d<maxD)for(let i=0;i<8;i++)await visit(d+1,2*x+(i&1),2*y+(i>>1&1),2*z+(i>>2&1));};
+  await visit(0,0,0,0);
+  return{base,ept,nodes,est,maxD,deepest,spM:W/2**deepest/span};}
+function openUsgsDialog(){if(!polyShape){hud('draw a polygon with ⬠ POLY first');return;}
+  const a=polyArea(polyShape);$('usgsInfo').textContent=`polygon: ${polyShape.length} corners · ${a.toFixed(0)} sq ft (${(a/43560).toFixed(2)} ac)`;
+  $('usgsProj').innerHTML='<option>finding the lidar projects…</option>';$('usgsProj').disabled=true;$('usgsGo').disabled=true;
+  $('usgsEst').textContent='';$('usgsMsg').textContent='';$('usgsStop').hidden=true;$('usgsScrim').classList.add('show');
+  usgsCtx={tok:{},plan:null,projs:[]};const ctx=usgsCtx;
+  usgsIndex().then(idx=>{if(usgsCtx!==ctx)return;const ps=usgsProjectsFor(idx,polyShape);ctx.projs=ps;
+    if(!ps.length){$('usgsProj').innerHTML='<option>none</option>';$('usgsMsg').textContent='No USGS 3DEP lidar project in the AWS public bucket covers this polygon.';return;}
+    $('usgsProj').innerHTML=ps.map((p,i)=>`<option value="${i}">${cloudEsc(p.name)}${p.full?'':' (covers part of the polygon)'} — ${(p.count/1e9).toFixed(1)} billion pts</option>`).join('');
+    $('usgsProj').disabled=false;usgsReplan();})
+  .catch(err=>{if(usgsCtx!==ctx)return;$('usgsProj').innerHTML='<option>—</option>';$('usgsMsg').textContent='Could not read the USGS project index ('+(err&&err.message||err)+') — check the internet connection.';});}
+let usgsPlanSeq=0;
+function usgsReplan(){const ctx=usgsCtx;if(!ctx||!ctx.projs.length||ctx.busy)return;const seq=++usgsPlanSeq,p=ctx.projs[+$('usgsProj').value||0],sp=+$('usgsDetail').value;
+  ctx.plan=null;$('usgsGo').disabled=true;$('usgsEst').textContent='checking the tiles over the polygon…';
+  usgsPlan(p,polyMercBox(polyShape,2),sp,{}).then(pl=>{if(seq!==usgsPlanSeq||usgsCtx!==ctx)return;ctx.plan=Object.assign(pl,{proj:p});
+    const big=pl.est>CLOUD_TOTAL_MAX;
+    $('usgsEst').innerHTML=pl.nodes.length?`≈ ${Math.round(pl.est).toLocaleString()} points inside the polygon's box · ${pl.nodes.length} tile${pl.nodes.length===1?'':'s'} to download · finest level ≈ ${(pl.spM/US_FT).toFixed(1)} ft spacing${big?` · <span style="color:var(--fail)">over the ${CLOUD_TOTAL_MAX.toLocaleString()}-point limit — pick less detail or a smaller polygon</span>`:''}`:'no lidar points in this project over the polygon';
+    $('usgsGo').disabled=!pl.nodes.length||big;})
+  .catch(err=>{if(seq!==usgsPlanSeq)return;$('usgsEst').textContent='';$('usgsMsg').textContent='Could not read the project ('+(err&&err.message||err)+').';});}
+async function usgsDownload(){const ctx=usgsCtx;if(!ctx||!ctx.plan||ctx.busy)return;const pl=ctx.plan,poly=polyShape.slice();
+  if(cloud&&!confirm('Replace the loaded point cloud with the USGS lidar?'))return;
+  ctx.busy=true;ctx.tok={};const tok=ctx.tok;$('usgsGo').disabled=true;$('usgsStop').hidden=false;$('usgsProj').disabled=true;$('usgsDetail').disabled=true;
+  const mb=polyMercBox(poly,0.5);let pMinE=Infinity,pMaxE=-Infinity,pMinN=Infinity,pMaxN=-Infinity;poly.forEach(p=>{pMinE=Math.min(pMinE,p.E);pMaxE=Math.max(pMaxE,p.E);pMinN=Math.min(pMinN,p.N);pMaxN=Math.max(pMaxN,p.N);});
+  const hdr={version:'EPT '+(pl.ept.version||''),fmt:1,compressed:true,count:0,sc:[1,1,1],of:[0,0,0],mx:{minX:mb.minX,maxX:mb.maxX,minY:mb.minY,maxY:mb.maxY,minZ:Infinity,maxZ:-Infinity},
+    sys:'USGS 3DEP',gen:pl.proj.name,crs:{name:'WGS 84 / Pseudo-Mercator (EPSG:3857)',proj:USGS_PROJ,hU:1,vU:1,src:'Entwine ept.json'}};
+  let cap=Math.max(20000,Math.min(CLOUD_TOTAL_MAX,Math.ceil(pl.est*1.3)));
+  const c={name:pl.proj.name,hdr,files:[],n:0,cap,E:new Float64Array(cap),N:new Float64Array(cap),Z:new Float32Array(cap),I:new Uint16Array(cap),C:new Uint8Array(cap),RGB:null,
+    col:null,zAdj:0,xf:'file',dE:0,dN:0,colorBy:'elev',size:1,show:true,hidden:new Set(),stride:1,grid:null,dens:CLOUD_DEFAULT_DENS,ver:1};
+  const T=cloudXf(c,'file');let M=null;try{M=await loadLazPerf();}catch(err){ctx.busy=false;$('usgsMsg').textContent=err.message;$('usgsStop').hidden=true;$('usgsProj').disabled=false;$('usgsDetail').disabled=false;$('usgsGo').disabled=false;return;}
+  const grow=need=>{if(need<=c.cap)return;const nc=Math.min(CLOUD_TOTAL_MAX,Math.max(need,c.cap*2));const g=(T_,o,m)=>{const a=new T_(nc*m);a.set(o);return a;};
+    c.E=g(Float64Array,c.E,1);c.N=g(Float64Array,c.N,1);c.Z=g(Float32Array,c.Z,1);c.I=g(Uint16Array,c.I,1);c.C=g(Uint8Array,c.C,1);if(c.RGB)c.RGB=g(Uint16Array,c.RGB,3);c.cap=nc;};
+  let done=0,failed=0,full=false;const q=pl.nodes.slice(),t0=performance.now();
+  const decode=(buf)=>{const h=lasHeader(buf),L=lasLayout(h.fmt);hdr.count+=h.count;
+    if(L.rgb>=0&&!c.RGB){c.RGB=new Uint16Array(c.cap*3);}
+    const one=dv=>{const x=dv.getInt32(0,true)*h.sc[0]+h.of[0],y=dv.getInt32(4,true)*h.sc[1]+h.of[1];
+      if(x<mb.minX||x>mb.maxX||y<mb.minY||y>mb.maxY)return;const[E,N]=T.f(x,y);
+      if(E<pMinE||E>pMaxE||N<pMinN||N>pMaxN||!inPoly(E,N,poly))return;
+      if(c.n>=c.cap){grow(c.n+1);if(c.n>=c.cap){full=true;return;}}
+      const k=c.n,z=dv.getInt32(8,true)*h.sc[2]+h.of[2];c.E[k]=E;c.N[k]=N;c.Z[k]=z*T.zf;c.I[k]=dv.getUint16(12,true);c.C[k]=dv.getUint8(L.cls)&L.clsMask;
+      if(c.RGB&&L.rgb>=0){c.RGB[k*3]=dv.getUint16(L.rgb,true);c.RGB[k*3+1]=dv.getUint16(L.rgb+2,true);c.RGB[k*3+2]=dv.getUint16(L.rgb+4,true);}
+      if(z<hdr.mx.minZ)hdr.mx.minZ=z;if(z>hdr.mx.maxZ)hdr.mx.maxZ=z;c.n++;};
+    if(!h.compressed){const dv=new DataView(buf);for(let i=0;i<h.count&&!full;i++)one(new DataView(buf,h.dataOff+i*h.recLen,h.recLen));return;}
+    const fp=M._malloc(buf.byteLength);M.HEAPU8.set(new Uint8Array(buf),fp);const lz=new M.LASZip();let pp=0;
+    try{lz.open(fp,buf.byteLength);const n=lz.getCount(),pl_=lz.getPointLength();pp=M._malloc(pl_);
+      for(let i=0;i<n&&!full;i++){lz.getPoint(pp);one(new DataView(M.HEAPU8.buffer,pp,pl_));}}
+    finally{if(pp)M._free(pp);lz.delete();M._free(fp);}};
+  const worker=async()=>{while(q.length&&!tok.stop&&!full){const nd=q.shift();
+    try{const buf=await usgsFetch(pl.base+'ept-data/'+nd.k+'.laz','buf');if(tok.stop)return;decode(buf);}catch(err){failed++;}
+    done++;const msg=`downloading USGS lidar: ${done} of ${pl.nodes.length} tiles · ${c.n.toLocaleString()} points kept${failed?` · ${failed} failed`:''}`;$('usgsMsg').textContent=msg;hud(msg);}};
+  try{await Promise.all(Array.from({length:6},worker));}
+  finally{ctx.busy=false;$('usgsStop').hidden=true;$('usgsProj').disabled=false;$('usgsDetail').disabled=false;$('usgsGo').disabled=false;}
+  if(tok.stop){$('usgsMsg').textContent='stopped — nothing loaded';hud('USGS lidar download stopped');return;}
+  if(!c.n){$('usgsMsg').textContent=failed?`no points — ${failed} tile(s) failed to download`:'no lidar points inside the polygon';return;}
+  c.files=[{name:`${pl.proj.name} (USGS 3DEP, ${polyArea(poly).toFixed(0)} sq ft polygon)`,count:hdr.count,kept:c.n}];
+  c.dens=c.n<=1500000?1:Math.max(CLOUD_DEFAULT_DENS,1500000/c.n);cloudBounds(c);
+  cloud=c;cloudImg=null;$('cloudBtn').disabled=false;cloudBoxOpen=true;syncCloudBox();$('usgsScrim').classList.remove('show');usgsCtx=null;
+  logEdit('code',`downloaded USGS 3DEP lidar ${pl.proj.name}: ${c.n} points inside the polygon (${pl.nodes.length} tiles, ${((performance.now()-t0)/1000).toFixed(1)} s)`);
+  openCloudDialog(true);
+  if(failed||full)alert(`USGS lidar loaded with ${c.n.toLocaleString()} points.${failed?`\n${failed} tile(s) failed to download — there may be gaps.`:''}${full?`\nStopped at the ${CLOUD_TOTAL_MAX.toLocaleString()}-point limit — pick less detail or a smaller polygon for the full area.`:''}`);}
+function closeUsgsDialog(){if(usgsCtx&&usgsCtx.busy){usgsCtx.tok.stop=true;}$('usgsScrim').classList.remove('show');usgsCtx=null;}
+$('polyUsgs').onclick=()=>{$('polyScrim').classList.remove('show');polyCtx=null;draw();openUsgsDialog();};
+$('usgsClose').onclick=closeUsgsDialog;$('usgsGo').onclick=usgsDownload;$('usgsStop').onclick=()=>{if(usgsCtx)usgsCtx.tok.stop=true;};
+$('usgsProj').onchange=usgsReplan;$('usgsDetail').onchange=usgsReplan;
+$('usgsScrim').onclick=e=>{if(e.target===$('usgsScrim')&&!(usgsCtx&&usgsCtx.busy))closeUsgsDialog();};
+
+/* 🌐 Google Photorealistic 3D Tiles — VIEW ONLY. Google Maps Platform terms don't allow the tiles to be
+   cached, measured into data or exported, so nothing from them is kept: the viewer is built when opened
+   and destroyed when closed. Survey points/lines are drawn on top (height = survey Z in metres + the
+   height offset ≈ geoid height, since the tiles use ellipsoid heights; Auto measures it at the points). */
+const G3D_KEY='AIzaSyCPElNLxIiNtfjfj64Ff3NDZdEluGGBO-E',CESIUM_BASE='https://cdn.jsdelivr.net/npm/cesium@1.120.0/Build/Cesium/';
+let cesiumP=null,g3d=null;
+function loadCesium(){if(cesiumP)return cesiumP;
+  cesiumP=new Promise((res,rej)=>{if(window.Cesium){res(window.Cesium);return;}window.CESIUM_BASE_URL=CESIUM_BASE;
+    const l=document.createElement('link');l.rel='stylesheet';l.href=CESIUM_BASE+'Widgets/widgets.css';document.head.appendChild(l);
+    const s=document.createElement('script');s.src=CESIUM_BASE+'Cesium.js';s.async=true;
+    s.onload=()=>window.Cesium?res(window.Cesium):rej(new Error('the 3D viewer (CesiumJS) did not load'));
+    s.onerror=()=>rej(new Error('could not download the 3D viewer (CesiumJS from cdn.jsdelivr.net) — check the internet connection'));document.head.appendChild(s);});
+  cesiumP.catch(()=>{cesiumP=null;});return cesiumP;}
+function g3dMsg(t,warn){$('g3dMsg').innerHTML=t;$('g3dMsg').style.color=warn?'var(--gold)':'var(--mut)';}
+function g3dH(zft){const off=parseFloat($('g3dOff').value);return zft*US_FT+(isFinite(off)?off:0);}
+function g3dZRef(poly){const ins=PTS.filter(p=>!p.deleted&&isFinite(p.Z)&&inPoly(p.E,p.N,poly)),all=ins.length?ins:PTS.filter(p=>!p.deleted&&isFinite(p.Z));
+  if(!all.length)return cloud&&cloud.b&&isFinite(cloud.b.minZ)?(cloud.b.minZ+cloud.b.maxZ)/2+cloud.zAdj:900;const z=all.map(p=>p.Z).sort((a,b)=>a-b);return z[z.length>>1];}
+function g3dOverlay(){const G=g3d;if(!G)return;const C=window.Cesium,v=G.viewer,poly=G.poly;v.entities.removeAll();
+  if(G.lines){v.scene.primitives.remove(G.lines);}G.lines=v.scene.primitives.add(new C.PolylineCollection());   // a PolylineCollection builds without web workers (entity polylines need them)
+  const addLine=(pos,css,w)=>G.lines.add({positions:pos,width:w,material:C.Material.fromType('Color',{color:C.Color.fromCssColorString(css)})});
+  const ll=(E,N)=>surveyToLL(E,N);let minE=Infinity,maxE=-Infinity,minN=Infinity,maxN=-Infinity;poly.forEach(p=>{minE=Math.min(minE,p.E);maxE=Math.max(maxE,p.E);minN=Math.min(minN,p.N);maxN=Math.max(maxN,p.N);});
+  const zr=g3dZRef(poly),ring=poly.concat([poly[0]]).map(p=>{const[la,lo]=ll(p.E,p.N);return C.Cartesian3.fromDegrees(lo,la,g3dH(zr));});
+  addLine(ring,'#F1B434',2);
+  if($('g3dLines').checked)figures().forEach(f=>{if(!f.verts.some(vv=>{const p=PTS[vv.i];return p&&inPoly(p.E,p.N,poly);}))return;let pl;try{pl=figurePolyline(f).pts;}catch(err){return;}
+    const pos=pl.filter(p=>isFinite(p.E)&&isFinite(p.N)&&isFinite(p.Z)).map(p=>{const[la,lo]=ll(p.E,p.N);return C.Cartesian3.fromDegrees(lo,la,g3dH(p.Z));});
+    if(pos.length<2)return;addLine(pos,codeColor(f.code),3);});
+  if($('g3dPts').checked){const ins=PTS.filter(p=>!p.deleted&&isFinite(p.Z)&&p.E>=minE&&p.E<=maxE&&p.N>=minN&&p.N<=maxN&&inPoly(p.E,p.N,poly)),lab=ins.length<=400;
+    ins.forEach(p=>{const[la,lo]=ll(p.E,p.N);v.entities.add({position:C.Cartesian3.fromDegrees(lo,la,g3dH(p.Z)),
+      point:{pixelSize:7,color:C.Color.fromCssColorString(p.kind==='ctrl'?'#F1B434':'#5ad1ff'),outlineColor:C.Color.BLACK,outlineWidth:1,disableDepthTestDistance:Number.POSITIVE_INFINITY},
+      label:lab?{text:String(p.id),font:'11px monospace',fillColor:C.Color.WHITE,outlineColor:C.Color.BLACK,outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new C.Cartesian2(0,-13),
+        disableDepthTestDistance:Number.POSITIVE_INFINITY,scaleByDistance:new C.NearFarScalar(60,1,900,0)}:undefined});});
+    G.nPts=ins.length;}
+  v.scene.requestRender();}
+function g3dClip(){const G=g3d;if(!G||!G.tileset)return;const C=window.Cesium;
+  try{if(!G.clip&&C.ClippingPolygonCollection){const flat=[];G.poly.forEach(p=>{const[la,lo]=surveyToLL(p.E,p.N);flat.push(lo,la);});
+      G.clip=new C.ClippingPolygonCollection({polygons:[new C.ClippingPolygon({positions:C.Cartesian3.fromDegreesArray(flat)})],inverse:true});G.tileset.clippingPolygons=G.clip;}
+    if(G.clip)G.clip.enabled=$('g3dClip').checked;}catch(err){$('g3dClip').checked=false;$('g3dClip').disabled=true;}}
+function g3dHome(){const G=g3d;if(!G)return;const C=window.Cesium,poly=G.poly,cE=poly.reduce((s,p)=>s+p.E,0)/poly.length,cN=poly.reduce((s,p)=>s+p.N,0)/poly.length;
+  const r=Math.max(30,...poly.map(p=>Math.hypot(p.E-cE,p.N-cN)))*US_FT,[la,lo]=surveyToLL(cE,cN);
+  G.viewer.camera.flyToBoundingSphere(new C.BoundingSphere(C.Cartesian3.fromDegrees(lo,la,g3dH(g3dZRef(poly))),r),{duration:0,offset:new C.HeadingPitchRange(0,C.Math.toRadians(-40),r*2.6)});}
+async function g3dAuto(){const G=g3d;if(!G||!G.tileset)return;const C=window.Cesium,sc=G.viewer.scene;
+  if(!sc.sampleHeightSupported){g3dMsg('This browser cannot sample heights from the 3D tiles — set the offset by hand.',true);return;}
+  const ins=PTS.filter(p=>!p.deleted&&isFinite(p.Z)&&inPoly(p.E,p.N,G.poly));if(!ins.length){g3dMsg('No survey points with an elevation inside the polygon.',true);return;}
+  const pick=ins.length<=40?ins:Array.from({length:40},(_,k)=>ins[Math.floor(k*ins.length/40)]);g3dMsg('measuring the Google surface at '+pick.length+' points…');
+  try{const cs=pick.map(p=>{const[la,lo]=surveyToLL(p.E,p.N);return C.Cartographic.fromDegrees(lo,la);});
+    const out=await sc.sampleHeightMostDetailed(cs,G.viewer.entities.values.concat(G.lines?[G.lines]:[]));const d=[];out.forEach((c,k)=>{if(c&&isFinite(c.height))d.push(c.height-pick[k].Z*US_FT);});
+    if(!d.length){g3dMsg('No Google surface found under the points yet — wait for the tiles to load and try again.',true);return;}
+    d.sort((a,b)=>a-b);const m=d[d.length>>1];$('g3dOff').value=m.toFixed(2);g3dOverlay();
+    g3dMsg(`height offset set to ${m.toFixed(2)} m (median of ${d.length} points; spread ${(d[d.length-1]-d[0]).toFixed(2)} m — points on roofs/trees/curbs differ from the mesh).`);}
+  catch(err){g3dMsg('Auto failed: '+(err&&err.message||err),true);}}
+async function openG3d(){if(!polyShape){hud('draw a polygon with ⬠ POLY first');return;}
+  closeG3d();$('g3dScrim').classList.add('show');$('g3dView').textContent='Loading the 3D viewer…';
+  g3dMsg("Drag to orbit, right-drag or wheel to zoom, Ctrl-drag to tilt. Google's 3D tiles are shown for viewing only — they are not saved, measured into points or exported (Google Maps Platform terms). Needs the <b>Map Tiles API</b> enabled on the app's Google key.");
+  const G={poly:polyShape.slice(),viewer:null,tileset:null,clip:null,fails:0};g3d=G;let C;
+  try{C=await loadCesium();}catch(err){if(g3d===G){$('g3dView').textContent=err.message;}return;}
+  if(g3d!==G)return;$('g3dView').textContent='';
+  try{G.viewer=new C.Viewer($('g3dView'),{baseLayer:false,baseLayerPicker:false,geocoder:false,homeButton:false,sceneModePicker:false,navigationHelpButton:false,
+      animation:false,timeline:false,fullscreenButton:true,infoBox:false,selectionIndicator:false,globe:false,skyBox:false});}
+  catch(err){$('g3dView').textContent='The 3D viewer could not start (WebGL): '+(err&&err.message||err);g3d=null;return;}
+  G.viewer.scene.backgroundColor=C.Color.fromCssColorString('#0a1426');
+  if(location.protocol==='file:')g3dMsg("⚠ The app is open from a local file (file://). Google's 3D tiles are compressed and need the viewer's background workers, which browsers block for local files. Open the app from its web address to see the Google mesh. Your survey is still shown.",true);
+  g3dOverlay();g3dHome();
+  try{G.tileset=await C.Cesium3DTileset.fromUrl('https://tile.googleapis.com/v1/3dtiles/root.json?key='+G3D_KEY,{showCreditsOnScreen:true,maximumScreenSpaceError:8});
+    if(g3d!==G){return;}G.viewer.scene.primitives.add(G.tileset);g3dClip();
+    G.tileset.tileFailed.addEventListener(()=>{if(++G.fails===1)g3dMsg('Some Google 3D tiles failed to load (network or API quota).',true);});
+    hud('Google 3D loaded — view only');}
+  catch(err){if(g3d!==G)return;g3dMsg(`Google 3D tiles did not load: ${cloudEsc(err&&err.message||err)}. Check that the <b>Map Tiles API</b> is enabled (with billing) on the Google Cloud project of the app's key and that the key allows this site. Your survey is still shown.`,true);}}
+function closeG3d(){const G=g3d;g3d=null;if(G&&G.viewer){try{G.viewer.destroy();}catch(err){}}$('g3dView').textContent='';$('g3dScrim').classList.remove('show');}
+$('polyG3d').onclick=()=>{$('polyScrim').classList.remove('show');polyCtx=null;draw();openG3d();};
+$('g3dClose').onclick=closeG3d;$('g3dAuto').onclick=g3dAuto;$('g3dHome').onclick=g3dHome;$('g3dClip').onchange=()=>{g3dClip();if(g3d&&g3d.viewer)g3d.viewer.scene.requestRender();};
+['g3dPts','g3dLines'].forEach(id=>$(id).onchange=g3dOverlay);$('g3dOff').addEventListener('change',g3dOverlay);
+window.addEventListener('keydown',e=>{
+  if($('g3dScrim').classList.contains('show')){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeG3d();return;}
+    const t=e.target;if(!(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))e.stopPropagation();return;}
+  if(e.key==='Escape'&&$('usgsScrim').classList.contains('show')){e.preventDefault();e.stopPropagation();closeUsgsDialog();}},true);
 $('cbCrown').onclick=()=>startPolyAction('crown');
 $('crCancel').onclick=closeCrownDialog;$('crCreate').onclick=crCreateLinework;
 $('crClear').onclick=()=>{crRes=null;$('crScrim').classList.remove('show');draw();hud('crown lines cleared');};
