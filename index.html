@@ -294,6 +294,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="unkdBtn" disabled title="Convert baked H/V offsets back to their curb code. Points knocked down this session revert exactly (their original line, REF reveal included). Any other H/V run is only converted if it exactly matches one curb code's template with no ambiguity — everything else (a REF-derived custom reveal, an unrecognized or ambiguous H/V run) is left untouched. Shows a list of what changed and what didn't.">⏮ Un-Knockdown</button>
     <button class="btn ghost" id="refKdBtn" disabled title="Single-point REF knockdown: click the RBCB point, then click ANY point to set the flow-line (FL) vertical, then pick a point for the edge-of-travelway vertical or skip it. Replaces only the curb's own H/V/code — every other code on the point is left alone. Works in 2D or 3D.">🎯 REF Knockdown (1 pt)</button>
     <button class="btn ghost" id="ugwCpnBtn" disabled title="Guy wire rotation: for every UGW (guy wire) point, auto-picks the nearest ULP/UPP/UGP (pole) point, then opens a review list — edit the target point number or pick it on canvas before applying, since the automatic nearest-pole match may not resolve every case. Appends '<angle> CPN<pole id>' (0° at west, 90° at south, 180° at east, 270° at north) to the UGW point's description. Separate from Knockdown — doesn't touch curb codes.">🧭 UGW→CPN</button>
+    <button class="btn ghost" id="tsgnBtn" disabled title="Traffic sign rotation: every TSGN point gets TSGN &lt;angle&gt; so the Civil 3D block faces the drivers who read it — direction from the nearest *CL centerline (two-way: driver has the sign on the right; divided road: the nearest carriageway). Opens an editable review (flip, cross street, aim on canvas, preview) — nothing is written until Apply">🪧 TSGN Rotation</button>
     <button class="btn ghost" id="codeChkBtn" disabled title="Check every description for a missing space before or after a code number (H/V, RT/X/RECT, CPN/RPN, curb codes), and the value format (H0.5 V0, CPN12, RPN12, X10.1 glued; RT 6 spaced) and list them with the fix — the same check that runs before Export FBK">🔎 Check codes</button>
     <button class="btn ghost" id="dupBtn" disabled title="Check for duplicate point numbers: face pairs, repeat sets and re-shots are normal and ignored; a # used for two different things (different code, different NEZ coords, or a different spot from the same setup) is listed with the next free number proposed — nothing changes until Apply">🔢 Dup #</button>
     <button class="btn ghost" id="simplCogoBtn" disabled title="Add a point by exact N/E/Z coordinates — assigned the next available point number at the end of the FBK">◈ Add Point (COGO)</button>
@@ -306,7 +307,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="asBtn" title="Restore work auto-saved in this browser (last 5 jobs)">🕘 Restore</button>
     <button class="btn ghost" id="helpBtn" title="Help — quick start, tool reference, description-key codes, and the built-in curb cross-section database">❓ Help</button>
     <button class="btn gold sideToggle" id="sideToggleBtn" title="Show inspector">☰ Inspector</button>
-    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍊 ORANGE</span>
+    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍓 STRAWBERRY</span>
   </div>
 
   <div class="main">
@@ -561,6 +562,43 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <div class="row">
       <button class="btn ghost" id="ugwReviewCancel">Cancel</button>
       <button class="btn gold" id="ugwReviewApply">Apply</button>
+    </div>
+  </div>
+</div>
+
+<!-- 🪧 TSGN rotation review (build 161) -->
+<div class="scrim" id="tsgnScrim">
+  <div class="modal wide" style="width:min(720px,94vw)">
+    <h4>🪧 TSGN Rotation — Review</h4>
+    <div class="field" style="margin-bottom:7px;color:var(--mut);font-size:11px;line-height:1.5">
+      Each sign is turned to face the drivers who read it, using the nearest centerline (<b>*CL</b>).
+      Two-way road: the sign serves the driver who has it on the right. Divided road (two parallel CL lines):
+      each line is one-way with the median on the driver's left. Flagged rows (orange) are listed first.
+      Clear an angle to skip that sign. Nothing is written until <b>Apply</b>.
+    </div>
+    <div id="tsgnSettings" style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:11px;color:var(--mut);margin-bottom:6px">
+      <label style="margin:0">Sign code <input id="tsgnCode" type="text" value="TSGN" style="width:70px;padding:3px 6px;font:600 12px var(--mono);display:inline-block"></label>
+      <label style="margin:0">CL code <input id="tsgnClGlob" type="text" value="*CL" style="width:70px;padding:3px 6px;font:600 12px var(--mono);display:inline-block"></label>
+      <label style="margin:0">0 faces traffic going <select id="tsgnZero"><option value="S">S</option><option value="N">N</option><option value="E">E</option><option value="W">W</option></select></label>
+      <label style="margin:0"><select id="tsgnSense"><option value="CCW">CCW</option><option value="CW">CW</option></select></label>
+      <label style="margin:0">divided pair ≤ <input id="tsgnPair" type="number" value="100" step="5" style="width:66px;padding:3px 6px;font:600 12px var(--mono);display:inline-block"> ft</label>
+      <label style="margin:0">max to CL <input id="tsgnMax" type="number" value="150" step="10" style="width:66px;padding:3px 6px;font:600 12px var(--mono);display:inline-block"> ft</label>
+    </div>
+    <details id="tsgnLinesBox" style="margin-bottom:6px;font-size:11px"><summary style="cursor:pointer;color:var(--gold)">CL lines &amp; road type</summary>
+      <div id="tsgnLines" style="max-height:20vh;overflow:auto;display:flex;flex-direction:column;gap:3px;margin-top:4px"></div></details>
+    <div id="tsgnSummary" style="font-size:11px;color:var(--mut);margin-bottom:5px"></div>
+    <div id="tsgnList" style="max-height:44vh;overflow:auto;display:flex;flex-direction:column;gap:7px"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:11px;color:var(--mut)">
+      <button class="btn ghost" id="tsgnPreview" title="Hide this list and show every sign on the map; click a sign to come back to its row, Esc to come back">👁 Preview on map</button>
+      <button class="btn ghost" id="tsgnRerun" title="Recompute every row and clear hand edits">↻ Re-run auto</button>
+      <button class="btn ghost" id="tsgnIconBtn" title="Your TSGN block as a PNG/SVG, drawn as it looks at rotation 0">↥ Upload icon</button>
+      <button class="btn ghost" id="tsgnIconClear" title="Back to the built-in symbol">✕ icon</button>
+      <label style="margin:0;display:flex;align-items:center;gap:4px">size <input id="tsgnSize" type="range" min="12" max="90" step="2" value="30" style="width:90px;accent-color:var(--gold)"><span id="tsgnSizeV">30px</span></label>
+      <input type="file" id="tsgnIconInput" accept="image/png,image/svg+xml,image/*" style="display:none">
+    </div>
+    <div class="row">
+      <button class="btn ghost" id="tsgnCancel">Cancel</button>
+      <button class="btn gold" id="tsgnApply">Apply</button>
     </div>
   </div>
 </div>
@@ -1181,7 +1219,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const FRUITS=['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍌','🍐','🥥'];
 // VERSION MARKER — bumped on every push so you can confirm the page isn't cached.
 // If the badge below matches what Claude said it pushed, you have the latest build.
-const VERSION={fruit:'🍊',name:'ORANGE',build:160};
+const VERSION={fruit:'🍓',name:'STRAWBERRY',build:161};
 function randomFruit(){return FRUITS[Math.floor(Math.random()*FRUITS.length)];}
 function rotateFruit(){const badge=$('fruitBadge');badge.style.transform='rotate(360deg)';setTimeout(()=>{badge.style.transform='rotate(0deg)';},200);}
 function showVersion(){const b=$('fruitBadge');b.textContent=`${VERSION.fruit} ${VERSION.name}`;b.title=`Build ${VERSION.build} · ${VERSION.name} — if this matches what Claude pushed, you're on the latest (no cache)`;}
@@ -1367,7 +1405,7 @@ function parse(text){
   }
   buildLinework();
   $('jobpill').textContent=(RAW[0]||'').replace(/JOB|"/g,'').trim()||'FBK';
-  ['fitBtn','refreshBtn','dlBtn','dlRawBtn','dlCsvBtn','dlDxfBtn','gotoBtn','kdBtn','unkdBtn','refKdBtn','ugwCpnBtn','dupBtn','codeChkBtn','simplCogoBtn'].forEach(b=>$(b).disabled=false);
+  ['fitBtn','refreshBtn','dlBtn','dlRawBtn','dlCsvBtn','dlDxfBtn','gotoBtn','kdBtn','unkdBtn','refKdBtn','ugwCpnBtn','tsgnBtn','dupBtn','codeChkBtn','simplCogoBtn'].forEach(b=>$(b).disabled=false);
   is3D=false;setMode('sel');fit();
   hud(`${PTS.length} pts · ${Object.keys(CODES).length} codes`);
 }
@@ -2652,6 +2690,203 @@ function applyUgwReview(){
   hud(`UGW→CPN applied to ${applied} of ${total} pt(s)`);
 }
 
+/* ---------- 🪧 TSGN rotation (build 161) ----------
+   Every traffic-sign point (TSGN) gets "TSGN <angle>" so the Civil 3D block faces
+   the drivers who read it. Internally each sign keeps h = the travel heading of the
+   traffic it serves (math degrees, CCW from east). The written angle is
+   (sense·(h − zeroHeading)) mod 360 — default 0 = faces traffic going SOUTH
+   (zeroHeading 270), CCW, so angle = (h − 270) mod 360.
+   Direction comes from the nearest *CL centerline: two-way → the driver who has the
+   sign on the RIGHT (US); a parallel second CL within the pair spacing = divided road
+   → each carriageway one-way with the median on the driver's LEFT; per-line
+   overrides (two-way / one-way → / one-way ←) in the review. */
+const TSGN_LS='fbkTsgnSettings',TSGN_ICON_LS='fbkTsgnIcon';
+const TSGN_ZERO={E:0,N:90,W:180,S:270};
+let tsgnSet={code:'TSGN',cl:'*CL',zero:'S',sense:'CCW',pair:100,max:150,size:30};
+try{Object.assign(tsgnSet,JSON.parse(localStorage.getItem(TSGN_LS)||'{}'));}catch(e){}
+function tsgnSave(){try{localStorage.setItem(TSGN_LS,JSON.stringify(tsgnSet));}catch(e){}}
+let tsgnCtx=null;          // {rows,lines,lineMode:{key:mode}} while the review is open
+let tsgnLineMode={};       // per-CL road type for the session: auto / two / fwd / rev
+let tsgnAim=null;          // row index being aimed on canvas
+let tsgnPreviewOn=false,tsgnFocus=-1;
+let tsgnIcon=null;
+try{const d=localStorage.getItem(TSGN_ICON_LS);if(d){const im=new Image();im.onload=()=>{tsgnIcon=im;draw();};im.src=d;}}catch(e){}
+const tsgnEsc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const n360=a=>((a%360)+360)%360;
+function tsgnAngleFromH(h){const z=TSGN_ZERO[tsgnSet.zero]??270,sg=tsgnSet.sense==='CW'?-1:1;return n360(sg*(h-z));}
+function tsgnHFromAngle(a){const z=TSGN_ZERO[tsgnSet.zero]??270,sg=tsgnSet.sense==='CW'?-1:1;return n360(z+sg*a);}
+function tsgnFmt(a){let s=n360(+a).toFixed(2);if(s==='360.00')s='0.00';return s;}
+function angDiff(a,b){const d=Math.abs(n360(a)-n360(b));return Math.min(d,360-d);}
+function globRe(g){g=(g||'').trim().toUpperCase()||'*CL';
+  return new RegExp('^'+g.replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.')+'$');}
+function tsgnTokIdx(desc){const toks=(desc||'').trim().split(/\s+/),c=(tsgnSet.code||'TSGN').toUpperCase();
+  return{toks,k:toks.findIndex(t=>t.toUpperCase()===c)};}
+function tsgnExisting(p){const{toks,k}=tsgnTokIdx(p.desc);if(k<0)return null;const v=toks[k+1];
+  return v!=null&&/^-?\d+(\.\d+)?$/.test(v)?+v:null;}
+function tsgnNewDtsgnEsc(p,ang){const{toks,k}=tsgnTokIdx(p.desc);if(k<0)return p.desc;
+  const t=toks.slice();if(t[k+1]!=null&&/^-?\d+(\.\d+)?$/.test(t[k+1]))t.splice(k+1,1);
+  t.splice(k+1,0,tsgnFmt(ang));return t.join(' ');}
+function tsgnIsSign(p){return !p.deleted&&tsgnTokIdx(p.desc).k>=0;}
+/* CL lines: *CL figures (in vertex order) + *CL points that never get a B, grouped by
+   code in file order, split at a gap over 300 */
+function tsgnClLines(){const re=globRe(tsgnSet.cl),lines=[],inFig=new Set();
+  figures().forEach(f=>{if(!re.test((f.code||'').toUpperCase()))return;
+    const pl=f.verts.map(v=>PTS[v.i]).filter(p=>p&&!p.deleted);pl.forEach(p=>inFig.add(p));
+    if(pl.length>=2)lines.push({key:f.id,code:f.code,name:`${f.code} (pts ${pl[0].id}–${pl[pl.length-1].id})`,pts:pl.map(p=>({E:p.E,N:p.N}))});});
+  const by={};PTS.forEach((p,i)=>{if(p.deleted||inFig.has(p)||!isFinite(p.E))return;const c=((p.desc||'').trim().split(/\s+/)[0]||'').toUpperCase();
+    if(!re.test(c))return;(by[c]=by[c]||[]).push({p,i});});
+  Object.keys(by).forEach(c=>{const arr=by[c].sort((a,b)=>(a.p.srcLine>=0?a.p.srcLine:1e9+a.i)-(b.p.srcLine>=0?b.p.srcLine:1e9+b.i));
+    let cur=[],k=0;const flush=()=>{if(cur.length>=2)lines.push({key:`pts:${c}#${k++}`,code:c,name:`${c} pts ${cur[0].id}–${cur[cur.length-1].id} (no B)`,pts:cur.map(p=>({E:p.E,N:p.N}))});cur=[];};
+    arr.forEach(({p})=>{const q=cur[cur.length-1];if(q&&Math.hypot(p.E-q.E,p.N-q.N)>300)flush();cur.push(p);});flush();});
+  return lines;}
+function tsgnNearOnLine(L,E,N){let best=null;
+  for(let k=0;k+1<L.pts.length;k++){const a=L.pts[k],b=L.pts[k+1],dx=b.E-a.E,dy=b.N-a.N,l2=dx*dx+dy*dy;if(l2<1e-9)continue;
+    let t=((E-a.E)*dx+(N-a.N)*dy)/l2;t=Math.max(0,Math.min(1,t));const fE=a.E+t*dx,fN=a.N+t*dy,d=Math.hypot(E-fE,N-fN);
+    if(!best||d<best.d){const l=Math.sqrt(l2);best={d,fE,fN,tE:dx/l,tN:dy/l};}}
+  if(best)best.cross=best.tE*(N-best.fN)-best.tN*(E-best.fE);   // >0: sign is LEFT of t
+  return best;}
+const hdg=(e,n)=>n360(Math.atan2(n,e)*180/Math.PI);
+/* heading the sign serves on line L (nearest info nr), using that line's road type */
+function tsgnHeadingOn(L,nr,lines,E,N){const mode=tsgnLineMode[L.key]||'auto';
+  if(mode==='fwd')return{h:hdg(nr.tE,nr.tN),why:'one-way →'};
+  if(mode==='rev')return{h:hdg(-nr.tE,-nr.tN),why:'one-way ←'};
+  if(mode==='auto'){let pair=null;
+    lines.forEach(L2=>{if(L2===L)return;const n2=tsgnNearOnLine(L2,nr.fE,nr.fN);if(!n2||n2.d>(+tsgnSet.pair||100))return;
+      if(Math.abs(nr.tE*n2.tE+nr.tN*n2.tN)<=0.9)return;if(!pair||n2.d<pair.n.d)pair={L:L2,n:n2};});
+    if(pair){const left=nr.tE*(pair.n.fN-nr.fN)-nr.tN*(pair.n.fE-nr.fE)>0;
+      return{h:left?hdg(nr.tE,nr.tN):hdg(-nr.tE,-nr.tN),why:`divided (pair ${pair.L.code})`,divided:true};}}
+  return{h:nr.cross<0?hdg(nr.tE,nr.tN):hdg(-nr.tE,-nr.tN),why:'two-way',two:true};}
+function tsgnAuto(p,lines){if(!lines.length)return{auto:null,flags:['no CL line found']};
+  const near=lines.map(L=>({L,n:tsgnNearOnLine(L,p.E,p.N)})).filter(o=>o.n).sort((a,b)=>a.n.d-b.n.d);
+  if(!near.length)return{auto:null,flags:['no CL line found']};
+  const{L,n}=near[0],hd=tsgnHeadingOn(L,n,lines,p.E,p.N),flags=[];let alt=null;
+  const auto={h:hd.h,line:L.name,code:L.code,d:n.d,why:hd.why};
+  if(n.d>(+tsgnSet.max||150))flags.push(`far: ${n.d.toFixed(1)} ft from the nearest CL`);
+  if(hd.two&&n.d<1.5)flags.push('side unclear (on the CL)');
+  const lim=Math.max(1.6*n.d,n.d+20);
+  for(let k=1;k<near.length;k++){const o=near[k];if(o.n.d>=lim)break;if(o.L.code===L.code&&o.L.key===L.key)continue;
+    if(Math.abs(n.tE*o.n.tE+n.tN*o.n.tN)<0.5){const h2=tsgnHeadingOn(o.L,o.n,lines,p.E,p.N);
+      alt={h:h2.h,line:o.L.name,code:o.L.code,d:o.n.d,why:h2.why};flags.push(`intersection: cross street ${o.L.code} ${o.n.d.toFixed(1)} ft`);break;}}
+  const ex=tsgnExisting(p);
+  if(ex!=null&&angDiff(ex,tsgnAngleFromH(hd.h))>30)flags.push(`existing angle ${tsgnFmt(ex)} is ${angDiff(ex,tsgnAngleFromH(hd.h)).toFixed(0)}° off auto`);
+  return{auto,alt,flags};}
+function tsgnCompute(keepHand){const lines=tsgnClLines(),old=tsgnCtx&&keepHand?new Map(tsgnCtx.rows.map(r=>[r.i,r])):new Map();
+  const rows=[];PTS.forEach((p,i)=>{if(!tsgnIsSign(p))return;const a=tsgnAuto(p,lines),o=old.get(i);
+    const r={i,auto:a.auto,alt:a.alt,flags:a.flags,ex:tsgnExisting(p),hand:false,h:a.auto?a.auto.h:(tsgnExisting(p)!=null?tsgnHFromAngle(tsgnExisting(p)):null)};
+    if(o&&o.hand){r.hand=true;r.h=o.h;}rows.push(r);});
+  rows.sort((a,b)=>(b.flags.length>0)-(a.flags.length>0));
+  tsgnCtx={rows,lines};}
+function openTsgnReview(){if(!PTS.length){hud('load an FBK first');return;}
+  tsgnSyncInputs();tsgnCompute(false);
+  if(!tsgnCtx.rows.length){hud(`no ${tsgnSet.code} points found`);tsgnCtx=null;return;}
+  $('tsgnScrim').classList.add('show');renderTsgnReview();
+  hud(`${tsgnCtx.rows.length} ${tsgnSet.code} sign(s) — review, then Apply`);draw();}
+function tsgnSyncInputs(){$('tsgnCode').value=tsgnSet.code;$('tsgnClGlob').value=tsgnSet.cl;$('tsgnZero').value=tsgnSet.zero;$('tsgnSense').value=tsgnSet.sense;
+  $('tsgnPair').value=tsgnSet.pair;$('tsgnMax').value=tsgnSet.max;$('tsgnSize').value=tsgnSet.size;$('tsgnSizeV').textContent=tsgnSet.size+'px';}
+function tsgnRowDtsgnEsc(r){const p=PTS[r.i];return r.h==null?p.desc:tsgnNewDtsgnEsc(p,tsgnAngleFromH(r.h));}
+function renderTsgnReview(){if(!tsgnCtx)return;const{rows,lines}=tsgnCtx,box=$('tsgnList');
+  $('tsgnLines').innerHTML=lines.length?lines.map(L=>`<div style="display:flex;align-items:center;gap:6px"><span style="flex:1;font:11px var(--mono);color:var(--ink)">${tsgnEsc(L.name)}</span>
+    <select data-line="${tsgnEsc(L.key)}" class="tsgnLineSel">${[['auto','auto'],['two','two-way'],['fwd','one-way → (line direction)'],['rev','one-way ← (reversed)']].map(([v,t])=>`<option value="${v}"${(tsgnLineMode[L.key]||'auto')===v?' selected':''}>${t}</option>`).join('')}</select></div>`).join('')
+    :'<div style="color:var(--fail)">No CL lines match '+tsgnEsc(tsgnSet.cl)+' — every sign needs a hand angle or 🎯 aim.</div>';
+  $('tsgnLines').querySelectorAll('.tsgnLineSel').forEach(s=>s.onchange=()=>{tsgnLineMode[s.dataset.line]=s.value;tsgnCompute(true);renderTsgnReview();draw();});
+  const nf=rows.filter(r=>r.flags.length).length,nw=rows.filter(r=>r.h!=null&&tsgnRowDtsgnEsc(r)!==PTS[r.i].desc).length;
+  $('tsgnSummary').textContent=`${rows.length} sign(s) · ${nf} flagged · ${nw} will change · ${lines.length} CL line(s)`;
+  box.innerHTML=rows.map((r,idx)=>{const p=PTS[r.i],a=r.auto,cur=r.h==null?'':tsgnFmt(tsgnAngleFromH(r.h));
+    const autoNote=a?`auto: ${tsgnFmt(tsgnAngleFromH(a.h))}${!r.hand&&r.h!=null&&angDiff(r.h,a.h)<0.005?' ✓':''} · ${tsgnEsc(a.line)} · ${a.d.toFixed(1)} ft · ${tsgnEsc(a.why)}`:'no auto direction';
+    return `<div class="vrow tsgnRow${idx===tsgnFocus?' tsgnFocus':''}" data-row="${idx}" style="${r.flags.length?'border-color:#ff9f43;box-shadow:inset 3px 0 0 #ff9f43;':''}${idx===tsgnFocus?'outline:2px solid var(--gold);':''}">
+      <div class="vhd"><span class="vpt">pt ${tsgnEsc(p.id)}${r.hand?' <span style="color:var(--gold);font-size:10px">(hand)</span>':''}</span>
+        <span class="vbtns">
+          <button class="vb" data-act="flip" data-row="${idx}" title="Flip 180°">⟲</button>
+          ${r.alt?`<button class="vb" data-act="alt" data-row="${idx}" title="Use the cross street (${tsgnEsc(r.alt.code)}): ${tsgnFmt(tsgnAngleFromH(r.alt.h))}">↔</button>`:''}
+          <button class="vb" data-act="aim" data-row="${idx}" title="Aim on canvas: click where the drivers come FROM">🎯</button>
+          <button class="vb" data-act="zoom" data-row="${idx}" title="Zoom to the sign">⌖</button>
+          <button class="vb" data-act="auto" data-row="${idx}" title="Back to auto">↺</button></span></div>
+      <div class="fbk" style="display:flex;flex-direction:column;gap:3px">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <label style="margin:0;font-size:11px;color:var(--mut)">Angle</label>
+          <input type="text" class="tsgnAng" data-row="${idx}" value="${cur}" placeholder="(skip)" style="width:80px;background:#13213f;color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:3px 6px;font:600 12px var(--mono)" autocomplete="off">
+          <span style="font-size:10px;color:var(--mut)">${autoNote}</span></div>
+        ${r.flags.map(f=>`<div style="font-size:10px;color:#ff9f43">⚠ ${tsgnEsc(f)}</div>`).join('')}
+        <div class="tsgnOut" data-row="${idx}" style="font:11px var(--mono);color:var(--gold)">${r.h==null?'— skipped —':tsgnEsc(tsgnRowDtsgnEsc(r))}</div>
+      </div></div>`;}).join('');
+  box.querySelectorAll('.tsgnAng').forEach(inp=>inp.oninput=()=>{const r=rows[+inp.dataset.row],v=inp.value.trim();
+    r.hand=true;r.h=v===''?null:(isFinite(+v)?tsgnHFromAngle(+v):r.h);
+    const o=box.querySelector(`.tsgnOut[data-row="${inp.dataset.row}"]`);o.textContent=r.h==null?'— skipped —':tsgnRowDtsgnEsc(r);draw();});
+  box.querySelectorAll('.vb[data-act]').forEach(b=>b.onclick=()=>{const idx=+b.dataset.row,r=rows[idx];
+    if(b.dataset.act==='flip'&&r.h!=null){r.h=n360(r.h+180);r.hand=true;}
+    else if(b.dataset.act==='alt'&&r.alt){r.h=r.alt.h;r.hand=true;}
+    else if(b.dataset.act==='auto'){r.hand=false;r.h=r.auto?r.auto.h:null;}
+    else if(b.dataset.act==='aim'){startTsgnAim(idx);return;}
+    else if(b.dataset.act==='zoom'){tsgnFocus=idx;zoomToPoint(r.i);}
+    renderTsgnReview();draw();});}
+function tsgnScrollTo(idx){const el=$('tsgnList').querySelector(`.tsgnRow[data-row="${idx}"]`);if(el)el.scrollIntoView({block:'center'});}
+function startTsgnAim(idx){tsgnAim=idx;tsgnFocus=idx;$('tsgnScrim').classList.remove('show');prevCursor=cv.style.cursor;cv.style.cursor='crosshair';
+  hud(`pt ${PTS[tsgnCtx.rows[idx].i].id}: click where the drivers come FROM · Esc to cancel`);draw();}
+function endTsgnAim(sx,sy){const idx=tsgnAim;tsgnAim=null;cv.style.cursor=prevCursor||'crosshair';
+  if(sx!=null&&tsgnCtx){const r=tsgnCtx.rows[idx],p=PTS[r.i];let dE,dN;
+    if(!is3D){const[E,N]=S2W(sx,sy);dE=p.E-E;dN=p.N-N;}
+    else{const o=P3(p.E,p.N,p.Z),a=P3(p.E+1,p.N,p.Z),b=P3(p.E,p.N+1,p.Z);   // screen = o + dE·(a−o) + dN·(b−o) on the sign's level plane
+      const ax=a[0]-o[0],ay=a[1]-o[1],bx=b[0]-o[0],by=b[1]-o[1],det=ax*by-ay*bx,cx=sx-o[0],cy=sy-o[1];
+      if(Math.abs(det)<1e-9){hud('view is edge-on to the ground — tilt it and aim again');$('tsgnScrim').classList.add('show');draw();return;}
+      const uE=(cx*by-cy*bx)/det,uN=(ax*cy-ay*cx)/det;dE=-uE;dN=-uN;}
+    if(Math.hypot(dE,dN)<1e-6){hud('click away from the sign');}
+    else{r.h=hdg(dE,dN);r.hand=true;hud(`pt ${p.id}: angle ${tsgnFmt(tsgnAngleFromH(r.h))}`);}}
+  else hud('aim cancelled');
+  $('tsgnScrim').classList.add('show');renderTsgnReview();tsgnScrollTo(idx);draw();}
+function startTsgnPreview(){tsgnPreviewOn=true;$('tsgnScrim').classList.remove('show');hud('preview: every sign drawn at its pending angle · click a sign to edit its row · Esc to go back');draw();}
+function endTsgnPreview(idx){tsgnPreviewOn=false;$('tsgnScrim').classList.add('show');if(idx!=null&&idx>=0)tsgnFocus=idx;renderTsgnReview();if(idx!=null&&idx>=0)tsgnScrollTo(idx);draw();}
+function closeTsgnReview(){tsgnCtx=null;tsgnAim=null;tsgnPreviewOn=false;tsgnFocus=-1;$('tsgnScrim').classList.remove('show');draw();}
+function applyTsgnReview(){if(!tsgnCtx){closeTsgnReview();return;}
+  const ch=[];tsgnCtx.rows.forEach(r=>{if(r.h==null)return;const p=PTS[r.i],nd=tsgnRowDtsgnEsc(r);if(nd!==p.desc)ch.push({p,nd,a:tsgnAngleFromH(r.h)});});
+  const total=tsgnCtx.rows.length;
+  if(!ch.length){closeTsgnReview();hud(`${tsgnSet.code}: nothing changed (written to 0 of ${total})`);return;}
+  saveState();
+  ch.forEach(({p,nd,a})=>{logEdit('code',`${tsgnSet.code} pt ${p.id}: "${p.desc}" → "${nd}" (rotation ${tsgnFmt(a)}, 0 = faces traffic going ${tsgnSet.zero}, ${tsgnSet.sense})`);
+    p.desc=nd;p.code=(nd.split(/\s+/)[0]||'').toUpperCase();p.edited=true;});
+  closeTsgnReview();buildLinework();draw();if(sel>=0)inspect();else if(selFig)inspectFig(getFig(selFig));flagDirty();
+  hud(`${tsgnSet.code} rotation written to ${ch.length} of ${total} sign(s)`);}
+/* drawing: during the review/preview the pending angles, otherwise every sign that already has an angle */
+function tsgnDrawList(){if(tsgnCtx)return tsgnCtx.rows.filter(r=>r.h!=null).map((r,k)=>({p:PTS[r.i],h:r.h,row:tsgnCtx.rows.indexOf(r)}));
+  const out=[];PTS.forEach(p=>{if(!tsgnIsSign(p))return;const a=tsgnExisting(p);if(a!=null)out.push({p,h:tsgnHFromAngle(a),row:-1});});return out;}
+function drawTsgn(){const list=tsgnDrawList();
+  if(tsgnAim!=null&&tsgnCtx){const p=PTS[tsgnCtx.rows[tsgnAim].i];if(p){const t=(performance.now()%900)/900,[x,y]=is3D?P3(p.E,p.N,p.Z):W2S(p.E,p.N);
+    ctx.beginPath();ctx.arc(x,y,8+22*t,0,7);ctx.strokeStyle=`rgba(241,180,52,${(1-t*0.85).toFixed(2)})`;ctx.lineWidth=2.5;ctx.stroke();requestAnimationFrame(draw);}}
+  if(!list.length)return;
+  const px=+tsgnSet.size||30,ppu=is3D?orbit.s:view.s,S=px/Math.max(ppu,1e-6);
+  const proj=(E,N,Z)=>is3D?P3(E,N,Z):W2S(E,N);
+  const items=list.map(o=>({...o,s:proj(o.p.E,o.p.N,o.p.Z)}));
+  if(is3D)items.sort((a,b)=>a.s[2]-b.s[2]);
+  ctx.save();
+  items.forEach(o=>{const p=o.p,Z=isFinite(p.Z)?p.Z:orbit.cz,r=n360(o.h-270)*Math.PI/180;
+    // local frame at rotation 0: +y = north (the face side), drivers come from +y heading −y
+    const cR=Math.cos(r),sR=Math.sin(r),L=(lx,ly,lz)=>proj(p.E+S*(lx*cR-ly*sR),p.N+S*(lx*sR+ly*cR),Z+(lz||0)*S/(is3D?(orbit.ve||1):1));   // post/panel heights not stretched by the vertical exaggeration
+    const sc=L(0,0);if(sc[0]<-200||sc[1]<-200||sc[0]>cv.width/devicePixelRatio+200||sc[1]>cv.height/devicePixelRatio+200)return;
+    const hot=tsgnCtx&&o.row===tsgnFocus;
+    if(tsgnIcon){const A=L(1,0),B=L(0,1),w=tsgnIcon.naturalWidth||1,hh=tsgnIcon.naturalHeight||1,k=Math.max(w,hh);
+      ctx.save();ctx.transform(A[0]-sc[0],A[1]-sc[1],-(B[0]-sc[0]),-(B[1]-sc[1]),sc[0],sc[1]);
+      ctx.drawImage(tsgnIcon,-w/k/2,-hh/k/2,w/k,hh/k);ctx.restore();}
+    else{ctx.beginPath();for(let k=0;k<=24;k++){const a=k/24*2*Math.PI,q=L(0.16*Math.cos(a),0.16*Math.sin(a));k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);}
+      ctx.strokeStyle=hot?'#F1B434':'#e8eefc';ctx.lineWidth=1.6;ctx.stroke();
+      const f1=L(-0.42,0.3),f2=L(0.42,0.3),c1=L(0,0.16),c2=L(0,0.3);ctx.beginPath();ctx.moveTo(c1[0],c1[1]);ctx.lineTo(c2[0],c2[1]);ctx.moveTo(f1[0],f1[1]);ctx.lineTo(f2[0],f2[1]);
+      ctx.strokeStyle=hot?'#F1B434':'#ff5d5d';ctx.lineWidth=3;ctx.stroke();}
+    // blue arrow: the traffic the sign faces, approaching the face
+    const a1=L(0,1.15),a2=L(0,0.5),hl=L(-0.12,0.68),hr=L(0.12,0.68);
+    ctx.beginPath();ctx.moveTo(a1[0],a1[1]);ctx.lineTo(a2[0],a2[1]);ctx.moveTo(hl[0],hl[1]);ctx.lineTo(a2[0],a2[1]);ctx.lineTo(hr[0],hr[1]);
+    ctx.strokeStyle='#4aa3ff';ctx.lineWidth=1.8;ctx.stroke();
+    if(is3D){const hgt=1.4,b0=L(0,0,0),b1=L(0,0,hgt);ctx.beginPath();ctx.moveTo(b0[0],b0[1]);ctx.lineTo(b1[0],b1[1]);ctx.strokeStyle='#c9d2e6';ctx.lineWidth=2;ctx.stroke();
+      // the face points toward the drivers (−h); the camera sees it when moving along +h goes AWAY from the camera
+      const sA=Math.sin(orbit.az),cA=Math.cos(orbit.az),hx=Math.cos(o.h*Math.PI/180),hy=Math.sin(o.h*Math.PI/180),front=(-hx*sA+hy*cA)*Math.cos(orbit.el)>0;
+      const q=[L(-0.4,0,hgt-0.55),L(0.4,0,hgt-0.55),L(0.4,0,hgt+0.25),L(-0.4,0,hgt+0.25)];
+      ctx.beginPath();q.forEach((v,k)=>k?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.closePath();
+      ctx.fillStyle=front?'rgba(230,60,60,.92)':'rgba(140,146,160,.92)';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.stroke();}
+    if(tsgnCtx||view.s>3||is3D){ctx.font='600 10px ui-monospace,monospace';ctx.fillStyle='#ffd27a';ctx.fillText(tsgnFmt(tsgnAngleFromH(o.h)),sc[0]+10,sc[1]+14);}});
+  ctx.restore();}
+function tsgnPickRow(sx,sy){if(!tsgnCtx)return -1;let best=-1,bd=14;tsgnCtx.rows.forEach((r,idx)=>{const p=PTS[r.i];const[x,y]=is3D?P3(p.E,p.N,p.Z):W2S(p.E,p.N);
+  const d=Math.hypot(x-sx,y-sy);if(d<bd){bd=d;best=idx;}});return best;}
+function tsgnSettingChanged(){tsgnSet.code=($('tsgnCode').value.trim()||'TSGN').toUpperCase();tsgnSet.cl=$('tsgnClGlob').value.trim()||'*CL';
+  tsgnSet.zero=$('tsgnZero').value;tsgnSet.sense=$('tsgnSense').value;tsgnSet.pair=+$('tsgnPair').value||100;tsgnSet.max=+$('tsgnMax').value||150;tsgnSave();
+  if(tsgnCtx){tsgnCompute(true);renderTsgnReview();}draw();}
+
 /* ---------- linework (field-to-finish) ----------
    B begins a figure, E ends (open), CLS closes. A code is ONLY a line if it
    gets a B. BC..EC spans render as a best-fit constant-radius arc. H/V tokens are cross-section
@@ -3033,7 +3268,7 @@ function importCSV(text){
   buildLinework();
   if(wasEmpty){
     $('jobpill').textContent='CSV import';
-    ['fitBtn','refreshBtn','dlBtn','dlRawBtn','dlCsvBtn','dlDxfBtn','gotoBtn','kdBtn','unkdBtn','refKdBtn','ugwCpnBtn','dupBtn','codeChkBtn','simplCogoBtn'].forEach(b=>$(b).disabled=false);
+    ['fitBtn','refreshBtn','dlBtn','dlRawBtn','dlCsvBtn','dlDxfBtn','gotoBtn','kdBtn','unkdBtn','refKdBtn','ugwCpnBtn','tsgnBtn','dupBtn','codeChkBtn','simplCogoBtn'].forEach(b=>$(b).disabled=false);
     is3D=false;setMode('sel');fit();
   }else draw();
   sel=-1;selFig=null;inspect();flagDirty();
@@ -4156,7 +4391,7 @@ function draw2D(){
   if(showArrows)drawArrows((E,N)=>W2S(E,N));
   drawCircles((E,N)=>W2S(E,N));
   PTS.forEach((p,i)=>{const[x,y]=W2S(p.E,p.N);if(x<-20||x>w+20||y<-20||y>h+20)return;drawPt(p,i,x,y);});
-  drawSurfPreview();drawContours((E,N)=>W2S(E,N),false);drawCrowns((E,N)=>W2S(E,N),false);drawFitMarkers((E,N)=>W2S(E,N),false);drawProfMap((E,N)=>W2S(E,N),false);drawPoly();drawXs();drawTempLines((E,N)=>W2S(E,N),false);drawInverse((E,N)=>W2S(E,N));drawSelFig();drawFlash();drawUgwPickRing();drawOrdPick((E,N)=>W2S(E,N));drawNpAdd((E,N)=>W2S(E,N));drawDrawLine((E,N)=>W2S(E,N));drawMapError();drawSnapMarker();drawCircleCtrPick((E,N)=>W2S(E,N));drawRefKdPick((E,N)=>W2S(E,N));
+  drawSurfPreview();drawContours((E,N)=>W2S(E,N),false);drawCrowns((E,N)=>W2S(E,N),false);drawFitMarkers((E,N)=>W2S(E,N),false);drawProfMap((E,N)=>W2S(E,N),false);drawPoly();drawXs();drawTempLines((E,N)=>W2S(E,N),false);drawInverse((E,N)=>W2S(E,N));drawSelFig();drawFlash();drawUgwPickRing();drawTsgn();drawOrdPick((E,N)=>W2S(E,N));drawNpAdd((E,N)=>W2S(E,N));drawDrawLine((E,N)=>W2S(E,N));drawMapError();drawSnapMarker();drawCircleCtrPick((E,N)=>W2S(E,N));drawRefKdPick((E,N)=>W2S(E,N));
 }
 function draw3D(){
   const w=cv.width/devicePixelRatio,h=cv.height/devicePixelRatio;ctx.clearRect(0,0,w,h);
@@ -4186,7 +4421,7 @@ function draw3D(){
     if(p.kind==='ctrl'||i===sel){ctx.fillStyle=p.kind==='ctrl'?'#ffd24a':'#cfe0ff';
       const lbl=pointLabelText(p);
       if(lbl){ctx.font=`600 ${labelSize}px ui-monospace,monospace`;ctx.fillText(lbl,x+7,y-6);}}});
-  drawTempLines((E,N,Z)=>P3(E,N,Z),true);drawInverse((E,N,Z)=>P3(E,N,Z));drawGizmo();drawSelFig();drawFlash();drawUgwPickRing();drawOrdPick((E,N,Z)=>P3(E,N,Z));drawNpAdd((E,N,Z)=>P3(E,N,Z));drawDrawLine((E,N,Z)=>P3(E,N,Z));if(npAdd||dln||tempTool)drawSnapMarker();drawRefKdPick((E,N,Z)=>P3(E,N,Z));
+  drawTempLines((E,N,Z)=>P3(E,N,Z),true);drawInverse((E,N,Z)=>P3(E,N,Z));drawGizmo();drawSelFig();drawFlash();drawUgwPickRing();drawTsgn();drawOrdPick((E,N,Z)=>P3(E,N,Z));drawNpAdd((E,N,Z)=>P3(E,N,Z));drawDrawLine((E,N,Z)=>P3(E,N,Z));if(npAdd||dln||tempTool)drawSnapMarker();drawRefKdPick((E,N,Z)=>P3(E,N,Z));
 }
 /* Marker-type overlay drawn AROUND a point's dot (dot stays visible in the
    center), keyed off the point's own description — square for any point
@@ -5600,6 +5835,8 @@ cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),sx=e.cl
     pinch.wE=(pinch.mx-view.x)/view.s;pinch.wN=-(pinch.my-view.y)/view.s;return;}
   if(pointers.size>2)return;
   if(refKdPick&&refKdPick.stage!=='dialog'){refKdPickClick(pick(sx,sy));return;}
+  if(tsgnAim!=null){endTsgnAim(sx,sy);return;}
+  if(tsgnPreviewOn){const r=tsgnPickRow(sx,sy);if(r>=0){endTsgnPreview(r);return;}}
   if(ugwPick!=null){const i=pick(sx,sy);
     if(i>=0)endUgwPick(PTS[i].id);else hud('click a point for the target pole');
     return;}
@@ -5837,6 +6074,20 @@ $('kdSetStdBtn').onclick=()=>kdReviewSetChoice('std');
 $('kdReviewScrim').onclick=e=>{if(e.target===$('kdReviewScrim'))closeKdReview();};
 $('unkdReportScrim').onclick=e=>{if(e.target===$('unkdReportScrim'))closeUnKdReport();};
 $('ugwCpnBtn').onclick=openUgwCpnReview;
+$('tsgnBtn').onclick=openTsgnReview;
+$('tsgnCancel').onclick=()=>{closeTsgnReview();hud('TSGN review cancelled');};
+$('tsgnApply').onclick=applyTsgnReview;
+$('tsgnScrim').onclick=e=>{if(e.target===$('tsgnScrim')){closeTsgnReview();hud('TSGN review cancelled');}};
+$('tsgnPreview').onclick=startTsgnPreview;
+$('tsgnRerun').onclick=()=>{tsgnCompute(false);renderTsgnReview();draw();hud('TSGN: recomputed, hand edits cleared');};
+['tsgnCode','tsgnClGlob','tsgnPair','tsgnMax'].forEach(id=>$(id).onchange=tsgnSettingChanged);
+['tsgnZero','tsgnSense'].forEach(id=>$(id).onchange=tsgnSettingChanged);
+$('tsgnSize').oninput=()=>{tsgnSet.size=+$('tsgnSize').value;$('tsgnSizeV').textContent=tsgnSet.size+'px';tsgnSave();draw();};
+$('tsgnIconBtn').onclick=()=>$('tsgnIconInput').click();
+$('tsgnIconClear').onclick=()=>{tsgnIcon=null;try{localStorage.removeItem(TSGN_ICON_LS);}catch(e){}draw();hud('TSGN icon: built-in symbol');};
+$('tsgnIconInput').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const rd=new FileReader();
+  rd.onload=()=>{const im=new Image();im.onload=()=>{tsgnIcon=im;try{localStorage.setItem(TSGN_ICON_LS,rd.result);}catch(err){}draw();hud(`TSGN icon loaded (${f.name}) — drawn as it looks at rotation 0`);};
+    im.onerror=()=>hud('could not read that image');im.src=rd.result;};rd.readAsDataURL(f);};
 $('dupBtn').onclick=openDupCheck;
 $('dupAuto').onclick=()=>{dupAutoNumber();renderDupList();};
 $('dupCancel').onclick=closeDupCheck;
@@ -5898,6 +6149,9 @@ window.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&zpickCtx){e.preventDefault();closeZPick();return;}
   if(e.key==='Escape'&&cogoPick){e.preventDefault();endCogoPick(null);return;}
   if(e.key==='Escape'&&ugwPick!=null){e.preventDefault();endUgwPick(null);return;}
+  if(e.key==='Escape'&&tsgnAim!=null){e.preventDefault();endTsgnAim(null);return;}
+  if(e.key==='Escape'&&tsgnPreviewOn){e.preventDefault();endTsgnPreview(null);return;}
+  if(e.key==='Escape'&&tsgnCtx&&$('tsgnScrim').classList.contains('show')){e.preventDefault();closeTsgnReview();hud('TSGN review cancelled');return;}
   if(e.key==='Escape'&&circleCtrCtx){e.preventDefault();closeCircleCtrDialog();return;}
   if(e.key==='Escape'&&circleCtrPick){e.preventDefault();cancelCircleCtrPick();return;}
   if(e.key==='Escape'&&tempTool){e.preventDefault();if(tempTool.a){tempTool.a=null;hud('temp line cancelled — click a new start, or Esc to stop');draw();}else endTempTool();return;}
@@ -5938,6 +6192,7 @@ const HELP_TOOLBAR=[
   ['🕘 Restore','Local auto-save: after every change the job is copied into this browser (last 5 jobs). If the page closes or crashes, it offers to restore on the next open; this button opens the list any time. Only on this computer/browser — Export FBK is still the real copy.'],
   ['🔢 Dup #','Check for duplicate point numbers. Face 1/face 2 pairs, repeat sets and re-shots from other setups are normal and left alone. A # used for two different things (different code, NEZ with different coords, a different spot from the same setup, a control # reused) is listed; the control point or first in file order keeps it, the others get the next free number (editable), or tick Delete. Identical NEZ re-entries are shown as harmless. Nothing changes until Apply.'],
   ['🧭 UGW→CPN','For every UGW (guy wire) point, auto-picks the nearest ULP/UPP/UGP pole, then opens an editable review — retype the target point # or pick it on canvas — before writing the bearing + <code>CPN&lt;pole&gt;</code> tag. Deliberately separate from Knockdown.'],
+  ['🪧 TSGN Rotation','Every TSGN (traffic sign) point gets TSGN <angle> so the Civil 3D block faces the drivers who read it (default 0 = faces traffic going south, CCW). Direction from the nearest *CL line: two-way → the driver with the sign on the right; two parallel CLs = divided road. Editable review with flags (far, on the CL, intersection, existing angle off), flip / cross street / 🎯 aim / preview — nothing is written until Apply.'],
   ['◈ Add Point (COGO)','Add a point by exact N/E/Z (or pick it on canvas with CAD object snap) at the end of the file.'],
   ['↓ Export FBK','Write the current points/edits back out as a field-book file. First runs a coding check: any H/V, RT/X/RECT, CPN/RPN or curb-code number with no space after it (e.g. <code>H-0.5V0.0</code>, <code>CPN9124B</code>, <code>RT6RECT</code>, <code>R624BC</code>) is listed with the fixed text — fix the ticked ones, export as-is, or cancel. Export (codes) runs the same check. It also catches a missing space <i>before</i> a code (<code>BV0</code>, <code>R624H-0.5</code>, <code>ECPN001</code>, <code>BCR624</code>), and the value format: H/V, CPN/RPN and X glued to the number (<code>H 0.5 V -0.5</code> → <code>H0.5 V-0.5</code>, <code>CPN 5341</code> → <code>CPN5341</code>, <code>X 10.1</code> → <code>X10.1</code>), RT spaced (<code>RT6</code> → <code>RT 6</code>, chain <code>RT 6 5 -12.2</code>).'],
   ['🔎 Check codes','Run the same coding check any time without exporting: a report of every description with a missing space after a code number or before a code, with the fix shown — fix the ticked ones or just close.'],
@@ -6181,7 +6436,7 @@ window.addEventListener('keydown',e=>{
   // undo/redo shortcuts
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();performUndo();return;}
   if((e.ctrlKey||e.metaKey)&&(e.key.toLowerCase()==='y'||e.shiftKey&&e.key.toLowerCase()==='z')){e.preventDefault();performRedo();return;}
-  if($('scrim').classList.contains('show')||$('helpScrim').classList.contains('show')||$('jobScrim').classList.contains('show')||$('unkdReportScrim').classList.contains('show')||$('kdReviewScrim').classList.contains('show')||$('refKdScrim').classList.contains('show')||$('codeChkScrim').classList.contains('show')||$('lazScrim').classList.contains('show')||$('polyScrim').classList.contains('show')||$('dlnScrim').classList.contains('show')||$('xsScrim').classList.contains('show')||$('ctrScrim').classList.contains('show')||$('surfScrim').classList.contains('show')||$('crScrim').classList.contains('show')||($('fitScrim').classList.contains('show')&&!$('fitScrim').classList.contains('panelMode')))return;
+  if($('tsgnScrim').classList.contains('show')||$('scrim').classList.contains('show')||$('helpScrim').classList.contains('show')||$('jobScrim').classList.contains('show')||$('unkdReportScrim').classList.contains('show')||$('kdReviewScrim').classList.contains('show')||$('refKdScrim').classList.contains('show')||$('codeChkScrim').classList.contains('show')||$('lazScrim').classList.contains('show')||$('polyScrim').classList.contains('show')||$('dlnScrim').classList.contains('show')||$('xsScrim').classList.contains('show')||$('ctrScrim').classList.contains('show')||$('surfScrim').classList.contains('show')||$('crScrim').classList.contains('show')||($('fitScrim').classList.contains('show')&&!$('fitScrim').classList.contains('panelMode')))return;
   if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();
   if(k==='v')setMode('sel');else if(k==='m')setMode('move');else if(k==='p')setMode('pan');
   else if(k==='z')setMode('zoom');else if(k==='o')setMode('orbit');else if(k==='i')setMode('inv');
