@@ -306,7 +306,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="asBtn" title="Restore work auto-saved in this browser (last 5 jobs)">🕘 Restore</button>
     <button class="btn ghost" id="helpBtn" title="Help — quick start, tool reference, description-key codes, and the built-in curb cross-section database">❓ Help</button>
     <button class="btn gold sideToggle" id="sideToggleBtn" title="Show inspector">☰ Inspector</button>
-    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍇 GRAPE</span>
+    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍊 ORANGE</span>
   </div>
 
   <div class="main">
@@ -349,6 +349,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
         <label id="snapLbl_intersection"><input type="checkbox" id="snapChk_intersection" checked>○ intersection</label>
         <label id="snapLbl_midpoint"><input type="checkbox" id="snapChk_midpoint" checked>△ midpoint</label>
         <label id="snapLbl_nearest"><input type="checkbox" id="snapChk_nearest" checked>⋈ nearest</label>
+        <label id="snapLbl_cloud" title="when nothing else is under the cursor, snap to the nearest shown lidar point (prefers ground class 2 in plan view; smoothed Z when ☁ Smooth ground is on)"><input type="checkbox" id="snapChk_cloud" checked>☁ point cloud</label>
       </div>
       <div class="snapbox labelbox" id="labelBox">
         <div class="sbTitle">POINT LABELS</div>
@@ -1180,7 +1181,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const FRUITS=['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍌','🍐','🥥'];
 // VERSION MARKER — bumped on every push so you can confirm the page isn't cached.
 // If the badge below matches what Claude said it pushed, you have the latest build.
-const VERSION={fruit:'🍇',name:'GRAPE',build:159};
+const VERSION={fruit:'🍊',name:'ORANGE',build:160};
 function randomFruit(){return FRUITS[Math.floor(Math.random()*FRUITS.length)];}
 function rotateFruit(){const badge=$('fruitBadge');badge.style.transform='rotate(360deg)';setTimeout(()=>{badge.style.transform='rotate(0deg)';},200);}
 function showVersion(){const b=$('fruitBadge');b.textContent=`${VERSION.fruit} ${VERSION.name}`;b.title=`Build ${VERSION.build} · ${VERSION.name} — if this matches what Claude pushed, you're on the latest (no cache)`;}
@@ -1218,7 +1219,7 @@ let npAdd=null;                                           // build 122 — add a
 let addPt=null;                                           // add-point flow: {figId, anchor:ptIdx|-1}
 let insertPt=null;                                        // insert-point flow: {figId}
 let insertSnap=null;                                      // current CAD snap result under the cursor while inserting a point on a line
-let snapEnabled={endpoint:true,intersection:true,midpoint:true,nearest:true};   // OSNAP toolbox: which snap types are live, shared by COGO canvas-pick AND insert-on-line
+let snapEnabled={endpoint:true,intersection:true,midpoint:true,nearest:true,cloud:true};   // OSNAP toolbox: which snap types are live, shared by COGO canvas-pick AND insert-on-line
 let circleTool=null;                                      // circle drawing: {centerPt:idx} or null
 let circles=[];                                           // drawn circles: [{centerIdx, radiusFt}]
 let circleCtrPick=null;                                    // circle-center-point tool: {pts:[idx,idx,idx?]} while picking
@@ -2887,31 +2888,32 @@ function cancelNpAdd(msg){const id=npAdd&&npAdd.figId;npAdd=null;$('npScrim').cl
   hud(msg||'add point cancelled');draw();if(id){const f=getFig(id);if(f)inspectFig(f);}}
 /* snap for the location click: 2D uses the full OSNAP engine; 3D snaps to points,
    then to the nearest spot on any drawn line (screen-space projection, real Z kept) */
-function snap3D(sx,sy){let best=null,bd=12;
-  PTS.forEach(p=>{if(p.deleted)return;const[x,y]=P3(p.E,p.N,p.Z),d=Math.hypot(x-sx,y-sy);
+function snap3D(sx,sy){let best=null,bd=12;const sE=snapEnabled.endpoint,sN=snapEnabled.nearest;
+  if(sE)PTS.forEach(p=>{if(p.deleted)return;const[x,y]=P3(p.E,p.N,p.Z),d=Math.hypot(x-sx,y-sy);
     if(d<bd){bd=d;best={E:p.E,N:p.N,Z:p.Z,sx:x,sy:y,type:'endpoint',label:'endpoint · pt '+p.id};}});
   if(best)return best;
   // build 158: temp construction lines (ends, then along them) — Z = the end's Z, else the other end's, else the pivot's
   const tz=(P,L)=>{const z=tempZOf(P,L);return isFinite(z)?z:orbit.cz;};
-  tempLines.forEach(L=>[L.a,L.b].forEach(P=>{const z=tz(P,L),[x,y]=P3(P.E,P.N,z),d=Math.hypot(x-sx,y-sy);
+  if(sE)tempLines.forEach(L=>[L.a,L.b].forEach(P=>{const z=tz(P,L),[x,y]=P3(P.E,P.N,z),d=Math.hypot(x-sx,y-sy);
     if(d<bd){bd=d;best={E:P.E,N:P.N,Z:z,sx:x,sy:y,type:'endpoint',label:'endpoint · TMP '+L.id};}}));
   if(best)return best;bd=8;
-  tempLines.forEach(L=>{const za=tz(L.a,L),zb=tz(L.b,L),[ax,ay]=P3(L.a.E,L.a.N,za),[bx,by]=P3(L.b.E,L.b.N,zb);
+  if(sN)tempLines.forEach(L=>{const za=tz(L.a,L),zb=tz(L.b,L),[ax,ay]=P3(L.a.E,L.a.N,za),[bx,by]=P3(L.b.E,L.b.N,zb);
     let t=projParam(sx,sy,ax,ay,bx,by);t=Math.max(0,Math.min(1,t));const x=ax+t*(bx-ax),y=ay+t*(by-ay),d=Math.hypot(x-sx,y-sy);
     if(d<bd){bd=d;best={E:L.a.E+t*(L.b.E-L.a.E),N:L.a.N+t*(L.b.N-L.a.N),Z:za+t*(zb-za),sx:x,sy:y,type:'nearest',label:'nearest · TMP '+L.id};}});
-  figures().forEach(f=>{const pl=figurePolyline(f).pts;for(let k=0;k+1<pl.length;k++){const a=pl[k],b=pl[k+1];
+  if(sN)figures().forEach(f=>{const pl=figurePolyline(f).pts;for(let k=0;k+1<pl.length;k++){const a=pl[k],b=pl[k+1];
     const[ax,ay]=P3(a.E,a.N,a.Z),[bx,by]=P3(b.E,b.N,b.Z);let t=projParam(sx,sy,ax,ay,bx,by);t=Math.max(0,Math.min(1,t));
     const x=ax+t*(bx-ax),y=ay+t*(by-ay),d=Math.hypot(x-sx,y-sy);
     if(d<bd){bd=d;best={E:a.E+t*(b.E-a.E),N:a.N+t*(b.N-a.N),Z:a.Z+t*(b.Z-a.Z),sx:x,sy:y,type:'nearest',label:'nearest · '+f.code};}}});
   // build 123: curb offset lane lines too (world coords from collectOffsetSegments, re-projected with P3)
   const offs=collectOffsetSegments();let ob=null,obd=10;
-  offs.forEach(s=>{[[s.aE,s.aN,s.aZ],[s.bE,s.bN,s.bZ]].forEach(([E,N,Z])=>{const[x,y]=P3(E,N,Z),d=Math.hypot(x-sx,y-sy);
+  if(sE)offs.forEach(s=>{[[s.aE,s.aN,s.aZ],[s.bE,s.bN,s.bZ]].forEach(([E,N,Z])=>{const[x,y]=P3(E,N,Z),d=Math.hypot(x-sx,y-sy);
     if(d<obd){obd=d;ob={E,N,Z,sx:x,sy:y,type:'endpoint',label:'endpoint · '+s.label};}});});
   if(ob)return ob;
-  offs.forEach(s=>{const[ax,ay]=P3(s.aE,s.aN,s.aZ),[bx,by]=P3(s.bE,s.bN,s.bZ);let t=projParam(sx,sy,ax,ay,bx,by);t=Math.max(0,Math.min(1,t));
+  if(sN)offs.forEach(s=>{const[ax,ay]=P3(s.aE,s.aN,s.aZ),[bx,by]=P3(s.bE,s.bN,s.bZ);let t=projParam(sx,sy,ax,ay,bx,by);t=Math.max(0,Math.min(1,t));
     const x=ax+t*(bx-ax),y=ay+t*(by-ay),d=Math.hypot(x-sx,y-sy);
     if(d<bd){bd=d;best={E:s.aE+t*(s.bE-s.aE),N:s.aN+t*(s.bN-s.aN),Z:s.aZ+t*(s.bZ-s.aZ),sx:x,sy:y,type:'nearest',label:'nearest · '+s.label};}});
-  return best;}
+  if(best)return best;
+  return snapEnabled.cloud?cloudSnapAt(sx,sy,8):null;}   // build 160: point cloud last
 function npSnapAt(sx,sy){return is3D?snap3D(sx,sy):snapPoint(sx,sy);}
 function npClick(sx,sy){const f=getFig(npAdd.figId);if(!f){cancelNpAdd();return;}
   if(npAdd.stage==='after'){const i=pick(sx,sy);
@@ -3266,12 +3268,14 @@ function snapPoint(sx,sy){
     if(best)return best;
   }
   // 4) nearest point on a segment
-  if(!snapEnabled.nearest)return null;
+  if(snapEnabled.nearest){
   let bnd=TOL_NEAR;
   segs.forEach(s=>{let t=projParam(sx,sy,s.ax,s.ay,s.bx,s.by);t=Math.max(0,Math.min(1,t));
     const x=s.ax+t*(s.bx-s.ax),y=s.ay+t*(s.by-s.ay),d=Math.hypot(x-sx,y-sy);
     if(d<bnd){bnd=d;const[E,N]=S2W(x,y);best={E,N,Z:s.aZ+t*(s.bZ-s.aZ),sx:x,sy:y,type:'nearest',label:'nearest'};}});
-  return best;}
+  if(best)return best;}
+  // 5) build 160: point cloud — last tier, only when nothing else is under the cursor
+  return snapEnabled.cloud?cloudSnapAt(sx,sy,8):null;}
 function drawSnapMarker(){
   const s=xsTool?xsTool.snap:dln?dln.snap:cogoPick?cogoSnap:tempTool?tempTool.snap:(insertPt&&!is3D?insertSnap:(npAdd&&npAdd.stage==='loc'?npAdd.snap:null));
   if(!s)return;const x=s.sx,y=s.sy,r=7;ctx.save();
@@ -3282,6 +3286,7 @@ function drawSnapMarker(){
   else if(s.type==='center'){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();      // circle+cross = a circle's own center (build 107)
     ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x+r,y);ctx.moveTo(x,y-r);ctx.lineTo(x,y+r);ctx.stroke();}
   else if(s.type==='quadrant'){ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r,y);ctx.closePath();ctx.fill();ctx.stroke();}   // diamond = one of a circle's 4 quadrant points (build 107)
+  else if(s.type==='cloud'){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.setLineDash([3,2]);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(x,y,2.5,0,7);ctx.fillStyle='#35c184';ctx.fill();}   // dashed ring + dot = a lidar point (build 160)
   else{ctx.beginPath();ctx.moveTo(x-r,y-r);ctx.lineTo(x+r,y+r);ctx.lineTo(x+r,y-r);ctx.lineTo(x-r,y+r);ctx.closePath();ctx.stroke();}  // bowtie = nearest
   ctx.font='600 11px ui-monospace,monospace';const txt=s.label;const tw=ctx.measureText(txt).width;
   ctx.fillStyle='rgba(7,11,22,.85)';ctx.fillRect(x+12,y-9,tw+10,18);
@@ -3293,12 +3298,18 @@ function drawSnapMarker(){
    it always reflects current tool/mode state, not just pointermove ticks. */
 function syncSnapBox(){
   const box=$('snapBox');if(!box)return;
-  const live=(xsTool&&!is3D)||(dln&&!is3D)||cogoPick||(tempTool&&!is3D)||(insertPt&&!is3D)||(npAdd&&npAdd.stage==='loc'&&!is3D);
+  const live=(xsTool&&!is3D)||dln||cogoPick||tempTool||(insertPt&&!is3D)||(npAdd&&npAdd.stage==='loc');   // build 160: shown in 3D too for the tools that snap there
   box.classList.toggle('show',!!live);
   if(!live)return;
+  // build 160: the ☁ point-cloud panel sits in the same bottom-right corner — lift the OSNAP box above it (unless that panel was dragged away)
+  const cb=$('cloudBox'),cbUp=cb&&cb.classList.contains('show')&&(!cb.style.translate||cb.style.translate==='none');
+  box.style.bottom=cbUp?(44+cb.offsetHeight+8)+'px':'';
   const s=xsTool?xsTool.snap:dln?dln.snap:cogoPick?cogoSnap:tempTool?tempTool.snap:insertPt?insertSnap:npAdd.snap;
   const active=s&&(s.type==='center'||s.type==='quadrant'?'endpoint':s.type);   // circle center/quadrant fold under the endpoint toggle — see snapEnabled/collectCircles (build 107)
-  ['endpoint','intersection','midpoint','nearest'].forEach(t=>{
+  const cOK=!!(cloud&&cloud.n&&cloud.show)&&!insertPt;   // insert-on-line stays on its own line — no cloud there
+  $('snapLbl_cloud').style.display=cOK?'flex':'none';
+  ['intersection','midpoint'].forEach(t=>$('snapLbl_'+t).style.opacity=is3D?'.45':'');   // 3D snaps to points/ends and along lines only
+  ['endpoint','intersection','midpoint','nearest','cloud'].forEach(t=>{
     const lbl=$('snapLbl_'+t);if(lbl)lbl.classList.toggle('active',active===t);});
 }
 function startCogoPick(){
@@ -3334,7 +3345,7 @@ function endTempTool(quiet){if(!tempTool)return;tempTool=null;$('tTemp').classLi
   cv.style.cursor=prevCursor||'crosshair';if(!quiet)hud('temp line tool off');draw();}
 function tempPtAt(sx,sy){
   if(is3D){const s=snap3D(sx,sy);   // build 158: 3D — snap to points/lines/offsets/temp lines, else the ground plane at the start's Z (or the pivot's)
-    if(s)return{E:s.E,N:s.N,Z:isFinite(s.Z)?s.Z:NaN,label:s.label,sx:s.sx,sy:s.sy};
+    if(s)return{E:s.E,N:s.N,Z:isFinite(s.Z)?s.Z:NaN,label:s.label,sx:s.sx,sy:s.sy,type:s.type};
     const z=tempTool&&tempTool.a&&isFinite(tempTool.a.Z)?tempTool.a.Z:orbit.cz,[E,N]=unprojectAtZ(sx,sy,z);
     return{E,N,Z:z,label:'free (plane Z '+z.toFixed(2)+')'};}
   const s=snapPoint(sx,sy);
@@ -5670,7 +5681,7 @@ cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),sx=e.cl
     else{const[E,N]=S2W(sx,sy);hud(`free · E ${E.toFixed(2)} N ${N.toFixed(2)} · Esc to cancel`);}
     draw();return;}
   if(tempTool&&is3D&&!drag&&!pinch){const P=tempPtAt(sx,sy);tempTool.cur={sx,sy};   // build 158: 3D hover
-    tempTool.snap=P.sx!=null?{E:P.E,N:P.N,Z:P.Z,sx:P.sx,sy:P.sy,type:/^nearest/.test(P.label)?'nearest':'endpoint',label:P.label}:null;
+    tempTool.snap=P.sx!=null?{E:P.E,N:P.N,Z:P.Z,sx:P.sx,sy:P.sy,type:P.type||(/^nearest/.test(P.label)?'nearest':'endpoint'),label:P.label}:null;
     let t=`${P.label} · E ${P.E.toFixed(2)} N ${P.N.toFixed(2)}${isFinite(P.Z)?' Z '+P.Z.toFixed(2):''}`;
     if(tempTool.a){const dE=P.E-tempTool.a.E,dN=P.N-tempTool.a.N;t+=` · len ${Math.hypot(dE,dN).toFixed(2)} az ${fmtDMS((Math.atan2(dE,dN)*180/Math.PI+360)%360)}`;}
     hud(t+' · drag orbits · Esc '+(tempTool.a?'cancels this line':'stops'));draw();return;}
@@ -5874,9 +5885,9 @@ $('cogoScrim').onclick=e=>{if(e.target===$('cogoScrim'))closeCogoDialog();};
 $('simplCogoCancel').onclick=closeSimplCogoDialog;
 $('simplCogoAdd').onclick=addSimplCogoPoint;
 $('simplCogoPick').onclick=startCogoPick;
-['endpoint','intersection','midpoint','nearest'].forEach(t=>{
+['endpoint','intersection','midpoint','nearest','cloud'].forEach(t=>{
   const chk=$('snapChk_'+t);if(!chk)return;
-  chk.onchange=()=>{snapEnabled[t]=chk.checked;hud(`osnap ${t} ${chk.checked?'on':'off'}`);draw();};});
+  chk.onchange=()=>{snapEnabled[t]=chk.checked;if(t==='cloud'){const d=$('dlnCloudChk');if(d)d.checked=chk.checked;}hud(`osnap ${t} ${chk.checked?'on':'off'}`);if(dln)dln.snap=null;draw();};});
 $('simplCogoScrim').onclick=e=>{if(e.target===$('simplCogoScrim'))closeSimplCogoDialog();};
 $('zpickUse').onclick=()=>applyZPick(parseFloat($('zpickCustom').value));
 $('zpickCancel').onclick=closeZPick;
@@ -8379,7 +8390,6 @@ function unprojectAtZ(sx,sy,z0){const w=cv.width/devicePixelRatio,h=cv.height/de
   return[x1*cA-y1*sA+orbit.cx,x1*sA+y1*cA+orbit.cy];}
 // build 139: the draw tool also snaps to its own earlier vertices (e.g. back onto vertex 1) and,
 // when nothing else is under the cursor, to the nearest shown point-cloud (lidar) point
-let dlnCloudSnap=true;
 function dlnProj(E,N,Z){return is3D?P3(E,N,Z):W2S(E,N);}
 function dlnOwnSnap(sx,sy,tol){if(!dln||!dln.verts.length)return null;if(!is3D&&!snapEnabled.endpoint)return null;let best=null,bd=tol;
   dln.verts.forEach((v,k)=>{if(k===dln.verts.length-1)return;const[x,y]=dlnProj(v.E,v.N,v.Z),d=Math.hypot(x-sx,y-sy);
@@ -8392,14 +8402,14 @@ function cloudSnapAt(sx,sy,tol){const c=cloud;if(!c||!c.show||!c.n)return null;c
     if((c.clsCount[2]||0)>0&&!hid.has(2))bi=cloudNearest(c,E,N,r,i=>c.C[i]===2);
     if(bi<0)bi=cloudNearest(c,E,N,r,anyHid?(i=>!hid.has(c.C[i])):null);if(bi<0)return null;
     const[x,y]=W2S(c.E[bi],c.N[bi]);bd=Math.hypot(x-sx,y-sy);
-    return cloudSnapSmooth(c,{E:c.E[bi],N:c.N[bi],Z:c.Z[bi]+za,sx:x,sy:y,d:bd,type:'endpoint',label:'cloud pt (class '+c.C[bi]+')'});}
+    return cloudSnapSmooth(c,{E:c.E[bi],N:c.N[bi],Z:c.Z[bi]+za,sx:x,sy:y,d:bd,type:'cloud',label:'cloud pt (class '+c.C[bi]+')'});}
   const w=cv.width/devicePixelRatio,h=cv.height/devicePixelRatio,cA=Math.cos(orbit.az),sA=Math.sin(orbit.az),cE=Math.cos(orbit.el),sE=Math.sin(orbit.el),s=orbit.s,ve=orbit.ve,
     cx=orbit.cx,cy=orbit.cy,cz=orbit.cz,ox=w/2+orbit.ox,oy=h/2+orbit.oy,E=c.E,N=c.N,ZD=c.zdDrawnKey&&c.zsKey?c.ZD:null,HD=ZD?c.zdHide:null,Z=ZD||c.Z,C=c.C;
   const dst=cloudDispStep(c);for(let i=0;i<c.n;i+=dst){const e=E[i]-cx,n=N[i]-cy,x1=e*cA+n*sA,x=x1*s+ox,dx=x-sx;if(dx>tol||dx<-tol)continue;
     if(anyHid&&hid.has(C[i]))continue;if(HD&&HD[i])continue;const u=(Z[i]+za-cz)*ve,y1=-e*sA+n*cA,y=-(y1*sE+u*cE)*s+oy,dy=y-sy;if(dy>tol||dy<-tol)continue;
     const d=Math.hypot(dx,dy);if(d<bd){bd=d;bi=i;}}
   if(bi<0)return null;const[x,y]=P3(E[bi],N[bi],Z[bi]+za);
-  return cloudSnapSmooth(c,{E:E[bi],N:N[bi],Z:Z[bi]+za,sx:x,sy:y,d:bd,type:'endpoint',label:'cloud pt (class '+C[bi]+')'});}
+  return cloudSnapSmooth(c,{E:E[bi],N:N[bi],Z:Z[bi]+za,sx:x,sy:y,d:bd,type:'cloud',label:'cloud pt (class '+C[bi]+')'});}
 // build 151 — with Smooth ground on, a cloud snap takes the smoothed ground Z at that spot instead of the single point's Z
 function cloudSnapSmooth(c,r){const sp=smoothIsOn()?smoothGroundSpec():null;if(!sp)return r;const hid=c.hidden,g=sp.gnd&&(c.clsCount[2]||0)>0;
   const L=cloudLocalZ(c,r.E,r.N,sp.r,(hid.size||g)?(i=>!hid.has(c.C[i])&&(!g||c.C[i]===2)):null,sp.mode);
@@ -8407,7 +8417,6 @@ function cloudSnapSmooth(c,r){const sp=smoothIsOn()?smoothGroundSpec():null;if(!
 function dlnSnapAt(sx,sy){let s=is3D?snap3D(sx,sy):snapPoint(sx,sy);
   const own=dlnOwnSnap(sx,sy,12);
   if(own){const ds=s?Math.hypot(s.sx-sx,s.sy-sy):Infinity;if(!s||s.type!=='endpoint'&&s.type!=='center'&&s.type!=='quadrant'||own.d<=ds)s=own;}
-  if(!s&&dlnCloudSnap){const cs=cloudSnapAt(sx,sy,8);if(cs)s=cs;}
   return s;}
 function dlnLocate(sx,sy){const s=dlnSnapAt(sx,sy);
   if(s){let Z=s.Z;if(!isFinite(Z))Z=dlnZField();return{E:s.E,N:s.N,Z,label:s.label,snapped:true};}
@@ -8441,7 +8450,7 @@ function finishDrawLine(end){if(!dln)return;const n=dln.verts.length;
   const f=figuresOfPoint(made[0])[0];sel=-1;selSet.clear();if(f){selFig=f.id;inspectFig(f);}else{selFig=null;inspect();}draw();
   hud(`${code}: ${n} new NEZ point(s) ${PTS[made[0]].id}–${PTS[made[made.length-1]].id} added (${end}) — they export at the end of the FBK · Ctrl+Z undoes`);}
 function syncDrawBox(){const box=$('drawBox');box.classList.toggle('show',!!dln);if(!dln)return;
-  $('dlnCloudRow').style.display=cloud&&cloud.n&&cloud.show?'flex':'none';$('dlnCloudChk').checked=dlnCloudSnap;
+  $('dlnCloudRow').style.display=cloud&&cloud.n&&cloud.show?'flex':'none';$('dlnCloudChk').checked=snapEnabled.cloud;
   const n=dln.verts.length,set=n?dln.verts[n-1].tags:dln.armed;
   $('dlnTitle').textContent=`DRAW ${dln.code} · ${n} pt${n===1?'':'s'}`;
   $('dlnTarget').textContent=n?`tags on vertex ${n}:`:'tags for the first vertex:';
@@ -8470,7 +8479,7 @@ $('dlnScrim').onclick=e=>{if(e.target===$('dlnScrim'))$('dlnScrim').classList.re
 DLN_TAGS.forEach(t=>$('dlnTag'+t).onclick=()=>dlnToggleTag(t));
 $('dlnUndo').onclick=dlnUndo;$('dlnEnd').onclick=()=>finishDrawLine('E');$('dlnCls').onclick=()=>finishDrawLine('CLS');$('dlnX').onclick=()=>cancelDrawLine();
 $('dlnZ').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.target.blur();}});
-$('dlnCloudChk').onchange=e=>{dlnCloudSnap=e.target.checked;hud(dlnCloudSnap?'draw: snaps to point cloud when nothing else is under the cursor':'draw: point-cloud snap off');if(dln){dln.snap=null;draw();}};
+$('dlnCloudChk').onchange=e=>{snapEnabled.cloud=e.target.checked;$('snapChk_cloud').checked=snapEnabled.cloud;hud(snapEnabled.cloud?'draw: snaps to point cloud when nothing else is under the cursor':'draw: point-cloud snap off');if(dln){dln.snap=null;draw();}};
 makeDraggable($('drawBox'),$('dlnTitle'),()=>document.querySelector('.stage').getBoundingClientRect());
 window.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&$('dlnScrim').classList.contains('show')){e.preventDefault();e.stopPropagation();$('dlnScrim').classList.remove('show');return;}
