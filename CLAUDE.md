@@ -177,9 +177,10 @@ first and follow it on every task in this repo.
 | 160 | 🍊 ORANGE | **☁ point cloud snap in the OSNAP box, for every snap tool, 2D and 3D** — owner: "on the osnap floating add pt cloud snap have it work on all tools". New **☁ point cloud** checkbox in `#snapBox` (`snapEnabled.cloud`, shown only while a cloud is loaded and shown; hidden for insert-on-line, which must stay on its own line). It is the last tier of both snap engines: `snapPoint` (2D: endpoint > intersection > midpoint > nearest > cloud) and `snap3D` (points/temp ends/offset ends > along lines > cloud), via `cloudSnapAt` (2D prefers a ground class-2 point; Z includes the cloud's Z adjustment and the smoothed ground Z when ☁ Smooth ground is on). So COGO pick, ⟋ TMP temp line (2D/3D), ⫴ XSEC alignment, ✎ DRAW (2D/3D) and ➕ Add new point after… (2D/3D) all snap to lidar points. The ✎ DRAW box's own cloud checkbox now drives the same flag (`dlnCloudSnap` removed). Cloud snaps have their own `type:'cloud'` with a dashed-ring marker and green highlight. `snap3D` now also obeys the endpoint/nearest checkboxes. The OSNAP box now shows in 3D for DRAW, temp line and Add-point (intersection/midpoint dimmed there), and it lifts above the ☁ panel when both are in the bottom-right corner (they overlapped). Verified headless with real mouse moves/clicks on a 300k-pt .las: COGO pick filled N/E/Z exactly from the class-2 lidar point (Z incl. +0.25 adj); unticking the box stopped the snap; temp line 2D and 3D, XSEC, DRAW 3D and Add-point 3D all snapped to the cloud with the cloud row highlighted; OSNAP box sits above the cloud panel; the build-158 3D temp/inverse test still passes; zero page errors. |
 | 161 | 🍓 STRAWBERRY | new **🪧 TSGN Rotation** tool — owner: write `TSGN <angle>` on every traffic sign so the Civil 3D block faces the drivers who read it, like 🧭 UGW→CPN (auto first, editable review, nothing written until Apply). Each sign keeps h = travel heading of the traffic it serves (math °, CCW from E); written angle = (sense·(h − zero)) mod 360, default 0 = faces traffic going S, CCW → (h − 270) mod 360, 2 decimals; 0-direction (S/N/E/W) and CCW/CW in the review, remembered in localStorage (`fbkTsgnSettings`). CL lines (`tsgnClLines`): figures whose code matches the glob (default `*CL`) in vertex order, plus *CL points with no B grouped by code in file order (split at gaps > 300). Nearest CL segment gives t and cross: two-way → sign serves the driver with it on the right (h = cross<0 ? t : −t); another CL parallel (|dot|>0.9) within the pair spacing (100) = divided road, one-way each, median on the driver's left; per-line override auto / two-way / one-way → / one-way ←. Flags (orange, listed first): farther than max (150) from every CL; within 1.5 of a two-way CL; intersection (another CL < max(1.6d, d+20) and |dot|<0.5, kept as `alt` for the ↔ button); existing angle > 30° off auto. Row: angle input (blank = skip), auto note (CL, distance, why), resulting description, ⟲ flip, ↔ cross street, 🎯 aim (click where drivers come FROM; 3D solves the 2×2 from P3 of sign/+1E/+1N on the sign's level plane), ⌖ zoom, ↺ auto. 👁 Preview hides the list, click a sign to return to its row, Esc returns. ↥ Upload icon (PNG/SVG of the block at rotation 0, kept in localStorage) + size slider. ↻ Re-run auto clears hand edits; setting changes keep them. Apply: one `saveState`, replaces the number right after TSGN (never stacks), logEdit per change, "written to N of M". `drawTsgn()` (2D and 3D, after `drawUgwPickRing`): pending angles during review/preview, otherwise every TSGN that already has an angle; post circle + face line toward approaching drivers + blue traffic arrow, in screen px; in 3D a post with a panel, red when the camera sees the face, grey from behind, painter-sorted. Verified headless with real clicks on a synthetic FBK: sign S of an eastbound CL 90, N 270, W of a northbound no-B CL 0, E 180; intersection flagged with cross-street alt 0; NBCL/SBCL 60 apart → median and outside NB signs 180, outside SB sign 0; far sign and existing `TSGN 45` flagged; flip, ↔, auto, 2D aim (from W → 90), 3D aim (from S → 180), preview click-back, one-way ← override, hand edit surviving a setting change, Re-run clearing it, icon upload; Apply then Apply again = identical (0 written); 🔎 Check codes leaves `TSGN 90.00` alone; N/CW convention gives the expected values and is stored; zero page errors. |
 | 162 | 🍑 PEACH | **🪧 TSGN Rotation: check each road's direction (one-way / two-way) in OpenStreetMap** — owner: "add check status of the direction of the road if it two or one way for the signs tool, see if the online map tool that free to find this out". New **🌐 Check road direction (OpenStreetMap)** button in the TSGN review (`tsgnCheckOsm`): one Overpass API query (free, no key; `overpass-api.de`, then `overpass.kumi.systems`, then `maps.mail.ru` as fallbacks, 30 s each) for every `highway` way in the box around the CL lines + 150 ft (`surveyToLL` corners; refused over ~7.5 mi), footways/paths/cycleways etc. dropped, geometry converted with `llToSurvey`. `tsgnOsmMatch`: samples every ~20 ft along each CL line; every OSM way within 60 ft and parallel (|dot|>0.8) gets a vote; ways covering ≥30 % of the line are candidates, the nearest on average wins. oneway=yes/1/true, junction=roundabout or highway=motorway → one-way, → when the OSM node order runs with the CL vertex order, ← when against; oneway=-1 → reversed; no/missing → two-way; reversible/alternating → left for the user; two opposite one-way ways with the CL roughly midway (both ≥5 ft, distance ratio ≤3) = divided road mapped as two carriageways → two-way (so a separately surveyed NBCL next to its own one-way way stays one-way). The result sets that line's road type (still editable) and shows under it in "CL lines & road type" (green, or orange for no match); the row's reason reads e.g. "one-way ← (OSM)"; a status line gives the counts and the © OpenStreetMap contributors (ODbL) credit. Hand edits on rows survive; a failed lookup shows a red message and changes nothing. The sandbox can't reach any Overpass server, so it was verified headless against a mocked Overpass reply built from the test FBK (ways 3–4 ft off the CLs): a one-way drawn against the RDCL → both RDCL signs 270 (westbound); a two-way residential + footway along AVCL → two-way (footway ignored); one-way NB/SB ways on the NBCL/SBCL pair → → and ←, angles unchanged (180/0); two opposite one-way ways either side of the single NSCL → two-way divided; all three servers failing → error shown, rows unchanged; a hand override after the check works; build-161 tests unchanged; zero page errors. Confirm with a real job in a browser. |
+| 163 | 🍌 BANANA | new **🏢 Building envelopes from the point cloud** (⬠ POLY → 🏢 Buildings…, or 🏢 Bldg on the ☁ panel) — owner: "build[,] select area using [POLY] and add to existing code BLD* for lidar data to extract the building envelope[;] look online for good code that does the job well." Researched the literature first (Zhang/Yan/Chen 2006 → Sampath & Shan → Awrangjeb; the same order ArcGIS's Regularize Building Footprint follows) and implemented that pipeline: class-6 (building) points inside the polygon — or, with no classification, every return more than `minH` above a lowest-return ground grid whose cell is smooth enough to be a roof rather than a canopy — are gridded, morphologically closed, hole-filled, split into 4-connected components (one per building, dropped under the smallest-building area or 25 points), traced around the filled cells, Douglas-Peucker simplified, **each edge re-fitted to the real lidar** (the band behind it is cut into one-cell slices and the outermost return of each slice taken, median of their offsets + a 1/(density×slice width) half-spacing correction — the grid outline alone sits about half a cell outside the truth), then **squared up**: dominant wall direction by a robust Hough-style scan (tent kernel, so a genuine diagonal wall can't drag it), refined off the lidar edge fits, every edge within the angle tolerance snapped to it or its right angles, same-direction neighbours merged, short non-snapping edges dropped as raster noise, and neighbouring edge lines re-intersected for the corners. Gated by a rectilinearity score R (|Σ L·e^i4θ|/ΣL ≥ 0.6 — a round tank is left as traced) and by a movement clamp (no corner further from the traced outline than 2× the point spacing, 2–5 ft; over that the squaring is thrown away and reported). Courtyards are kept as their own closed rings when they are ≥ 200 sq ft **and** something low was actually shot inside them (a dark-roof dropout has nothing in it, so it is filled). Corner Z from the eave (20th percentile of the roof points at that corner), the roof, the ground or a set value; an eave inset pushes every edge line in by the roof overhang and re-intersects (the lidar sees the roof, not the wall — default 0, so what you get is the roof edge unless you say otherwise). Preview in 2D and 3D with areas; ↓ Export DXF (layer BUILDING / BUILDING-COURTYARD); ＋ Add as linework writes one closed figure per building, `BLD1 B … BLD1 CLS`, **numbered on past any BLD<n> already in the job** (a courtyard is `BLD1C1`), as NEZ points at the end of the FBK, one `saveState` so Ctrl+Z undoes. Verified in a real headless browser against synthetic lidar with known ground truth at both ends of real aerial density: at 1.5 pts/ft² a 60×40 ft building rotated 18° and a 50×30 ft one at 45° each come out with **exactly 4 corners, 0.11–0.32 ft corner error, area within 1.4 %, dominant direction within 0.3°**, and an L-shaped building with exactly 6; at 0.35 pts/ft² (USGS 3DEP-like) the same three come out with the right corner counts, 0.12–0.82 ft corner error and area within 2.6 %. A donut building recovered its 24×24 ft courtyard; a 12×12 ft shed was correctly dropped by the area filter; class-5 trees were ignored. Real-UI run (mouse-drawn polygon, real clicks): the dialog opens, eave inset 1.25 ft shrinks the outline by 393 sq ft and grows the courtyard by 126 (both as predicted), all four Z modes work, the DXF downloads, ＋ Add makes BLD1 + BLD1C1 as closed figures, a second run starts at BLD2, Ctrl+Z undoes, the FBK export carries the NEZ lines, Esc/Clear/backdrop/drag all behave, the letter-key tool shortcuts are suppressed while the dialog is open, and contours/crown/snap still run on the same cloud — zero console errors throughout. Parameter defaults were calibrated by sweep, not guessed: min points per cell 1 with a cell ≈2× the measured point spacing beat every alternative at both densities (min points 2 at the finer cell left 7–19 false corners on sparse data). One tried-and-rejected idea is recorded: a 3×3 majority filter on the occupancy grid, which erodes the shape and cost 7–23 % of area. **Known limit, by design:** with no class 6, a tree touching or overhanging a roof corrupts that part of the outline (the roughness test can only reject the rough cells) — the movement clamp then refuses to square it and says so, rather than inventing a wall. |
   - Suggested next fruits to rotate through:
-    🍌 BANANA, 🍇 GRAPE,
-    🍊 ORANGE, 🍓 STRAWBERRY, 🍑 PEACH.
+    🍇 GRAPE, 🍊 ORANGE,
+    🍓 STRAWBERRY, 🍑 PEACH, 🍒 CHERRY.
 
 ## Knockdown behavior (⚙ button → `applyKnockdown()`, per-marker-segment + REF-vs-Standard ask build 86, per-marker-key code fallback build 88, forward-vs-nearest L/R conflict flagging build 89, REF-default + bulk-select review build 90, unknown-side ask build 92 REMOVED build 103 — see below, control-token bake ordering build 101, multi-code segment isolation build 102, single-point manual REF pick build 105, automatic REF1 outermost-vertical-only adjustment build 106)
 
@@ -3927,6 +3928,107 @@ first and follow it on every task in this repo.
   load→edit→`buildLinework()` cycle performed around an open/close of the
   Help modal produced the correct figure count with zero console errors
   beyond the pre-existing, already-documented map-tile network block.
+
+## Building envelopes from the point cloud (`bldCompute`/`bldRegularize`/`bldRefineRing`, ⬠ POLY → 🏢 Buildings… / ☁ panel → 🏢 Bldg, build 163)
+
+- Pulls building outlines out of the lidar inside a ⬠ POLY polygon and adds them
+  as closed `BLD*` figures. The pipeline is the one the literature settles on
+  (Zhang/Yan/Chen 2006 → Sampath & Shan boundary extraction/regularization →
+  Awrangjeb outline regularization), which is also the order ArcGIS's Regularize
+  Building Footprint follows:
+  1. **Candidate points** — ASPRS **class 6** inside the polygon (shown classes
+     only). With no classification in the file, **height above the ground**:
+     every return more than `minH` (default 8 ft) above a lowest-return ground
+     grid (`cloudDEM`), keeping only cells smooth enough to be a roof — per-cell
+     Z spread ≤ `rough` (2.5 ft) and the 3×3 neighbourhood spread ≤ 3×`rough`.
+  2. **Occupancy grid** — a cell counts when it holds `minPts` candidate points;
+     morphological closing (dilate→erode, `close` cells) bridges the gaps between
+     roof returns.
+  3. **Holes** — the empty cells are flood-filled from the border; an enclosed
+     region is kept as a **courtyard** only if it is ≥ `BLD_MIN_HOLE` (200 sq ft)
+     **and** at least 2 of its cells hold a return well below the surrounding
+     roof. Anything else (a dark or wet roof, a skylight array, a shadowed patch)
+     is a dropout and gets filled.
+  4. **Segmentation** — 4-connected components, one per building; dropped below
+     `minArea` or `BLD_MIN_PTS` (25 points, the floor below which four edges
+     can't be fitted). Under `BLD_LOWCONF` (60) it is flagged low confidence.
+  5. **Boundary trace** (`bldTraceRings`) — every cell side whose neighbour is
+     empty becomes a directed edge with the building **on its left**, chained at
+     the grid corner nodes (right-turn rule at a diagonal pinch). Exact,
+     rectilinear, and it gives the hole rings for free with the same
+     building-on-the-left invariant, so a courtyard needs no special casing.
+  6. **Simplify** — collinear collapse, Douglas-Peucker at `max(simp, 1.3·cell)`
+     (it has to be allowed to cut the staircase of a rotated building, or every
+     step survives as a false corner), then short jogs collapsed onto their
+     midpoints.
+  7. **Edge re-fit** (`bldSliceMax`) — the grid outline sits about half a cell
+     outside the truth, so each edge is re-fitted to the real lidar: the band
+     behind it is cut into slices one cell wide, the **outermost return of each
+     slice** is taken (that is where the roof really ends), and the edge is set
+     at the **median** of their offsets plus a `1/(density × slice width)`
+     correction — the expected depth of the outermost point of a Poisson slice,
+     which was worth 5–6 % of area in testing. A non-snapped edge gets its
+     direction from a total-least-squares fit through those same points.
+  8. **Regularize** (`bldRegularize`) — dominant wall direction from a robust
+     Hough-style scan at 0.1° (tent kernel of half-width `regTol`, so an edge
+     nowhere near a right angle simply doesn't vote), **refined** from the
+     lidar edge fits of the snapped edges (the traced outline's own angles are
+     biased by the ragged occupancy edge, and re-scanning an already-snapped
+     outline just confirms itself — this refinement is what takes the direction
+     from ~1–4° out to under 0.3°). Edges within `regTol` snap to that direction
+     or its right angles; same-direction neighbours merge; a short edge that
+     would **not** snap is raster noise and is dropped so its neighbours' lines
+     meet; the remaining edge lines are re-intersected for the corners. The whole
+     pass runs twice, the second from an outline whose jogs are gone.
+  9. **Eave inset** — every edge line pushed in by `inset` ft and re-intersected.
+     The lidar sees the **roof**: an overhang reads 1–3 ft outside the wall. The
+     default is **0**, so what comes out is the roof edge unless the user says
+     otherwise (the literature is clear that a constant inset is wrong on a gable
+     end anyway, so this is a stated choice, not a silent correction). The same
+     `+inset` enlarges a courtyard, which is correct — `−m` is into the building
+     for an outer ring and for a hole ring alike.
+- **Two safety nets, both reported rather than silent.** The squaring is thrown
+  away and the plain traced outline kept when either fires:
+  - **Rectilinearity** `R = |Σ L·e^{i4θ}| / Σ L` below `BLD_RECT_GATE` (0.6) —
+    1 for a true rectangle, →0 for a circle. A round tank has no right angles to
+    snap to and is left as traced.
+  - **Movement clamp** — no corner may end further from the traced outline than
+    `2 × point spacing` (clamped 2–5 ft), Esri's `tolerance` in effect. This is
+    what catches a roof whose outline is genuinely corrupted (a tree overhanging
+    it in the no-classification path): it refuses to square it and says so,
+    instead of inventing a wall.
+- **Output** — `＋ Add as linework` writes one closed figure per building,
+  `BLD1 B … BLD1 CLS`, as `NEZ` points (`srcLine:-1`, exported at the end of the
+  FBK), under one `saveState` so Ctrl+Z undoes the lot. The code index
+  **continues past any `BLD<n>` already in the job** (`bldNextIndex`), which is
+  the "add to the existing BLD*" half of the request; a courtyard is its own
+  closed figure coded `BLD1C1`. `↓ Export DXF` writes closed 3D polylines on
+  layers `BUILDING` / `BUILDING-COURTYARD`. Corner Z comes from the eave (20th
+  percentile of the roof points within `max(3, 2·cell)` of the corner — the
+  default), the roof (one level per building), the ground (`cloudDEM`) or a set
+  value. The ☁ Smooth ground checkbox only feeds the **ground** grid; roof points
+  are always used as shot.
+- **Defaults were calibrated, not guessed** (sweep over min points × cell at
+  1.5 and 0.35 pts/ft²): **min points per cell 1**, **cell ≈ 2× the measured
+  point spacing** (`bldSuggestCell` measures it from the real occupied roof area,
+  not the polygon area). Min points 2 at a finer cell looks reasonable and is
+  much worse — it rejects about half the boundary cells and left 7–19 false
+  corners on sparse data. A 3×3 majority filter on the occupancy grid was tried
+  and rejected: it erodes the shape and cost 7–23 % of area.
+- **Accuracy to expect.** Sampath & Shan's result is that boundary uncertainty is
+  linearly proportional to point spacing, and that is what the tests show: at
+  1.5 pts/ft² corners land within 0.11–0.32 ft and area within 1.4 %; at
+  0.35 pts/ft² within 0.12–0.82 ft and 2.6 %. The **eave bias is larger than any
+  of that**, so this is a roof-edge envelope, not a survey-grade wall.
+- **Known limits, deliberate:** a tree touching or overhanging a roof corrupts
+  that part of the outline in the no-classification path (with class 6 it is a
+  non-issue — the tree is class 5); attached buildings (townhouses, strip malls)
+  come out as one blob, since splitting them needs roof-plane growing or a
+  height-step split that this build doesn't do; only **one** dominant direction
+  per building is found, so a wing at 45° to the main block keeps its own
+  free-fitted edges rather than a second frame. The LAS return-number fields
+  (a strong canopy discriminator) aren't stored by this app's loader, so the
+  roughness test stands in for them.
 
 ## Trimble .job files (`parseTrimbleJob`/`jobToFbk`/`openJobView`, build 128)
 

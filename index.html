@@ -307,7 +307,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="asBtn" title="Restore work auto-saved in this browser (last 5 jobs)">🕘 Restore</button>
     <button class="btn ghost" id="helpBtn" title="Help — quick start, tool reference, description-key codes, and the built-in curb cross-section database">❓ Help</button>
     <button class="btn gold sideToggle" id="sideToggleBtn" title="Show inspector">☰ Inspector</button>
-    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍑 PEACH</span>
+    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍌 BANANA</span>
   </div>
 
   <div class="main">
@@ -375,7 +375,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
         <div class="dlnRow"><span title="How many of the loaded points are drawn (display only — snapping in 2D, POLY and XSEC use them all)">Shown</span><input type="range" id="cbDens" min="1" max="100" step="1" value="10"><span id="cbDensV">10%</span></div>
         <div class="dlnRow"><label title="Smooth out lidar ground noise: on = use the smoothing set in 📊 Fit / 📈 Profile (or Auto-fit's pick), off = raw lidar. Also smooths the Z you get when snapping to the cloud, and the view: in 3D (and elevation colours) ground points are drawn on a smoothed surface over the same radius and low noise is hidden"><input type="checkbox" id="cbSmooth">Smooth ground</label><span id="cbSmoothV" style="font-weight:400"></span></div>
         <div class="dlnRow" title="How the view smooths the ground. Edge-preserving (curb-aware, point by point): every ground point gets its own robust local plane fitted only from ground within about a curb height of it, so the gutter is fitted from gutter points and the boulevard from boulevard points — the curb stays a sharp step and the low side no longer rises toward it; lidar returns on the curb face are snapped to the nearer side. Curb ≈: the typical curb height (0.5 ft); ground that differs by more than ~0.6 × this is treated as the other side of an edge — lower keeps smaller steps, higher smooths more. Gaussian: a plain soft blur (rounds curbs off). Files without a ground class use the grid version (bilateral filter)"><label style="font-weight:400">style <select id="cbSmStyle"><option value="edge" selected>edge-preserving (keeps curbs)</option><option value="soft">Gaussian (soft)</option></select></label><label style="font-weight:400">curb ≈ <input type="number" id="cbSmAng" value="0.5" min="0.1" max="3" step="0.05" placeholder="0.5" style="width:52px">ft</label></div>
-        <div class="dlnRow"><label class="file cbFile" title="Add more .laz / .las files to the loaded cloud">＋ Add files<input type="file" id="lazAddInput" accept=".laz,.las" multiple></label><button id="cbCtr" title="Contours: draw a polygon (or use the last one) and make contour lines from the lidar inside it">〰 Contours</button><button id="cbSurf" title="Surface: draw a polygon (or use the last one) and make a LandXML TIN surface from the lidar inside it">△ Surface</button><button id="cbCrown" title="Road crown: draw a polygon (or use the last one) around a road and find its crown line in the lidar">〽 Crown</button><button id="cbFit" title="Fit report: how well the survey shots sit on the point cloud (vertical differences, by code, outliers, estimated shift)">📊 Fit</button><button id="cbSettings" title="Elevation adjustment, coordinate system, colour, classes">⚙ Settings</button><button id="cbHide" title="Hide this panel (☁ Cloud shows it again)">✕</button></div>
+        <div class="dlnRow"><label class="file cbFile" title="Add more .laz / .las files to the loaded cloud">＋ Add files<input type="file" id="lazAddInput" accept=".laz,.las" multiple></label><button id="cbCtr" title="Contours: draw a polygon (or use the last one) and make contour lines from the lidar inside it">〰 Contours</button><button id="cbSurf" title="Surface: draw a polygon (or use the last one) and make a LandXML TIN surface from the lidar inside it">△ Surface</button><button id="cbCrown" title="Road crown: draw a polygon (or use the last one) around a road and find its crown line in the lidar">〽 Crown</button><button id="cbBld" title="Building envelopes: draw a polygon (or use the last one) and pull the building outlines out of the lidar inside it">🏢 Bldg</button><button id="cbFit" title="Fit report: how well the survey shots sit on the point cloud (vertical differences, by code, outliers, estimated shift)">📊 Fit</button><button id="cbSettings" title="Elevation adjustment, coordinate system, colour, classes">⚙ Settings</button><button id="cbHide" title="Hide this panel (☁ Cloud shows it again)">✕</button></div>
       </div>
       <div class="vex" id="vex">
         <span class="dragGrip" id="vexGrip" title="Drag to move · double-click to put it back">⠿</span><span>VERT&nbsp;EXAG</span><input type="range" id="vexR" min="1" max="12" step="0.5" value="3">
@@ -784,6 +784,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
       <button class="btn ghost" id="polyCtr" title="Make contour lines from the lidar points inside this polygon">〰 Contours…</button>
       <button class="btn ghost" id="polySurf" title="Make a LandXML TIN surface from the lidar points inside this polygon, with noise smoothing">△ Surface…</button>
       <button class="btn ghost" id="polyCrown" title="Find the road crown (the high line down the middle of a crowned road) in the lidar inside this polygon">〽 Crown…</button>
+      <button class="btn ghost" id="polyBld" title="Pull the building envelopes (outlines) out of the lidar inside this polygon and add them as BLD* linework">🏢 Buildings…</button>
       <button class="btn ghost" id="polyUsgs" title="Download free public USGS 3DEP lidar for the area inside this polygon into the app as a point cloud (surface, contours, XSEC, fit report and exports all work on it)">🛰 USGS lidar…</button>
       <button class="btn ghost" id="polyG3d" title="View Google's photorealistic 3D mesh for this polygon with your survey on top — view only, nothing is saved or exported (Google's terms)">🌐 Google 3D…</button>
       <button class="btn gold" id="polyExport">↓ Export CSV</button>
@@ -929,6 +930,52 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
       <button class="btn ghost" id="crClear" title="Remove the crown lines from the drawing">Clear crown lines</button>
       <button class="btn ghost" id="crCancel" title="Close — the crown lines stay on the drawing until cleared">Close</button>
       <button class="btn gold" id="crCreate">＋ Add as linework</button>
+    </div>
+  </div>
+</div>
+
+<div class="scrim" id="bldScrim">
+  <div class="modal wide">
+    <h4>🏢 Building Envelopes from the Point Cloud</h4>
+    <div id="bldInfo" style="font:11px var(--mono);color:var(--mut);margin-bottom:10px"></div>
+    <div class="field3">
+      <div class="field"><label>Building points</label><select id="bldSrc">
+        <option value="cls">Building class (6)</option>
+        <option value="hag">Height above the ground (no class 6)</option></select></div>
+      <div class="field"><label>Grid cell (ft)</label><input type="number" id="bldCell" value="2" min="0.5" step="0.5"></div>
+      <div class="field"><label>Min points per cell</label><input type="number" id="bldMinPts" value="1" min="1" step="1"></div>
+    </div>
+    <div class="field3">
+      <div class="field"><label>Close gaps (cells)</label><input type="number" id="bldClose" value="1" min="0" max="6" step="1"></div>
+      <div class="field"><label>Smallest building (sq ft)</label><input type="number" id="bldMinArea" value="300" min="0" step="50"></div>
+      <div class="field"><label>Simplify (ft, 0 = off)</label><input type="number" id="bldSimp" value="2" min="0" step="0.5"></div>
+    </div>
+    <div class="field3" id="bldHagRow">
+      <div class="field"><label>Min height above ground (ft)</label><input type="number" id="bldMinH" value="8" min="1" step="1"></div>
+      <div class="field"><label>Max roof roughness (ft)</label><input type="number" id="bldRough" value="2.5" min="0.1" step="0.5"></div>
+    </div>
+    <label style="display:flex;align-items:center;gap:6px;font-size:12px" title="Square the outline up: the dominant wall direction is found from the edge lengths (every edge counted mod 90°), and any edge within the angle tolerance of it (or of its right angles) is snapped to exactly that direction, then neighbouring edges are re-intersected to give the corners. An edge further off than the tolerance (a genuine diagonal wall) keeps its own direction. Untick for the raw traced outline."><input type="checkbox" id="bldReg" checked>Square up to the dominant wall direction, within <input type="number" id="bldRegTol" value="20" min="1" max="44" step="1" style="width:56px;text-align:center">°</label>
+    <div class="field3" style="margin-top:8px">
+      <div class="field"><label>Eave inset (ft, 0 = roof edge)</label><input type="number" id="bldInset" value="0" min="0" step="0.25"></div>
+      <div class="field"><label>Corner elevation from</label><select id="bldZ">
+        <option value="eave">Eave (lowest roof points at the corner)</option>
+        <option value="roof">Roof (one level per building)</option>
+        <option value="gnd">Ground under the corner</option>
+        <option value="fix">A set elevation</option></select></div>
+      <div class="field" id="bldZFixRow"><label>Set elevation (ft)</label><input type="number" id="bldZFix" value="0" step="0.1"></div>
+    </div>
+    <label id="bldSmRow" style="display:flex;align-items:center;gap:6px;font-size:11px" title="Use the lidar as smoothed by ☁ Smooth ground for the GROUND grid (the height-above-ground test and ground corner elevations). Roof points are always used as shot."><input type="checkbox" id="bldSm">Use the smoothed lidar (☁ Smooth ground) for the ground<span id="bldSmV" style="font:11px var(--mono);color:var(--mut)"></span></label>
+    <div class="field3" style="margin-top:8px">
+      <div class="field"><label>Figure code</label><input type="text" id="bldCode" value="BLD" autocomplete="off"></div>
+      <div class="field"><label>First point #</label><input type="number" id="bldStart" step="1"></div>
+    </div>
+    <div class="hint" style="margin-top:6px">The building points inside the polygon are put on a square grid (a cell counts when it holds at least the minimum points), small gaps between roof returns are closed, interior holes are filled, and each separate blob bigger than the smallest-building area becomes one envelope. Its outline is traced around the filled cells, simplified (Douglas-Peucker), and each edge is then re-fitted to the real lidar — the outermost returns along that edge — so the wall lands where the roof actually ends rather than on the grid. <b>Square up</b> snaps the edges to the building's own dominant direction and re-intersects them for clean right-angle corners. Nothing is written until ＋ Add as linework, which makes one closed figure per building (<b>CODE1 B … CODE1 CLS</b>, numbered on from any CODE<i>n</i> already in the job) as NEZ points, exported at the end of the FBK; Ctrl+Z undoes. Remember the lidar sees the <b>roof</b>: an overhanging eave reads 1–3 ft outside the wall — the eave inset pulls every edge in by that much.</div>
+    <div id="bldMsg" style="font-size:11px;color:var(--ink);margin-top:8px;line-height:1.5"></div>
+    <div class="row">
+      <button class="btn ghost" id="bldClear" title="Remove the building envelopes from the drawing">Clear buildings</button>
+      <button class="btn ghost" id="bldCancel" title="Close — the envelopes stay on the drawing until cleared">Close</button>
+      <button class="btn ghost" id="bldDxf" title="Write the envelopes to a DXF (closed 3D polylines on layer BUILDING)">↓ Export DXF</button>
+      <button class="btn gold" id="bldCreate">＋ Add as linework</button>
     </div>
   </div>
 </div>
@@ -1221,7 +1268,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const FRUITS=['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍌','🍐','🥥'];
 // VERSION MARKER — bumped on every push so you can confirm the page isn't cached.
 // If the badge below matches what Claude said it pushed, you have the latest build.
-const VERSION={fruit:'🍑',name:'PEACH',build:162};
+const VERSION={fruit:'🍌',name:'BANANA',build:163};
 function randomFruit(){return FRUITS[Math.floor(Math.random()*FRUITS.length)];}
 function rotateFruit(){const badge=$('fruitBadge');badge.style.transform='rotate(360deg)';setTimeout(()=>{badge.style.transform='rotate(0deg)';},200);}
 function showVersion(){const b=$('fruitBadge');b.textContent=`${VERSION.fruit} ${VERSION.name}`;b.title=`Build ${VERSION.build} · ${VERSION.name} — if this matches what Claude pushed, you're on the latest (no cache)`;}
@@ -4459,7 +4506,7 @@ function draw2D(){
   if(showArrows)drawArrows((E,N)=>W2S(E,N));
   drawCircles((E,N)=>W2S(E,N));
   PTS.forEach((p,i)=>{const[x,y]=W2S(p.E,p.N);if(x<-20||x>w+20||y<-20||y>h+20)return;drawPt(p,i,x,y);});
-  drawSurfPreview();drawContours((E,N)=>W2S(E,N),false);drawCrowns((E,N)=>W2S(E,N),false);drawFitMarkers((E,N)=>W2S(E,N),false);drawProfMap((E,N)=>W2S(E,N),false);drawPoly();drawXs();drawTempLines((E,N)=>W2S(E,N),false);drawInverse((E,N)=>W2S(E,N));drawSelFig();drawFlash();drawUgwPickRing();drawTsgn();drawOrdPick((E,N)=>W2S(E,N));drawNpAdd((E,N)=>W2S(E,N));drawDrawLine((E,N)=>W2S(E,N));drawMapError();drawSnapMarker();drawCircleCtrPick((E,N)=>W2S(E,N));drawRefKdPick((E,N)=>W2S(E,N));
+  drawSurfPreview();drawContours((E,N)=>W2S(E,N),false);drawCrowns((E,N)=>W2S(E,N),false);drawBldgs((E,N)=>W2S(E,N),false);drawFitMarkers((E,N)=>W2S(E,N),false);drawProfMap((E,N)=>W2S(E,N),false);drawPoly();drawXs();drawTempLines((E,N)=>W2S(E,N),false);drawInverse((E,N)=>W2S(E,N));drawSelFig();drawFlash();drawUgwPickRing();drawTsgn();drawOrdPick((E,N)=>W2S(E,N));drawNpAdd((E,N)=>W2S(E,N));drawDrawLine((E,N)=>W2S(E,N));drawMapError();drawSnapMarker();drawCircleCtrPick((E,N)=>W2S(E,N));drawRefKdPick((E,N)=>W2S(E,N));
 }
 function draw3D(){
   const w=cv.width/devicePixelRatio,h=cv.height/devicePixelRatio;ctx.clearRect(0,0,w,h);
@@ -4472,7 +4519,7 @@ function draw3D(){
     ctx.moveTo(a[0],a[1]);ctx.lineTo(c[0],c[1]);}
   ctx.stroke();
   drawCloud();
-  drawContours((E,N,Z)=>P3(E,N,Z),true);drawCrowns((E,N,Z)=>P3(E,N,Z),true);drawFitMarkers((E,N,Z)=>P3(E,N,Z),true);drawProfMap((E,N,Z)=>P3(E,N,Z),true);
+  drawContours((E,N,Z)=>P3(E,N,Z),true);drawCrowns((E,N,Z)=>P3(E,N,Z),true);drawBldgs((E,N,Z)=>P3(E,N,Z),true);drawFitMarkers((E,N,Z)=>P3(E,N,Z),true);drawProfMap((E,N,Z)=>P3(E,N,Z),true);
   // figures in 3D
   ctx.lineWidth=1.5;const figs3=figures();figs3.forEach(f=>strokeFigure(f,(E,N,Z)=>P3(E,N,Z)));
   drawConnectLinks(figs3,(E,N,Z)=>P3(E,N,Z));
@@ -6252,7 +6299,7 @@ const HELP_TOOLBAR=[
   ['📂 Job','Trimble job viewer: every point record (code edits, deletes, raw HA/VA/SD, target height), station setups and field notes. Click a point row to zoom to it.'],
   ['↥ Import CSV','Import a comma-delimited PNEZD file (point#, N, E, Z, description) — a header row is auto-detected, points are appended to whatever is loaded.'],
   ['☁ Load LAZ/LAS','Load a lidar point cloud (.laz or .las, LAS 1.0–1.4). It reads the file\'s own coordinate system (WKT or GeoTIFF keys — e.g. MnTopo\'s UTM zone 15N metres) and converts the points to Ramsey County ft so they land on the survey; with no coordinate system in the file it guesses (UTM 15N, as-is, or metres→ft), and you can change it or add an E/N shift. It also asks for the elevation adjustment (added to every lidar Z — <i>Suggest from survey</i> compares your shots with the nearest lidar ground point), colour (elevation / intensity / RGB / class), point size and which classes show. Pick one file or many at once (all the tiles of a job load into one cloud; ＋ Add files in the ☁ panel adds more later); over 8 million points in total, every file is thinned evenly on load. The floating ☁ panel\'s <i>Shown</i> slider sets how many of the loaded points are drawn (default 10%). The cloud is view-only — never exported in the FBK/CSV/DXF.'],
-  ['☁ Cloud','Reopen the point cloud settings (elevation adjustment, units, colour, classes) or unload it, and show the floating ☁ panel (density slider, ＋ Add files). 📊 Fit (in the ☁ panel) reports how well the survey shots sit on the lidar: elevation differences (median, RMS, spread, % within tolerance), by code, the worst shots, an estimated vertical and horizontal offset of the cloud with Apply buttons, coloured rings on the drawing, CSV and printable report. 🎨 Colour from aerial photo gives every point the colour of the aerial pixel under it (county → Esri → USGS NAIP), with pixel size, area, brightness / contrast / saturation and what to do with points that have no photo. Smooth ground (edge-preserving) fits every ground point from ground within about the curb height (curb ≈, default 0.5 ft) so curbs stay sharp steps and the gutter doesn\'t rise toward the curb; curb-face returns are snapped to a side. 〽 Crown finds the road crown inside a polygon (the high line where the road falls away to a curb on both sides) and can add it as linework.'],
+  ['☁ Cloud','Reopen the point cloud settings (elevation adjustment, units, colour, classes) or unload it, and show the floating ☁ panel (density slider, ＋ Add files). 📊 Fit (in the ☁ panel) reports how well the survey shots sit on the lidar: elevation differences (median, RMS, spread, % within tolerance), by code, the worst shots, an estimated vertical and horizontal offset of the cloud with Apply buttons, coloured rings on the drawing, CSV and printable report. 🎨 Colour from aerial photo gives every point the colour of the aerial pixel under it (county → Esri → USGS NAIP), with pixel size, area, brightness / contrast / saturation and what to do with points that have no photo. Smooth ground (edge-preserving) fits every ground point from ground within about the curb height (curb ≈, default 0.5 ft) so curbs stay sharp steps and the gutter doesn\'t rise toward the curb; curb-face returns are snapped to a side. 〽 Crown finds the road crown inside a polygon (the high line where the road falls away to a curb on both sides) and can add it as linework. 🏢 Bldg pulls the building envelopes (outlines) out of the lidar inside a polygon and can add them as BLD* linework.'],
   ['⊡ Fit','Frame the whole survey (F).'],
   ['↻ Refresh','Force a full rebuild of the linework and curb offset lanes from the current point data — use if the drawing (especially the green offset lines) looks stale after an edit.'],
   ['↶ Undo / ↷ Redo','Step edit history back/forward (Ctrl+Z / Ctrl+Y) — covers point moves, code edits, deletes, Knockdown, UGW→CPN, and inserts.'],
@@ -6282,7 +6329,7 @@ const HELP_CANVAS_TOOLS=[
   ['⊙ CTR','Place a new point at the circumcircle center of 3 clicked points, or of an existing CIR-coded line\'s own first 3 vertices.'],
   ['⟋ TMP','Temp line (L) — click two spots (full snap) to draw a dashed construction line for computing. Works in 3D too: snaps to points, lines, offset lanes and other temp lines; a free click lands on the level plane at the start point\'s elevation; a drag orbits. It snaps like any other line, so two temp lines give an intersection to place a point on. Click it (SEL) to see bearing/length, edit its ends (or azimuth + length), and create points along it — divide, every interval, or at a distance, with an optional offset and code; tick “make linework” to give the new points B/E so they draw a line. Temp lines are not exported.'],
   ['✎ DRAW','Draw line (D): asks for the figure code (plus optional extra text for the first point, e.g. a curb code) and the first point #. Click points in 2D or 3D — clicks snap to existing points and lines and take their elevation; a free click uses the Z in the floating box (in 3D it lands on that elevation). Dragging still pans (2D) / orbits (3D). The floating box puts BC / OC / EC on the last vertex, ↶ Undo (Backspace) removes it, End (Enter) writes E on the last point, Close writes CLS. The first point gets B. The vertices become new NEZ points written at the end of the FBK (numbers in use are skipped); Ctrl+Z undoes the whole line.'],
-  ['⬠ POLY','Polygon select (Y): click the corners; double-click, Enter or click the first corner to close (Backspace removes the last corner, Esc cancels). Then choose lidar points (shown classes, optional minimum spacing, numbering and description) and/or survey points inside, and export them as a PNEZD CSV — lidar Z includes the elevation adjustment. 〰 Contours… (also 〰 Contours in the ☁ panel) makes contour lines from the lidar inside the polygon: interval, major every N, grid cell, average/lowest, gap filling, smoothing, simplify; preview in 2D/3D, ↓ Export DXF (CONTOUR-MAJOR/MINOR) or ＋ Add as linework (NEZ points, one B…E / CLS line per contour). △ Surface… (also △ Surface in the ☁ panel) makes a LandXML 1.2 TIN surface from the lidar inside the polygon, with noise control: grid spacing, median/average/lowest per cell, spike removal, smoothing passes, gap filling; Surface type Adaptive TIN (default — keeps grid points only where the ground changes, within a vertical tolerance, so breaks stay sharp and flat ground uses few triangles) or Uniform grid; shaded preview with the TIN wireframe; ↓ Export LandXML for Civil 3D. 🛰 USGS lidar… downloads the free USGS 3DEP lidar inside the polygon as the point cloud; 🌐 Google 3D… shows Google\'s photorealistic 3D mesh for the polygon with your survey on top (view only — nothing is saved or exported).'],
+  ['⬠ POLY','Polygon select (Y): click the corners; double-click, Enter or click the first corner to close (Backspace removes the last corner, Esc cancels). Then choose lidar points (shown classes, optional minimum spacing, numbering and description) and/or survey points inside, and export them as a PNEZD CSV — lidar Z includes the elevation adjustment. 〰 Contours… (also 〰 Contours in the ☁ panel) makes contour lines from the lidar inside the polygon: interval, major every N, grid cell, average/lowest, gap filling, smoothing, simplify; preview in 2D/3D, ↓ Export DXF (CONTOUR-MAJOR/MINOR) or ＋ Add as linework (NEZ points, one B…E / CLS line per contour). △ Surface… (also △ Surface in the ☁ panel) makes a LandXML 1.2 TIN surface from the lidar inside the polygon, with noise control: grid spacing, median/average/lowest per cell, spike removal, smoothing passes, gap filling; Surface type Adaptive TIN (default — keeps grid points only where the ground changes, within a vertical tolerance, so breaks stay sharp and flat ground uses few triangles) or Uniform grid; shaded preview with the TIN wireframe; ↓ Export LandXML for Civil 3D. 🏢 Buildings… (also 🏢 Bldg in the ☁ panel) pulls the building envelopes out of the lidar inside the polygon: the building-class (6) points — or, with no classification, everything a set height above the ground that is smooth enough to be a roof rather than a tree — are gridded, grouped into one blob per building, traced, simplified, each edge re-fitted to the outermost real returns along it, and squared up to the building\'s own dominant wall direction; courtyards big enough to have something shot inside them are kept as their own rings. Corner elevations from the eave, the roof, the ground or a set value, an eave inset for the roof overhang, preview in 2D/3D, ↓ Export DXF (layer BUILDING) or ＋ Add as linework (one closed figure per building, BLD1 B … BLD1 CLS, numbering on past any BLD<i>n</i> already in the job). 🛰 USGS lidar… downloads the free USGS 3DEP lidar inside the polygon as the point cloud; 🌐 Google 3D… shows Google\'s photorealistic 3D mesh for the polygon with your survey on top (view only — nothing is saved or exported).'],
   ['⫴ XSEC','Cross sections from the point cloud (X): click the alignment points (2D, with snap; double-click / Enter finishes) — or select a line first and use it. Set the section width (total, centred), the interval along the line, the point spacing across, the search radius and how Z is taken (nearest / average / lowest lidar point, ground class only by default). Preview the sections, then ＋ Create points (new NEZ points, one B…E line per section, at the end of the FBK; Ctrl+Z undoes) and/or ↓ Export CSV.'],
   ['➤ DIR','Toggle direction arrows on the linework (A).'],
   ['🗺 MAP','Toggle the aerial imagery background (2D only).'],
@@ -6505,7 +6552,7 @@ window.addEventListener('keydown',e=>{
   // undo/redo shortcuts
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();performUndo();return;}
   if((e.ctrlKey||e.metaKey)&&(e.key.toLowerCase()==='y'||e.shiftKey&&e.key.toLowerCase()==='z')){e.preventDefault();performRedo();return;}
-  if($('tsgnScrim').classList.contains('show')||$('scrim').classList.contains('show')||$('helpScrim').classList.contains('show')||$('jobScrim').classList.contains('show')||$('unkdReportScrim').classList.contains('show')||$('kdReviewScrim').classList.contains('show')||$('refKdScrim').classList.contains('show')||$('codeChkScrim').classList.contains('show')||$('lazScrim').classList.contains('show')||$('polyScrim').classList.contains('show')||$('dlnScrim').classList.contains('show')||$('xsScrim').classList.contains('show')||$('ctrScrim').classList.contains('show')||$('surfScrim').classList.contains('show')||$('crScrim').classList.contains('show')||($('fitScrim').classList.contains('show')&&!$('fitScrim').classList.contains('panelMode')))return;
+  if($('tsgnScrim').classList.contains('show')||$('scrim').classList.contains('show')||$('helpScrim').classList.contains('show')||$('jobScrim').classList.contains('show')||$('unkdReportScrim').classList.contains('show')||$('kdReviewScrim').classList.contains('show')||$('refKdScrim').classList.contains('show')||$('codeChkScrim').classList.contains('show')||$('lazScrim').classList.contains('show')||$('polyScrim').classList.contains('show')||$('dlnScrim').classList.contains('show')||$('xsScrim').classList.contains('show')||$('ctrScrim').classList.contains('show')||$('surfScrim').classList.contains('show')||$('crScrim').classList.contains('show')||$('bldScrim').classList.contains('show')||($('fitScrim').classList.contains('show')&&!$('fitScrim').classList.contains('panelMode')))return;
   if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();
   if(k==='v')setMode('sel');else if(k==='m')setMode('move');else if(k==='p')setMode('pan');
   else if(k==='z')setMode('zoom');else if(k==='o')setMode('orbit');else if(k==='i')setMode('inv');
@@ -7108,7 +7155,7 @@ function polyClick(sx,sy){const P=polyTool,now=performance.now();
   hud(`polygon: ${P.pts.length} corner(s)${P.pts.length>=3?' · double-click / Enter / click the first corner to close':''}`);draw();}
 function closePoly(){const P=polyTool;if(!P)return;if(P.pts.length<3){hud('a polygon needs at least 3 corners');return;}
   polyShape=P.pts.slice();polyTool=null;$('tPoly').classList.remove('on');draw();
-  if(polyThen==='ctr'){polyThen=null;openCtrDialog();}else if(polyThen==='surf'){polyThen=null;openSurfDialog();}else if(polyThen==='crown'){polyThen=null;openCrownDialog();}else openPolyDialog();}
+  if(polyThen==='ctr'){polyThen=null;openCtrDialog();}else if(polyThen==='surf'){polyThen=null;openSurfDialog();}else if(polyThen==='crown'){polyThen=null;openCrownDialog();}else if(polyThen==='bld'){polyThen=null;openBldDialog();}else openPolyDialog();}
 function inPoly(E,N,poly){let ins=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];
   if((a.N>N)!==(b.N>N)&&E<(b.E-a.E)*(N-a.N)/(b.N-a.N)+a.E)ins=!ins;}return ins;}
 function polyArea(poly){let s=0;for(let i=0,j=poly.length-1;i<poly.length;j=i++)s+=(poly[j].E+poly[i].E)*(poly[j].N-poly[i].N);return Math.abs(s)/2;}
@@ -7129,7 +7176,7 @@ function polyThinned(list,sp){const c=cloud;if(!(sp>0))return list;const seen=ne
 function openPolyDialog(){if(!polyShape)return;hud('finding the points inside the polygon…');
   setTimeout(()=>{polyCtx=polyGather();
     $('polyInfo').textContent=`${polyShape.length} corners · area ${polyArea(polyShape).toFixed(1)} sq ft (${(polyArea(polyShape)/43560).toFixed(3)} ac)`;
-    $('polyCloudRow').style.display=cloud?'':'none';$('polyCtr').style.display=cloud?'':'none';$('polySurf').style.display=cloud?'':'none';
+    $('polyCloudRow').style.display=cloud?'':'none';$('polyCtr').style.display=cloud?'':'none';$('polyBld').style.display=cloud?'':'none';$('polySurf').style.display=cloud?'':'none';
     $('polyIncCloud').checked=!!cloud&&polyCtx.cloud.length>0;$('polyIncPts').checked=polyCtx.pts.length>0&&!(cloud&&polyCtx.cloud.length);
     $('polyCloudN').textContent=cloud?`${polyCtx.cloud.length.toLocaleString()} lidar point(s) inside (shown classes only${cloud.stride>1?`; the file was thinned to every ${cloudOrd(cloud.stride)} on load`:''})`:'';
     $('polyPtsN').textContent=`${polyCtx.pts.length} survey point(s) inside — written with their own point # and description`;
@@ -7481,6 +7528,378 @@ function crCreateLinework(){const R=crRes;if(!R||!R.lines.length)return;const P=
   crRes=null;buildLinework();flagDirty();$('fitBtn').disabled=false;$('crScrim').classList.remove('show');draw();
   hud(`${R.lines.length} crown line(s) added as ${rows.length} NEZ point(s) (${rows[0].id}–${rows[rows.length-1].id}) — exported at the end of the FBK · Ctrl+Z undoes`);}
 $('polyCrown').onclick=()=>{if(!cloud){hud('load a point cloud first');return;}$('polyScrim').classList.remove('show');polyCtx=null;openCrownDialog();};
+/* ---------- build 163 — 🏢 building envelopes from the point cloud inside a ⬠ POLY polygon ----------
+   Owner: "build select area using [POLY] and add to existing code BLD* for lidar data to extract the
+   building envelope." The pipeline is the one the literature settles on (Zhang/Yan/Chen 2006 →
+   Sampath & Shan boundary extraction/regularization → Awrangjeb's outline regularization, and the
+   same order ArcGIS's Regularize Building Footprint follows):
+     1. candidate points  — ASPRS class 6 (building) inside the polygon, or, with no classification,
+        every return more than `minH` above the lowest-return ground grid whose cell is smooth
+        enough to be a roof rather than a tree canopy (per-cell Z spread + a 3×3 check).
+     2. occupancy grid    — a cell counts when it holds `minPts` candidate points; morphological
+        closing (dilate→erode, square element) bridges the gaps between roof returns; interior
+        holes are flood-filled from the border.
+     3. segmentation      — 4-connected components, each one building; anything under `minArea` out.
+     4. boundary trace    — the outline of the union of filled cells (every cell side whose
+        neighbour is empty, directed so the building is on the left, chained at the corner nodes,
+        right-turn rule at a diagonal pinch). Rectilinear, exact, holes handled by construction.
+     5. simplify          — collinear run collapse, then Douglas-Peucker anchored at a real corner.
+     6. edge re-fit       — the grid outline sits ~half a cell outside the truth, so each edge is
+        re-fitted to the real lidar: the band behind the edge is cut into slices one cell wide and
+        the OUTERMOST point of each slice is taken (the roof really does end there); the median of
+        their normal offsets sets the edge, and for an edge that is not snapped a total-least-
+        squares fit through those same outermost points sets its direction too.
+     7. regularize        — dominant wall direction from the length-weighted circular mean of 4θ
+        (the mod-90° trick), every edge within `regTol` of it or its right angles snapped exactly
+        to it, same-direction neighbours merged, then neighbouring edge LINES re-intersected for
+        the corners. Falls back to the simplified outline if the result degenerates.
+     8. eave inset        — every edge line pushed in by `inset` ft and re-intersected, because the
+        lidar sees the roof and an overhang reads 1-3 ft outside the wall.
+   Nothing is written until ＋ Add as linework: one closed figure per building, BLD1 B … BLD1 CLS,
+   numbered on past any BLD<n> already in the job. */
+const BLD_RECT_GATE=0.6,BLD_MIN_PTS=25,BLD_LOWCONF=60,BLD_MIN_HOLE=200;
+let bldRes=null,bldTimer=0;
+function bldParams(){const v=id=>parseFloat($(id).value);
+  return{src:$('bldSrc').value,cs:v('bldCell'),minPts:Math.max(1,Math.round(v('bldMinPts'))||1),close:Math.max(0,Math.min(6,Math.round(v('bldClose'))||0)),
+    minArea:Math.max(0,v('bldMinArea')||0),simp:Math.max(0,v('bldSimp')||0),minH:Math.max(0.5,v('bldMinH')||8),rough:Math.max(0.1,v('bldRough')||2.5),
+    reg:$('bldReg').checked,regTol:Math.max(1,Math.min(44,v('bldRegTol')||20))*Math.PI/180,inset:Math.max(0,v('bldInset')||0),
+    zMode:$('bldZ').value,zFix:v('bldZFix')||0,sm:smOptOn('bld'),
+    code:($('bldCode').value.trim().split(/\s+/)[0]||'BLD').toUpperCase().replace(/\d+$/,'')||'BLD',start:parseInt($('bldStart').value,10)};}
+// next free index for a figure code prefix: BLD1 exists → start at 2 ("add to the existing BLD*")
+function bldNextIndex(pre){const re=new RegExp('^'+pre.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\d+)$','i');let mx=0;
+  PTS.forEach(p=>{if(p.deleted)return;(p.desc||'').split(/\s+/).forEach(t=>{const m=re.exec(t);if(m)mx=Math.max(mx,+m[1]);});});return mx+1;}
+// candidate building points inside the polygon, with the ground grid when one is needed
+function bldCandidates(P){const c=cloud,poly=polyShape,hid=c.hidden,b=ctrBox(poly);
+  const SM=P.sm?cloudSmZ(c):null,ZZ=SM?SM.Z:c.Z,HH=SM?SM.H:null;
+  let G=null;
+  if(P.src==='hag'||P.zMode==='gnd'){
+    G=cloudDEM({cs:Math.max(P.cs,2),fill:6,smooth:1,mode:P.src==='hag'?'low':'median',gnd:(c.clsCount[2]||0)>0,spike:0,sm:P.sm,smType:'avg'});
+    if(G.err)return{err:'ground grid: '+G.err};}
+  const idx=[];
+  for(let i=0;i<c.n;i++){const e=c.E[i],n=c.N[i];if(e<b.minE||e>b.maxE||n<b.minN||n>b.maxN)continue;
+    const cl=c.C[i];if(hid.has(cl))continue;
+    if(P.src==='cls'){if(cl!==6)continue;}
+    else{if(cl===2||cl===7||cl===18||cl===9)continue;if(HH&&HH[i])continue;
+      const gz=crZAt(G,e,n);if(!(gz===gz))continue;if(ZZ[i]+c.zAdj-gz<P.minH)continue;}
+    if(!inPoly(e,n,poly))continue;idx.push(i);}
+  return{idx,G,ZZ,SM};}
+// trace the outline of the filled cells of one label: every cell side with an empty/other neighbour,
+// directed so the building is on the left, chained at the grid corner nodes
+function bldTraceRings(lab,L,nx,ny){const W=nx+1,segs=[],head=new Map();
+  const add=(x1,y1,x2,y2)=>{const k=y1*W+x1;segs.push({x1,y1,x2,y2,used:0});(head.get(k)||head.set(k,[]).get(k)).push(segs.length-1);};
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){if(lab[j*nx+i]!==L)continue;
+    if(j===0||lab[(j-1)*nx+i]!==L)add(i,j,i+1,j);
+    if(i===nx-1||lab[j*nx+i+1]!==L)add(i+1,j,i+1,j+1);
+    if(j===ny-1||lab[(j+1)*nx+i]!==L)add(i+1,j+1,i,j+1);
+    if(i===0||lab[j*nx+i-1]!==L)add(i,j+1,i,j);}
+  const rings=[];
+  for(let s0=0;s0<segs.length;s0++){if(segs[s0].used)continue;const ring=[];let s=s0;
+    for(let guard=0;guard<segs.length+4;guard++){const g=segs[s];g.used=1;ring.push({x:g.x1,y:g.y1});
+      const cand=(head.get(g.y2*W+g.x2)||[]).filter(k=>!segs[k].used);if(!cand.length)break;
+      let pick=cand[0];if(cand.length>1){const dx=g.x2-g.x1,dy=g.y2-g.y1;let bk=-9;      // right-turn rule at a diagonal pinch
+        cand.forEach(k=>{const h=segs[k],ex=h.x2-h.x1,ey=h.y2-h.y1,cr=dx*ey-dy*ex,dt=dx*ex+dy*ey,sc=cr<0?2-dt:(cr>0?-2+dt:0);
+          if(sc>bk){bk=sc;pick=k;}});}
+      s=pick;if(s===s0)break;}
+    if(ring.length>=4)rings.push(ring);}
+  return rings;}
+function bldRingArea(r){let a=0;for(let i=0,j=r.length-1;i<r.length;j=i++)a+=(r[j].E+r[i].E)*(r[j].N-r[i].N);return -a/2;}   // CCW positive
+// drop a vertex that lies on the straight line between its neighbours
+function bldDropCollinear(r,tol){const out=[];for(let i=0;i<r.length;i++){const a=r[(i-1+r.length)%r.length],b=r[i],c2=r[(i+1)%r.length];
+    const dx=c2.E-a.E,dy=c2.N-a.N,L=Math.hypot(dx,dy);if(L<1e-9){out.push(b);continue;}
+    if(Math.abs(dy*(b.E-a.E)-dx*(b.N-a.N))/L>tol)out.push(b);}
+  return out.length>=3?out:r;}
+// Douglas-Peucker on a closed ring, anchored at the vertex furthest from the centroid (a real corner)
+function bldSimplifyRing(r,tol){if(tol<=0||r.length<5)return r;
+  let mE=0,mN=0;r.forEach(p=>{mE+=p.E;mN+=p.N;});mE/=r.length;mN/=r.length;
+  let a0=0,bd=-1;r.forEach((p,k)=>{const d=Math.hypot(p.E-mE,p.N-mN);if(d>bd){bd=d;a0=k;}});
+  const rot=r.slice(a0).concat(r.slice(0,a0));rot.push({...rot[0]});
+  const s=ctrDP(rot,tol);s.pop();return s.length>=3?s:r;}
+// the outermost real lidar point of every slice along an edge — where the roof actually ends
+function bldSliceMax(pL,a,ux,uy,L,cs,band){const mx=uy,my=-ux,nb=Math.max(1,Math.round(L/Math.max(cs,0.5)));
+  const bd=new Float64Array(nb).fill(-Infinity),bi=new Int32Array(nb).fill(-1);
+  for(let q=0;q<pL.length;q++){const p=pL[q],s=(p.E-a.E)*ux+(p.N-a.N)*uy;if(s<-cs||s>L+cs)continue;
+    const d=(p.E-a.E)*mx+(p.N-a.N)*my;if(d<-band||d>cs)continue;
+    const k=Math.max(0,Math.min(nb-1,Math.floor(Math.max(0,Math.min(L,s))/L*nb)));if(d>bd[k]){bd[k]=d;bi[k]=q;}}
+  const out=[];for(let k=0;k<nb;k++)if(bi[k]>=0)out.push({E:pL[bi[k]].E,N:pL[bi[k]].N,d:bd[k]});
+  return out;}
+const bldMed=v=>{if(!v.length)return NaN;const s=v.slice().sort((a,b)=>a-b),m=s.length>>1;return s.length&1?s[m]:(s[m-1]+s[m])/2;};
+// total least squares line through the outermost points: direction + offset, outliers dropped once
+function bldFitLine(q,rx,ry){const n=q.length;if(n<4)return null;let mE=0,mN=0;q.forEach(p=>{mE+=p.E;mN+=p.N;});mE/=n;mN/=n;
+  let sxx=0,sxy=0,syy=0;q.forEach(p=>{const e=p.E-mE,v=p.N-mN;sxx+=e*e;sxy+=e*v;syy+=v*v;});
+  const th=0.5*Math.atan2(2*sxy,sxx-syy);let ux=Math.cos(th),uy=Math.sin(th);
+  if(ux*rx+uy*ry<0){ux=-ux;uy=-uy;}
+  let ss=0;q.forEach(p=>{const e=p.E-mE,v=p.N-mN,r=e*uy-v*ux;ss+=r*r;});
+  return{E:mE,N:mN,ux,uy,rms:Math.sqrt(ss/n)};}
+// dominant wall direction: the angle (mod 90°) whose right angles the most edge length lines up
+// with, scanned at 0.1°, each edge weighted by its length and by how close it sits (a tent kernel
+// that ignores anything past the tolerance, so a real diagonal wall can't drag the answer).
+function bldDomDir(E0,tol){const Q=Math.PI/2;let best=0,bs=-1;
+  for(let t=0;t<900;t++){const th=t*Q/900;let sc=0;
+    E0.forEach(e=>{let r=e.ang-th;r=((r%Q)+Q)%Q;if(r>Q/2)r-=Q;const d=Math.abs(r);if(d<tol)sc+=e.L*(1-d/tol);});
+    if(sc>bs){bs=sc;best=th;}}
+  let th0=best;if(th0>Q/2)th0-=Q;return th0;}
+function bldCollapseShort(r,minLen){r=r.slice();
+  for(let guard=0;guard<200&&r.length>4;guard++){let bi=-1,bl=minLen;
+    for(let i=0;i<r.length;i++){const b=r[(i+1)%r.length],L=Math.hypot(b.E-r[i].E,b.N-r[i].N);if(L<bl){bl=L;bi=i;}}
+    if(bi<0)break;const j=(bi+1)%r.length;r[bi]={E:(r[bi].E+r[j].E)/2,N:(r[bi].N+r[j].N)/2};r.splice(j,1);}
+  return r;}
+function bldRegularize(ring,pL,P,cs,dens){
+  const corr=dens>0?Math.min(0.75*cs,1/(dens*Math.max(cs,0.5))):0;             // half-spacing edge bias
+  let E0=[];for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length],dx=b.E-a.E,dy=b.N-a.N,L=Math.hypot(dx,dy);
+    if(L>1e-6)E0.push({a,b,L,ux:dx/L,uy:dy/L,ang:Math.atan2(dy,dx)});}
+  if(E0.length<3)return null;
+  const th0=bldDomDir(E0,P.regTol);                                             // dominant wall direction, mod 90°
+  // how rectilinear is this outline at all? R = |Σ L·e^{i4θ}| / Σ L — 1 for a true rectangle, →0 for
+  // a circle. Below the gate the shape has no right angles to snap to (a silo, a round tank), so the
+  // traced outline is left as it is rather than squared into something it is not.
+  let RC=0,RS=0,RL=0;E0.forEach(e=>{RC+=e.L*Math.cos(4*e.ang);RS+=e.L*Math.sin(4*e.ang);RL+=e.L;});
+  const R=RL>0?Math.hypot(RC,RS)/RL:0,sq=P.reg&&R>=BLD_RECT_GATE;
+  E0.forEach(e=>{const k=Math.round((e.ang-th0)/(Math.PI/2)),t=th0+k*Math.PI/2;
+    let r=e.ang-t;while(r>Math.PI)r-=2*Math.PI;while(r<-Math.PI)r+=2*Math.PI;
+    e.snap=sq&&Math.abs(r)<=P.regTol;if(e.snap){e.ux=Math.cos(t);e.uy=Math.sin(t);e.ang=t;}});
+  const same=(a,b)=>{if(a.snap!==b.snap)return false;if(a.snap)return Math.abs(Math.cos(a.ang-b.ang)-1)<1e-9;
+    let r=a.ang-b.ang;while(r>Math.PI)r-=2*Math.PI;while(r<-Math.PI)r+=2*Math.PI;return Math.abs(r)<0.14;};
+  const join=(g,e,front)=>{const w=g.L+e.L;if(!g.snap){const ux=(g.ux*g.L+e.ux*e.L)/w,uy=(g.uy*g.L+e.uy*e.L)/w,n=Math.hypot(ux,uy)||1;
+      g.ux=ux/n;g.uy=uy/n;g.ang=Math.atan2(g.uy,g.ux);}
+    if(front)g.a=e.a;else g.b=e.b;g.L=w;};
+  const grp=[];E0.forEach(e=>{const g=grp[grp.length-1];                        // merge neighbours pointing the same way
+    if(g&&same(g,e))join(g,e,false);else grp.push({...e});});
+  const wrapMerge=()=>{while(grp.length>3){const f=grp[0],l=grp[grp.length-1];if(same(l,f)){join(f,l,true);grp.pop();}else break;}};
+  wrapMerge();
+  // The boundary of a Poisson-sampled roof is ragged by a cell or two, so Douglas-Peucker leaves a
+  // few middling edges at angles nowhere near a wall. A real diagonal wall is long; a short edge
+  // that would not snap is noise. Drop it and let its neighbours' lines meet, then re-merge.
+  if(sq){const minS=Math.max(5*cs,8),minE=Math.max(1.5*cs,1.5);
+    for(let guard=0;guard<40&&grp.length>4;guard++){
+      let bi=-1,bl=Infinity;grp.forEach((g,i)=>{if(((!g.snap&&g.L<minS)||g.L<minE)&&g.L<bl){bl=g.L;bi=i;}});
+      if(bi<0)break;grp.splice(bi,1);
+      for(let i=0;i<grp.length-1&&grp.length>3;i++)if(same(grp[i],grp[i+1])){join(grp[i],grp[i+1],false);grp.splice(i+1,1);i--;}
+      wrapMerge();}}
+  // per group: the outermost real lidar points along it, and a free line fitted through them
+  const gq=grp.map(g=>{const sp=[g.a,g.b].map(p=>(p.E-g.a.E)*g.ux+(p.N-g.a.N)*g.uy),s0=Math.min(...sp);
+    const a={E:g.a.E+g.ux*s0,N:g.a.N+g.uy*s0},L=Math.abs(sp[1]-sp[0]);
+    const q=bldSliceMax(pL,a,g.ux,g.uy,Math.max(L,cs),cs,Math.max(4*cs,8));
+    const f=q.length>=4?bldFitLine(q,g.ux,g.uy):null;
+    return{a,L,q,f:f&&f.rms<Math.max(1.5,cs)?f:null};});
+  // refine the dominant direction from those lidar fits: the traced outline's own angles are biased
+  // by the ragged occupancy edge (and re-scanning an already-snapped outline just confirms itself),
+  // while a long wall's fit through real returns is good to a fraction of a degree
+  let thR=th0,C=0,S=0;
+  grp.forEach((g,i)=>{const f=gq[i].f;if(!g.snap||!f)return;const an=Math.atan2(f.uy,f.ux),w=gq[i].L;C+=w*Math.cos(4*an);S+=w*Math.sin(4*an);});
+  if(C||S){const Q=Math.PI/2;let r=Math.atan2(S,C)/4-th0;r=((r%Q)+Q)%Q;if(r>Q/2)r-=Q;if(Math.abs(r)<P.regTol)thR=th0+r;}
+  const lines=grp.map((g,i)=>{const{a,L,q,f}=gq[i];let ux=g.ux,uy=g.uy,fit=0;
+    if(g.snap){const k=Math.round((g.ang-thR)/(Math.PI/2)),t=thR+k*Math.PI/2;ux=Math.cos(t);uy=Math.sin(t);}
+    else if(f){ux=f.ux;uy=f.uy;fit=2;}
+    let px=a.E,py=a.N;const mx=uy,my=-ux;
+    if(q.length>=3){const off=bldMed(q.map(p=>(p.E-a.E)*mx+(p.N-a.N)*my));
+      if(off===off){px=a.E+mx*(off+corr);py=a.N+my*(off+corr);fit=fit||1;}}
+    return{ux,uy,mx,my,c:px*mx+py*my,L,fit,nq:q.length};});
+  const out=[];let nPar=0;
+  for(let i=0;i<lines.length;i++){const A=lines[i],B=lines[(i+1)%lines.length];
+    const det=A.mx*B.my-A.my*B.mx;if(Math.abs(det)<0.08){nPar++;continue;}
+    out.push({E:(A.c*B.my-B.c*A.my)/det,N:(B.c*A.mx-A.c*B.mx)/det});}
+  if(out.length<3||out.some(p=>!isFinite(p.E)||!isFinite(p.N)))return null;
+  return{ring:out,lines,th0:thR,R,sq,nPar,nFit:lines.filter(l=>l.fit).length};}
+// push every edge line in by `d` ft and re-intersect — the wall under an overhanging eave
+function bldInset(lines,d){const out=[];
+  for(let i=0;i<lines.length;i++){const A=lines[i],B=lines[(i+1)%lines.length],det=A.mx*B.my-A.my*B.mx;
+    if(Math.abs(det)<0.08)continue;const ca=A.c-d,cb=B.c-d;
+    out.push({E:(ca*B.my-cb*A.my)/det,N:(cb*A.mx-ca*B.mx)/det});}
+  return out.length>=3&&out.every(p=>isFinite(p.E)&&isFinite(p.N))?out:null;}
+function bldDistToRing(p,r){let best=Infinity;
+  for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length],dx=b.E-a.E,dy=b.N-a.N,L2=dx*dx+dy*dy;
+    let t=L2>0?((p.E-a.E)*dx+(p.N-a.N)*dy)/L2:0;t=t<0?0:t>1?1:t;
+    const d=Math.hypot(p.E-a.E-dx*t,p.N-a.N-dy*t);if(d<best)best=d;}
+  return best;}
+/* one ring (a building's outline, or one of its courtyards) from traced cells to final geometry:
+   collinear collapse → Douglas-Peucker → short-jog collapse → squaring (twice, the second pass
+   working from an outline whose jogs are gone) → eave inset. The result is thrown away and the
+   simplified outline kept when it degenerates: area off by more than ~2×, or any corner further
+   from the traced outline than the movement clamp (Esri's `tolerance`, 2·point spacing). */
+function bldRefineRing(ring,pL,P,cs,dens,expectArea,isHole){
+  const raw=ring.slice(),minEdge=Math.max(1.5*cs,1.5);
+  ring=bldDropCollinear(ring,1e-6);ring=bldSimplifyRing(ring,Math.max(P.simp,cs*1.3));ring=bldDropCollinear(ring,0.05);
+  ring=bldCollapseShort(ring,minEdge);
+  const sp=dens>0?1/Math.sqrt(dens):cs,T=Math.max(2,Math.min(5,2*sp));
+  let reg=null,regOk=false,moved=0;
+  if(P.reg||P.inset>0){reg=bldRegularize(ring,pL,P,cs,dens);
+    if(reg){const r2=bldRegularize(bldCollapseShort(reg.ring,minEdge),pL,P,cs,dens);
+      if(r2&&Math.abs(bldRingArea(r2.ring))>0.5*expectArea)reg=r2;}}
+  if(reg){const A1=Math.abs(bldRingArea(reg.ring));
+    moved=Math.max(...reg.ring.map(v=>bldDistToRing(v,raw)));
+    if(A1>0.5*expectArea&&A1<1.9*expectArea&&moved<=T){regOk=true;
+      if(P.inset>0){const ins=bldInset(reg.lines,P.inset),A2=ins?Math.abs(bldRingArea(ins)):0;
+        ring=ins&&A2>0.3*expectArea?ins:reg.ring;}
+      else ring=reg.ring;}}
+  return{ring,regOk,moved,T,R:reg?reg.R:null,th0:reg?reg.th0:null,nFit:reg?reg.nFit:0};}
+function bldPct(v,q){if(!v.length)return NaN;const s=v.slice().sort((a,b)=>a-b);return s[Math.max(0,Math.min(s.length-1,Math.round(q*(s.length-1))))];}
+function bldCompute(){const c=cloud,poly=polyShape,P=bldParams();
+  if(!c||!c.n)return{err:'no point cloud loaded',P};if(!poly||poly.length<3)return{err:'no polygon',P};
+  if(!(P.cs>0))return{err:'set a grid cell above 0',P};
+  const t0=performance.now(),CA=bldCandidates(P);if(CA.err)return{err:CA.err,P};
+  const idx=CA.idx,G=CA.G,ZZ=CA.ZZ;
+  if(idx.length<4)return{err:P.src==='cls'?`no building (class 6) points inside the polygon — the file holds ${(c.clsCount[6]||0).toLocaleString()} class-6 point(s) in all${c.hidden.has(6)?' (class 6 is hidden on the ☁ panel)':''}. Switch "Building points" to height above the ground.`:`no points more than ${P.minH} ft above the ground inside the polygon`,P};
+  const b=ctrBox(poly),cs=P.cs,pad=cs*(P.close+3);
+  const x0=b.minE-pad,y0=b.minN-pad,nx=Math.ceil((b.maxE-b.minE+2*pad)/cs)+1,ny=Math.ceil((b.maxN-b.minN+2*pad)/cs)+1,NN=nx*ny;
+  if(NN>CTR_MAX_NODES)return{err:`the grid would have ${NN.toLocaleString()} cells — raise the grid cell to at least ${(cs*Math.sqrt(NN/CTR_MAX_NODES)).toFixed(1)} ft or draw a smaller polygon`,P};
+  const cnt=new Uint16Array(NN),zlo=new Float32Array(NN).fill(Infinity),zhi=new Float32Array(NN).fill(-Infinity),cellOf=new Int32Array(idx.length);
+  for(let k=0;k<idx.length;k++){const i=idx[k],ix=Math.floor((c.E[i]-x0)/cs),iy=Math.floor((c.N[i]-y0)/cs);
+    if(ix<0||iy<0||ix>=nx||iy>=ny){cellOf[k]=-1;continue;}const q=iy*nx+ix;cellOf[k]=q;if(cnt[q]<65535)cnt[q]++;
+    const z=ZZ[i];if(z<zlo[q])zlo[q]=z;if(z>zhi[q])zhi[q]=z;}
+  const anyLo=new Float32Array(NN).fill(Infinity);                              // lowest return of any shown class per cell
+  for(let i=0;i<c.n;i++){const e=c.E[i],n=c.N[i];if(e<b.minE||e>b.maxE||n<b.minN||n>b.maxN)continue;if(c.hidden.has(c.C[i]))continue;
+    const ix=Math.floor((e-x0)/cs),iy=Math.floor((n-y0)/cs);if(ix<0||iy<0||ix>=nx||iy>=ny)continue;
+    const q=iy*nx+ix,z=ZZ[i];if(z<anyLo[q])anyLo[q]=z;}
+  let occ=new Uint8Array(NN),nRough=0;
+  for(let q=0;q<NN;q++){if(cnt[q]<P.minPts)continue;
+    if(P.src==='hag'&&zhi[q]-zlo[q]>P.rough){nRough++;continue;}occ[q]=1;}
+  if(P.src==='hag'&&P.rough>0){const o2=occ.slice();                            // a roof is smooth across its neighbours too; a canopy is not
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const q=j*nx+i;if(!occ[q])continue;let lo=Infinity,hi=-Infinity;
+      for(let dj=-1;dj<=1;dj++){const jj=j+dj;if(jj<0||jj>=ny)continue;for(let di=-1;di<=1;di++){const ii=i+di;if(ii<0||ii>=nx)continue;const w=jj*nx+ii;
+        if(!cnt[w])continue;if(zlo[w]<lo)lo=zlo[w];if(zhi[w]>hi)hi=zhi[w];}}
+      if(hi-lo>3*P.rough){o2[q]=0;nRough++;}}occ=o2;}
+  let nOcc=0;for(let q=0;q<NN;q++)if(occ[q])nOcc++;
+  if(!nOcc)return{err:P.src==='hag'?`no cell holds ${P.minPts}+ smooth point(s) above the ground — lower the min points per cell or raise the max roof roughness`:`no cell holds ${P.minPts}+ building point(s) — lower the min points per cell or the grid cell`,P};
+  for(let r=0;r<P.close;r++){const d=new Uint8Array(NN);                        // closing: dilate r, then erode r
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){if(!occ[j*nx+i])continue;
+      for(let dj=-1;dj<=1;dj++){const jj=j+dj;if(jj<0||jj>=ny)continue;for(let di=-1;di<=1;di++){const ii=i+di;if(ii<0||ii>=nx)continue;d[jj*nx+ii]=1;}}}
+    occ=d;}
+  for(let r=0;r<P.close;r++){const e=new Uint8Array(NN);
+    for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){if(!occ[j*nx+i])continue;let all=1;
+      for(let dj=-1;dj<=1&&all;dj++)for(let di=-1;di<=1;di++)if(!occ[(j+dj)*nx+i+di]){all=0;break;}
+      if(all)e[j*nx+i]=1;}
+    occ=e;}
+  const out=new Uint8Array(NN),st=[];                                           // flood the empty cells from the border: what it can't reach is enclosed
+  for(let i=0;i<nx;i++){if(!occ[i]&&!out[i]){out[i]=1;st.push(i);}const q=(ny-1)*nx+i;if(!occ[q]&&!out[q]){out[q]=1;st.push(q);}}
+  for(let j=0;j<ny;j++){const a=j*nx,z=j*nx+nx-1;if(!occ[a]&&!out[a]){out[a]=1;st.push(a);}if(!occ[z]&&!out[z]){out[z]=1;st.push(z);}}
+  const N4=[[1,0],[-1,0],[0,1],[0,-1]];
+  while(st.length){const q=st.pop(),i=q%nx,j=(q-i)/nx;
+    N4.forEach(([di,dj])=>{const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=nx||jj>=ny)return;const w=jj*nx+ii;
+      if(!occ[w]&&!out[w]){out[w]=1;st.push(w);}});}
+  // An enclosed empty region is a real courtyard only if it is big enough AND something low was
+  // actually shot inside it (ground, a wall). A dark or wet roof, a skylight array or a shadowed
+  // patch drops out of the lidar and looks identical from the outline alone — those get filled.
+  let nHole=0,nCourt=0;const court=new Uint8Array(NN),seen=new Uint8Array(NN);
+  for(let q0=0;q0<NN;q0++){if(occ[q0]||out[q0]||seen[q0])continue;const mem=[];seen[q0]=1;st.push(q0);
+    while(st.length){const q=st.pop();mem.push(q);const i=q%nx,j=(q-i)/nx;
+      N4.forEach(([di,dj])=>{const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=nx||jj>=ny)return;const w=jj*nx+ii;
+        if(!occ[w]&&!out[w]&&!seen[w]){seen[w]=1;st.push(w);}});}
+    const area=mem.length*cs*cs;const rim=[];
+    mem.forEach(q=>{const i=q%nx,j=(q-i)/nx;N4.forEach(([di,dj])=>{const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=nx||jj>=ny)return;
+      const w=jj*nx+ii;if(occ[w]&&cnt[w])rim.push(zlo[w]);});});
+    const zr=bldMed(rim),drop=Math.max(4,P.minH/2);
+    let lo=0;mem.forEach(q=>{if(anyLo[q]<=zr-drop)lo++;});
+    if(area>=BLD_MIN_HOLE&&zr===zr&&lo>=2){mem.forEach(q=>{court[q]=1;});nCourt++;}
+    else{mem.forEach(q=>{occ[q]=1;});nHole+=mem.length;}}
+  const lab=new Int32Array(NN).fill(-1),comps=[];                               // 4-connected components, one per building
+  for(let q0=0;q0<NN;q0++){if(!occ[q0]||lab[q0]>=0)continue;const L=comps.length,mem=[];lab[q0]=L;st.push(q0);
+    while(st.length){const q=st.pop();mem.push(q);const i=q%nx,j=(q-i)/nx;
+      N4.forEach(([di,dj])=>{const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=nx||jj>=ny)return;const w=jj*nx+ii;
+        if(occ[w]&&lab[w]<0){lab[w]=L;st.push(w);}});}
+    comps.push({L,cells:mem.length,area:mem.length*cs*cs,pts:0});}
+  for(let k=0;k<idx.length;k++){const q=cellOf[k];if(q>=0&&lab[q]>=0)comps[lab[q]].pts++;}
+  // too small, or too few returns to fit four edges with 3 points each (the literature's floor)
+  const kept=comps.filter(k=>k.area>=P.minArea&&k.pts>=BLD_MIN_PTS),nSmall=comps.length-kept.length;
+  if(!kept.length)return{err:`${comps.length} blob(s) found but none reaches ${P.minArea} sq ft and ${BLD_MIN_PTS} points (largest ${Math.max(0,...comps.map(k=>k.area)).toFixed(0)} sq ft / ${Math.max(0,...comps.map(k=>k.pts))} pt(s)) — lower the smallest-building area`,P};
+  const byLab=new Map();kept.forEach(k=>byLab.set(k.L,[]));
+  for(let k=0;k<idx.length;k++){const q=cellOf[k];if(q<0)continue;const L=lab[q];const a=byLab.get(L);
+    if(a)a.push({i:idx[k],E:c.E[idx[k]],N:c.N[idx[k]],Z:ZZ[idx[k]]+c.zAdj});}
+  const bld=[];
+  kept.sort((a,b2)=>b2.area-a.area).forEach(k=>{
+    const rings=bldTraceRings(lab,k.L,nx,ny).map(r=>r.map(v=>({E:x0+v.x*cs,N:y0+v.y*cs})));
+    if(!rings.length)return;
+    const sorted=rings.map(r=>({r,a:bldRingArea(r)})).sort((x,y)=>Math.abs(y.a)-Math.abs(x.a));
+    let ring=sorted[0].r;if(bldRingArea(ring)<0)ring.reverse();
+    const raw=ring.slice();
+    const pL=byLab.get(k.L)||[],dens=k.pts/Math.max(1,k.area);
+    const F=bldRefineRing(ring,pL,P,cs,dens,k.area);ring=F.ring;
+    const zs=pL.map(p=>p.Z),zRoof=bldMed(zs),zEave=bldPct(zs,0.2),rz=Math.max(3,2*cs);
+    const setZ=r=>r.forEach(v=>{let Z;
+      if(P.zMode==='fix')Z=P.zFix;
+      else if(P.zMode==='gnd')Z=G?crZAt(G,v.E,v.N):NaN;
+      else if(P.zMode==='roof')Z=zRoof;
+      else{const near=[];for(const p of pL)if(Math.abs(p.E-v.E)<=rz&&Math.abs(p.N-v.N)<=rz&&Math.hypot(p.E-v.E,p.N-v.N)<=rz)near.push(p.Z);
+        Z=near.length>=3?bldPct(near,0.2):zEave;}
+      v.Z=Z===Z?Z:(zEave===zEave?zEave:0);});
+    setZ(ring);
+    const holes=[];                                                            // the courtyards of this building, each its own closed figure
+    sorted.slice(1).forEach(h=>{if(Math.abs(h.a)<BLD_MIN_HOLE)return;
+      const H=bldRefineRing(h.r,pL,P,cs,dens,Math.abs(h.a),true);setZ(H.ring);holes.push({ring:H.ring,area:Math.abs(bldRingArea(H.ring)),reg:H.regOk});});
+    bld.push({ring,raw,holes,area:Math.abs(bldRingArea(ring)),gridArea:k.area,nPts:k.pts,cells:k.cells,
+      zRoof,zEave,reg:F.regOk,R:F.R,moved:F.moved,T:F.T,low:k.pts<BLD_LOWCONF,th0:F.th0,nFit:F.nFit,nV:ring.length});});
+  if(!bld.length)return{err:'the outline of every blob could not be traced — try a different grid cell',P};
+  return{P,G,bld,nCand:idx.length,nOcc,nHole,nCourt,nRough,nSmall,nComp:comps.length,cs,ms:performance.now()-t0,sm:!!CA.SM};}
+function bldSuggestCell(){const c=cloud,poly=polyShape,b=ctrBox(poly),hid=c.hidden;
+  const n6=c.clsCount[6]||0,want=i=>{const cl=c.C[i];return hid.has(cl)?false:(n6>20?cl===6:cl!==2&&cl!==7&&cl!==9&&cl!==18);};
+  let n=0,n6in=0;
+  for(let i=0;i<c.n;i++){const e=c.E[i],nn=c.N[i];if(e<b.minE||e>b.maxE||nn<b.minN||nn>b.maxN)continue;if(!want(i))continue;
+    if(inPoly(e,nn,poly)){n++;if(c.C[i]===6)n6in++;}}
+  let cs=2;
+  if(n>20){const g=3,nxc=Math.ceil((b.maxE-b.minE)/g)+1,nyc=Math.ceil((b.maxN-b.minN)/g)+1,occ=new Uint8Array(nxc*nyc);let nc=0;
+    for(let i=0;i<c.n;i++){if(!want(i))continue;const e=c.E[i],nn=c.N[i];
+      if(e<b.minE||e>b.maxE||nn<b.minN||nn>b.maxN)continue;if(!inPoly(e,nn,poly))continue;
+      const q=Math.floor((nn-b.minN)/g)*nxc+Math.floor((e-b.minE)/g);if(!occ[q]){occ[q]=1;nc++;}}
+    const A=Math.max(g*g,nc*g*g);cs=Math.sqrt(A/n)*2.0;}                        // ≈2× the real point spacing of the points it will use
+  cs=Math.max(0.5,Math.min(8,Math.round(cs*4)/4));return{cs,n:n6in};}
+function drawBldgs(proj,is3d){const R=bldRes;if(!R||!R.bld.length)return;ctx.save();
+  R.bld.forEach(bg=>{ctx.beginPath();bg.ring.forEach((p,k)=>{const s=proj(p.E,p.N,p.Z);k?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1]);});ctx.closePath();
+    (bg.holes||[]).forEach(h=>{ctx.moveTo(...proj(h.ring[0].E,h.ring[0].N,h.ring[0].Z));h.ring.forEach((p,k)=>{if(!k)return;const s=proj(p.E,p.N,p.Z);ctx.lineTo(s[0],s[1]);});ctx.closePath();});
+    ctx.fillStyle='rgba(90,200,250,.10)';ctx.fill('evenodd');ctx.lineWidth=2.2;ctx.setLineDash([8,4]);ctx.strokeStyle='rgba(90,200,250,.95)';ctx.stroke();ctx.setLineDash([]);
+    bg.ring.concat(...(bg.holes||[]).map(h=>h.ring)).forEach(p=>{const s=proj(p.E,p.N,p.Z);ctx.beginPath();ctx.arc(s[0],s[1],2.6,0,7);ctx.fillStyle='#5ac8fa';ctx.fill();});});
+  if(!is3d){ctx.font='600 10px ui-monospace,monospace';ctx.fillStyle='#5ac8fa';ctx.textAlign='center';ctx.textBaseline='middle';
+    R.bld.forEach((bg,k)=>{if(Math.sqrt(bg.area)*view.s<70)return;let mE=0,mN=0;bg.ring.forEach(p=>{mE+=p.E;mN+=p.N;});mE/=bg.ring.length;mN/=bg.ring.length;
+      const[x,y]=proj(mE,mN),t=`${R.P.code}${(R.idx0||1)+k} · ${Math.round(bg.area).toLocaleString()} sq ft`,w=ctx.measureText(t).width;
+      ctx.fillStyle='rgba(10,20,38,.8)';ctx.fillRect(x-w/2-3,y-7,w+6,14);ctx.fillStyle='#5ac8fa';ctx.fillText(t,x,y);});}
+  ctx.restore();}
+function bldRefresh(now){clearTimeout(bldTimer);const run=()=>{if(!$('bldScrim').classList.contains('show'))return;$('bldMsg').textContent='computing…';
+    setTimeout(()=>{const R=bldCompute();if(R.err){bldRes=null;$('bldMsg').textContent='⚠ '+R.err;$('bldCreate').disabled=true;$('bldDxf').disabled=true;draw();return;}
+      R.idx0=bldNextIndex(R.P.code);bldRes=R;const tot=R.bld.reduce((s,b)=>s+b.area,0);
+      $('bldMsg').innerHTML=`<b>${R.bld.length}</b> building(s), ${Math.round(tot).toLocaleString()} sq ft in all · ${R.nCand.toLocaleString()} ${R.P.src==='cls'?'class-6':'above-ground'} point(s) · ${R.nOcc.toLocaleString()} cell(s) at ${R.cs} ft`+
+        `${R.nHole?`, ${R.nHole} dropout cell(s) filled`:''}${R.nCourt?`, <b>${R.nCourt} courtyard(s)</b> kept`:''}${R.nSmall?`, ${R.nSmall} blob(s) under ${R.P.minArea} sq ft / ${BLD_MIN_PTS} pt(s) dropped`:''}${R.nRough?`, ${R.nRough} rough cell(s) (trees) dropped`:''} · ${Math.round(R.ms)} ms${R.sm?' · <b>smoothed</b> ground':''}<br>`+
+        R.bld.slice(0,8).map((b,k)=>`${R.P.code}${R.idx0+k}: ${Math.round(b.area).toLocaleString()} sq ft · ${b.nV} corner(s)`+
+          (b.reg?` · squared to ${bldBrg(b.th0)}`:` · <span style="color:var(--mut)">traced outline${b.R!=null&&b.R<BLD_RECT_GATE?` (not rectilinear, R ${b.R.toFixed(2)})`:b.moved>b.T?` (squaring moved a corner ${b.moved.toFixed(1)} ft, over the ${b.T.toFixed(1)} ft limit)`:''}</span>`)+
+          ` · ${b.nFit} edge(s) re-fitted${b.holes.length?` · ${b.holes.length} courtyard(s)`:''}${b.low?' · <span style="color:var(--gold)">few points, low confidence</span>':''} · roof Z ${b.zRoof.toFixed(2)}, eave ${b.zEave.toFixed(2)}`).join('<br>')+
+        (R.bld.length>8?`<br>… ${R.bld.length-8} more`:'');
+      $('bldCreate').disabled=!isFinite(R.P.start);$('bldDxf').disabled=false;draw();},10);};
+  if(now)run();else bldTimer=setTimeout(run,300);}
+function bldBrg(th){let d=90-th*180/Math.PI;d=((d%180)+180)%180;return`N ${d.toFixed(1)}° E`;}
+function openBldDialog(){const c=cloud;if(!c||!c.n){hud('load a point cloud (☁ Load LAZ/LAS) first');return;}if(!polyShape){hud('draw a polygon first');return;}
+  const n6=c.clsCount[6]||0;$('bldSrc').value=n6>20?'cls':'hag';
+  const key=polyShape.map(p=>p.E.toFixed(2)+','+p.N.toFixed(2)).join(';');
+  if(openBldDialog.key!==key){openBldDialog.key=key;const sg=bldSuggestCell();$('bldCell').value=String(sg.cs);openBldDialog.n=sg.n;}
+  $('bldInfo').textContent=`polygon ${polyShape.length} corners · ${polyArea(polyShape).toFixed(0)} sq ft · ${(openBldDialog.n||0).toLocaleString()} class-6 (building) point(s) inside · ${n6.toLocaleString()} in the file`;
+  $('bldCode').value=$('bldCode').value.trim()||'BLD';
+  if(!$('bldStart').value||dlnIdUsed($('bldStart').value))$('bldStart').value=String(PTS.length?getNextPointNumber():1);
+  smOptSync('bld');bldSync();$('bldScrim').classList.add('show');bldRefresh(true);}
+function bldSync(){$('bldHagRow').style.display=$('bldSrc').value==='hag'?'':'none';$('bldZFixRow').style.display=$('bldZ').value==='fix'?'':'none';
+  $('bldRegTol').disabled=!$('bldReg').checked;}
+function closeBldDialog(){$('bldScrim').classList.remove('show');clearTimeout(bldTimer);draw();
+  if(bldRes&&bldRes.bld.length)hud('building envelopes stay on the drawing — 🏢 Bldg reopens them, Clear buildings removes them');}
+function bldExportDXF(){const R=bldRes;if(!R||!R.bld.length)return;let ents='';
+  R.bld.forEach(bg=>{ents+=dxfPolyline('BUILDING',bg.ring,true);(bg.holes||[]).forEach(h=>{ents+=dxfPolyline('BUILDING-COURTYARD',h.ring,true);});});
+  const dxf=`0\nSECTION\n2\nENTITIES\n${ents}0\nENDSEC\n0\nEOF\n`,blob=new Blob([dxf],{type:'application/dxf'}),el=document.createElement('a');
+  const base=(cloud.files.length===1?cloud.name.replace(/\.(laz|las)$/i,''):'cloud').replace(/\s+/g,'_');
+  el.href=URL.createObjectURL(blob);el.download=`${base}_buildings.dxf`;el.click();setTimeout(()=>URL.revokeObjectURL(el.href),4000);
+  logEdit('code',`exported building envelopes DXF: ${R.bld.length} building(s)`);hud(`exported ${R.bld.length} building envelope(s) to DXF`);}
+function bldCreateLinework(){const R=bldRes;if(!R||!R.bld.length)return;const P=R.P;if(!isFinite(P.start)){hud('set the first point #');return;}
+  const usedIds=new Set(PTS.map(p=>String(p.id)));let num=P.start;const rows=[];const i0=bldNextIndex(P.code);
+  const put=(r,code)=>{const n=r.length;r.forEach((p,q)=>{while(usedIds.has(String(num)))num++;const id=String(num++);usedIds.add(id);
+    rows.push({id,E:p.E,N:p.N,Z:p.Z,desc:[code,q===0?'B':'',q===n-1?'CLS':''].filter(Boolean).join(' ')});});};
+  let nH=0;R.bld.forEach((bg,b)=>{const code=P.code+(i0+b);put(bg.ring,code);
+    (bg.holes||[]).forEach((h,q)=>{put(h.ring,code+'C'+(q+1));nH++;});});
+  if(!rows.length)return;saveState();
+  rows.forEach(r=>PTS.push({id:r.id,code:'NEZ',desc:r.desc,N:r.N,E:r.E,Z:r.Z,srcLine:-1,kind:'ctrl',deleted:false,edited:true}));
+  logEdit('code',`building envelopes from the point cloud: ${R.bld.length} building(s) (${P.code}${i0}–${P.code}${i0+R.bld.length-1})${nH?`, ${nH} courtyard(s)`:''}, ${rows.length} NEZ pt(s) ${rows[0].id}–${rows[rows.length-1].id}${P.inset?`, eave inset ${P.inset} ft (wall, not roof edge)`:' (roof edge, no eave inset)'}`);
+  bldRes=null;buildLinework();flagDirty();$('fitBtn').disabled=false;$('bldScrim').classList.remove('show');draw();
+  hud(`${R.bld.length} building envelope(s)${nH?` + ${nH} courtyard(s)`:''} added as ${rows.length} NEZ point(s) (${rows[0].id}–${rows[rows.length-1].id}) coded ${P.code}${i0}–${P.code}${i0+R.bld.length-1} — exported at the end of the FBK · Ctrl+Z undoes`);}
+$('polyBld').onclick=()=>{if(!cloud){hud('load a point cloud first');return;}$('polyScrim').classList.remove('show');polyCtx=null;openBldDialog();};
+$('cbBld').onclick=()=>startPolyAction('bld');
+$('bldCancel').onclick=closeBldDialog;$('bldDxf').onclick=bldExportDXF;$('bldCreate').onclick=bldCreateLinework;
+$('bldClear').onclick=()=>{bldRes=null;$('bldScrim').classList.remove('show');draw();hud('building envelopes cleared');};
+$('bldScrim').onclick=e=>{if(e.target===$('bldScrim'))closeBldDialog();};
+['bldCell','bldMinPts','bldClose','bldMinArea','bldSimp','bldMinH','bldRough','bldRegTol','bldInset','bldZFix','bldCode','bldStart'].forEach(id=>$(id).addEventListener('input',()=>{bldSync();bldRefresh(false);}));
+['bldSrc','bldZ','bldReg','bldSm'].forEach(id=>$(id).addEventListener('change',()=>{bldSync();bldRefresh(true);}));
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('bldScrim').classList.contains('show')){e.preventDefault();e.stopPropagation();closeBldDialog();}},true);
 /* ---------- build 159 — ⬠ POLY: 🛰 USGS 3DEP lidar download + 🌐 Google 3D view ----------
    Owner: "add way to import google 3d data into the app inside the poly line" → after hearing that
    Google's terms don't allow extracting its 3D tiles, chose both: (1) a view-only Google
@@ -7868,7 +8287,7 @@ function surfExport(){const R=surfRes;if(!R||!R.nTri)return;const T=R.P.method==
     logEdit('code',`exported LandXML surface "${R.P.name}": ${nP} points, ${nT} triangles (${T?`adaptive TIN ±${T.maxErr.toFixed(3)} ft, `:''}grid ${R.cs} ft, ${R.P.mode}, spike ${R.P.spike}, smooth ${R.P.smooth})`);
     hud(`exported LandXML surface: ${nP.toLocaleString()} points, ${nT.toLocaleString()} triangles (${(blob.size/1e6).toFixed(2)} MB)`);},20);}
 function startPolyAction(kind){if(!cloud||!cloud.n){hud('load a point cloud first');return;}
-  const open=kind==='surf'?openSurfDialog:kind==='crown'?openCrownDialog:openCtrDialog,what=kind==='surf'?'a surface':kind==='crown'?'the road crown':'contours';
+  const open=kind==='surf'?openSurfDialog:kind==='crown'?openCrownDialog:kind==='bld'?openBldDialog:openCtrDialog,what=kind==='surf'?'a surface':kind==='crown'?'the road crown':kind==='bld'?'building envelopes':'contours';
   if(polyShape&&confirm(`Make ${what} inside the last polygon?\n\nOK = use it · Cancel = draw a new polygon`)){open();return;}
   startPolyTool();if(polyTool){polyThen=kind;hud(`${what}: click the polygon corners · double-click, Enter or click the first corner to close · Esc cancels`);}}
 $('polySurf').onclick=()=>{if(!cloud){hud('load a point cloud first');return;}$('polyScrim').classList.remove('show');polyCtx=null;openSurfDialog();};
