@@ -307,7 +307,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="asBtn" title="Restore work auto-saved in this browser (last 5 jobs)">🕘 Restore</button>
     <button class="btn ghost" id="helpBtn" title="Help — quick start, tool reference, description-key codes, and the built-in curb cross-section database">❓ Help</button>
     <button class="btn gold sideToggle" id="sideToggleBtn" title="Show inspector">☰ Inspector</button>
-    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍌 BANANA</span>
+    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍇 GRAPE</span>
   </div>
 
   <div class="main">
@@ -941,7 +941,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <div class="field3">
       <div class="field"><label>Building points</label><select id="bldSrc">
         <option value="cls">Building class (6)</option>
-        <option value="hag">Height above the ground (no class 6)</option></select></div>
+        <option value="hag">Height above the ground (no class 6)</option>
+        <option value="gap">Gap in the ground layer (bare earth)</option></select></div>
       <div class="field"><label>Grid cell (ft)</label><input type="number" id="bldCell" value="2" min="0.5" step="0.5"></div>
       <div class="field"><label>Min points per cell</label><input type="number" id="bldMinPts" value="1" min="1" step="1"></div>
     </div>
@@ -969,7 +970,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
       <div class="field"><label>Figure code</label><input type="text" id="bldCode" value="BLD" autocomplete="off"></div>
       <div class="field"><label>First point #</label><input type="number" id="bldStart" step="1"></div>
     </div>
-    <div class="hint" style="margin-top:6px">The building points inside the polygon are put on a square grid (a cell counts when it holds at least the minimum points), small gaps between roof returns are closed, interior holes are filled, and each separate blob bigger than the smallest-building area becomes one envelope. Its outline is traced around the filled cells, simplified (Douglas-Peucker), and each edge is then re-fitted to the real lidar — the outermost returns along that edge — so the wall lands where the roof actually ends rather than on the grid. <b>Square up</b> snaps the edges to the building's own dominant direction and re-intersects them for clean right-angle corners. Nothing is written until ＋ Add as linework, which makes one closed figure per building (<b>CODE1 B … CODE1 CLS</b>, numbered on from any CODE<i>n</i> already in the job) as NEZ points, exported at the end of the FBK; Ctrl+Z undoes. Remember the lidar sees the <b>roof</b>: an overhanging eave reads 1–3 ft outside the wall — the eave inset pulls every edge in by that much.</div>
+    <div class="hint" style="margin-top:6px"><b>Gap in the ground layer</b> is for bare-earth lidar, where the building was removed from the ground class and all that is left is the hole it leaves: every cell inside the polygon with no ground return becomes the building, the odd stray empty cell is opened out, and each gap's edge is fitted to the <i>innermost</i> real ground returns around it. The building points inside the polygon are put on a square grid (a cell counts when it holds at least the minimum points), small gaps between roof returns are closed, interior holes are filled, and each separate blob bigger than the smallest-building area becomes one envelope. Its outline is traced around the filled cells, simplified (Douglas-Peucker), and each edge is then re-fitted to the real lidar — the outermost returns along that edge — so the wall lands where the roof actually ends rather than on the grid. <b>Square up</b> snaps the edges to the building's own dominant direction and re-intersects them for clean right-angle corners. Nothing is written until ＋ Add as linework, which makes one closed figure per building (<b>CODE1 B … CODE1 CLS</b>, numbered on from any CODE<i>n</i> already in the job) as NEZ points, exported at the end of the FBK; Ctrl+Z undoes. Remember the lidar sees the <b>roof</b>: an overhanging eave reads 1–3 ft outside the wall — the eave inset pulls every edge in by that much.</div>
     <div id="bldMsg" style="font-size:11px;color:var(--ink);margin-top:8px;line-height:1.5"></div>
     <div class="row">
       <button class="btn ghost" id="bldClear" title="Remove the building envelopes from the drawing">Clear buildings</button>
@@ -1268,7 +1269,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const FRUITS=['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍌','🍐','🥥'];
 // VERSION MARKER — bumped on every push so you can confirm the page isn't cached.
 // If the badge below matches what Claude said it pushed, you have the latest build.
-const VERSION={fruit:'🍌',name:'BANANA',build:163};
+const VERSION={fruit:'🍇',name:'GRAPE',build:164};
 function randomFruit(){return FRUITS[Math.floor(Math.random()*FRUITS.length)];}
 function rotateFruit(){const badge=$('fruitBadge');badge.style.transform='rotate(360deg)';setTimeout(()=>{badge.style.transform='rotate(0deg)';},200);}
 function showVersion(){const b=$('fruitBadge');b.textContent=`${VERSION.fruit} ${VERSION.name}`;b.title=`Build ${VERSION.build} · ${VERSION.name} — if this matches what Claude pushed, you're on the latest (no cache)`;}
@@ -7557,13 +7558,13 @@ $('polyCrown').onclick=()=>{if(!cloud){hud('load a point cloud first');return;}$
         lidar sees the roof and an overhang reads 1-3 ft outside the wall.
    Nothing is written until ＋ Add as linework: one closed figure per building, BLD1 B … BLD1 CLS,
    numbered on past any BLD<n> already in the job. */
-const BLD_RECT_GATE=0.6,BLD_MIN_PTS=25,BLD_LOWCONF=60,BLD_MIN_HOLE=200;
+const GAP_R=1.5,BLD_RECT_GATE=0.6,BLD_MIN_PTS=25,BLD_LOWCONF=60,BLD_MIN_HOLE=200;
 let bldRes=null,bldTimer=0;
 function bldParams(){const v=id=>parseFloat($(id).value);
   return{src:$('bldSrc').value,cs:v('bldCell'),minPts:Math.max(1,Math.round(v('bldMinPts'))||1),close:Math.max(0,Math.min(6,Math.round(v('bldClose'))||0)),
     minArea:Math.max(0,v('bldMinArea')||0),simp:Math.max(0,v('bldSimp')||0),minH:Math.max(0.5,v('bldMinH')||8),rough:Math.max(0.1,v('bldRough')||2.5),
     reg:$('bldReg').checked,regTol:Math.max(1,Math.min(44,v('bldRegTol')||20))*Math.PI/180,inset:Math.max(0,v('bldInset')||0),
-    zMode:$('bldZ').value,zFix:v('bldZFix')||0,sm:smOptOn('bld'),
+    zMode:$('bldSrc').value==='gap'&&!/^(gnd|fix)$/.test($('bldZ').value)?'gnd':$('bldZ').value,zFix:v('bldZFix')||0,sm:smOptOn('bld'),
     code:($('bldCode').value.trim().split(/\s+/)[0]||'BLD').toUpperCase().replace(/\d+$/,'')||'BLD',start:parseInt($('bldStart').value,10)};}
 // next free index for a figure code prefix: BLD1 exists → start at 2 ("add to the existing BLD*")
 function bldNextIndex(pre){const re=new RegExp('^'+pre.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\d+)$','i');let mx=0;
@@ -7572,6 +7573,7 @@ function bldNextIndex(pre){const re=new RegExp('^'+pre.replace(/[.*+?^${}()|[\]\
 function bldCandidates(P){const c=cloud,poly=polyShape,hid=c.hidden,b=ctrBox(poly);
   const SM=P.sm?cloudSmZ(c):null,ZZ=SM?SM.Z:c.Z,HH=SM?SM.H:null;
   let G=null;
+  const gnd2=(c.clsCount[2]||0)>0;
   if(P.src==='hag'||P.zMode==='gnd'){
     G=cloudDEM({cs:Math.max(P.cs,2),fill:6,smooth:1,mode:P.src==='hag'?'low':'median',gnd:(c.clsCount[2]||0)>0,spike:0,sm:P.sm,smType:'avg'});
     if(G.err)return{err:'ground grid: '+G.err};}
@@ -7579,6 +7581,7 @@ function bldCandidates(P){const c=cloud,poly=polyShape,hid=c.hidden,b=ctrBox(pol
   for(let i=0;i<c.n;i++){const e=c.E[i],n=c.N[i];if(e<b.minE||e>b.maxE||n<b.minN||n>b.maxN)continue;
     const cl=c.C[i];if(hid.has(cl))continue;
     if(P.src==='cls'){if(cl!==6)continue;}
+    else if(P.src==='gap'){if(gnd2?cl!==2:(cl===7||cl===18))continue;}
     else{if(cl===2||cl===7||cl===18||cl===9)continue;if(HH&&HH[i])continue;
       const gz=crZAt(G,e,n);if(!(gz===gz))continue;if(ZZ[i]+c.zAdj-gz<P.minH)continue;}
     if(!inPoly(e,n,poly))continue;idx.push(i);}
@@ -7615,12 +7618,15 @@ function bldSimplifyRing(r,tol){if(tol<=0||r.length<5)return r;
   const rot=r.slice(a0).concat(r.slice(0,a0));rot.push({...rot[0]});
   const s=ctrDP(rot,tol);s.pop();return s.length>=3?s:r;}
 // the outermost real lidar point of every slice along an edge — where the roof actually ends
-function bldSliceMax(pL,a,ux,uy,L,cs,band){const mx=uy,my=-ux,nb=Math.max(1,Math.round(L/Math.max(cs,0.5)));
+// The return of each slice closest to the edge — the outermost roof point looking in from the
+// building (sgn +1), or the innermost ground point looking in from outside a bare-earth gap
+// (sgn −1). `d` comes back in true outward-normal terms either way.
+function bldSliceMax(pL,a,ux,uy,L,cs,band,sgn){const mx=uy,my=-ux,sg=sgn||1,nb=Math.max(1,Math.round(L/Math.max(cs,0.5)));
   const bd=new Float64Array(nb).fill(-Infinity),bi=new Int32Array(nb).fill(-1);
   for(let q=0;q<pL.length;q++){const p=pL[q],s=(p.E-a.E)*ux+(p.N-a.N)*uy;if(s<-cs||s>L+cs)continue;
-    const d=(p.E-a.E)*mx+(p.N-a.N)*my;if(d<-band||d>cs)continue;
-    const k=Math.max(0,Math.min(nb-1,Math.floor(Math.max(0,Math.min(L,s))/L*nb)));if(d>bd[k]){bd[k]=d;bi[k]=q;}}
-  const out=[];for(let k=0;k<nb;k++)if(bi[k]>=0)out.push({E:pL[bi[k]].E,N:pL[bi[k]].N,d:bd[k]});
+    const dd=sg*((p.E-a.E)*mx+(p.N-a.N)*my);if(dd<-band||dd>cs)continue;
+    const k=Math.max(0,Math.min(nb-1,Math.floor(Math.max(0,Math.min(L,s))/L*nb)));if(dd>bd[k]){bd[k]=dd;bi[k]=q;}}
+  const out=[];for(let k=0;k<nb;k++)if(bi[k]>=0)out.push({E:pL[bi[k]].E,N:pL[bi[k]].N,d:sg*bd[k]});
   return out;}
 const bldMed=v=>{if(!v.length)return NaN;const s=v.slice().sort((a,b)=>a-b),m=s.length>>1;return s.length&1?s[m]:(s[m-1]+s[m])/2;};
 // total least squares line through the outermost points: direction + offset, outliers dropped once
@@ -7643,8 +7649,8 @@ function bldCollapseShort(r,minLen){r=r.slice();
     for(let i=0;i<r.length;i++){const b=r[(i+1)%r.length],L=Math.hypot(b.E-r[i].E,b.N-r[i].N);if(L<bl){bl=L;bi=i;}}
     if(bi<0)break;const j=(bi+1)%r.length;r[bi]={E:(r[bi].E+r[j].E)/2,N:(r[bi].N+r[j].N)/2};r.splice(j,1);}
   return r;}
-function bldRegularize(ring,pL,P,cs,dens){
-  const corr=dens>0?Math.min(0.75*cs,1/(dens*Math.max(cs,0.5))):0;             // half-spacing edge bias
+function bldRegularize(ring,pL,P,cs,dens,sgn){
+  const sg=sgn||1,corr=dens>0?Math.min(0.75*cs,1/(dens*Math.max(cs,0.5))):0;             // half-spacing edge bias
   let E0=[];for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length],dx=b.E-a.E,dy=b.N-a.N,L=Math.hypot(dx,dy);
     if(L>1e-6)E0.push({a,b,L,ux:dx/L,uy:dy/L,ang:Math.atan2(dy,dx)});}
   if(E0.length<3)return null;
@@ -7678,7 +7684,7 @@ function bldRegularize(ring,pL,P,cs,dens){
   // per group: the outermost real lidar points along it, and a free line fitted through them
   const gq=grp.map(g=>{const sp=[g.a,g.b].map(p=>(p.E-g.a.E)*g.ux+(p.N-g.a.N)*g.uy),s0=Math.min(...sp);
     const a={E:g.a.E+g.ux*s0,N:g.a.N+g.uy*s0},L=Math.abs(sp[1]-sp[0]);
-    const q=bldSliceMax(pL,a,g.ux,g.uy,Math.max(L,cs),cs,Math.max(4*cs,8));
+    const q=bldSliceMax(pL,a,g.ux,g.uy,Math.max(L,cs),cs,Math.max(4*cs,8),sg);
     const f=q.length>=4?bldFitLine(q,g.ux,g.uy):null;
     return{a,L,q,f:f&&f.rms<Math.max(1.5,cs)?f:null};});
   // refine the dominant direction from those lidar fits: the traced outline's own angles are biased
@@ -7692,7 +7698,7 @@ function bldRegularize(ring,pL,P,cs,dens){
     else if(f){ux=f.ux;uy=f.uy;fit=2;}
     let px=a.E,py=a.N;const mx=uy,my=-ux;
     if(q.length>=3){const off=bldMed(q.map(p=>(p.E-a.E)*mx+(p.N-a.N)*my));
-      if(off===off){px=a.E+mx*(off+corr);py=a.N+my*(off+corr);fit=fit||1;}}
+      if(off===off){px=a.E+mx*(off+sg*corr);py=a.N+my*(off+sg*corr);fit=fit||1;}}
     return{ux,uy,mx,my,c:px*mx+py*my,L,fit,nq:q.length};});
   const out=[];let nPar=0;
   for(let i=0;i<lines.length;i++){const A=lines[i],B=lines[(i+1)%lines.length];
@@ -7716,18 +7722,18 @@ function bldDistToRing(p,r){let best=Infinity;
    working from an outline whose jogs are gone) → eave inset. The result is thrown away and the
    simplified outline kept when it degenerates: area off by more than ~2×, or any corner further
    from the traced outline than the movement clamp (Esri's `tolerance`, 2·point spacing). */
-function bldRefineRing(ring,pL,P,cs,dens,expectArea,isHole){
+function bldRefineRing(ring,pL,P,cs,dens,expectArea,isHole,sgn,slack){
   const raw=ring.slice(),minEdge=Math.max(1.5*cs,1.5);
   ring=bldDropCollinear(ring,1e-6);ring=bldSimplifyRing(ring,Math.max(P.simp,cs*1.3));ring=bldDropCollinear(ring,0.05);
   ring=bldCollapseShort(ring,minEdge);
-  const sp=dens>0?1/Math.sqrt(dens):cs,T=Math.max(2,Math.min(5,2*sp));
+  const sp=dens>0?1/Math.sqrt(dens):cs,T=Math.max(2,Math.min(5,2*sp))+(slack||0);
   let reg=null,regOk=false,moved=0;
-  if(P.reg||P.inset>0){reg=bldRegularize(ring,pL,P,cs,dens);
-    if(reg){const r2=bldRegularize(bldCollapseShort(reg.ring,minEdge),pL,P,cs,dens);
+  if(P.reg||P.inset>0){reg=bldRegularize(ring,pL,P,cs,dens,sgn);
+    if(reg){const r2=bldRegularize(bldCollapseShort(reg.ring,minEdge),pL,P,cs,dens,sgn);
       if(r2&&Math.abs(bldRingArea(r2.ring))>0.5*expectArea)reg=r2;}}
   if(reg){const A1=Math.abs(bldRingArea(reg.ring));
     moved=Math.max(...reg.ring.map(v=>bldDistToRing(v,raw)));
-    if(A1>0.5*expectArea&&A1<1.9*expectArea&&moved<=T){regOk=true;
+    if(A1>0.5*expectArea&&A1<(slack?3.5:1.9)*expectArea&&moved<=T){regOk=true;
       if(P.inset>0){const ins=bldInset(reg.lines,P.inset),A2=ins?Math.abs(bldRingArea(ins)):0;
         ring=ins&&A2>0.3*expectArea?ins:reg.ring;}
       else ring=reg.ring;}}
@@ -7750,8 +7756,22 @@ function bldCompute(){const c=cloud,poly=polyShape,P=bldParams();
   for(let i=0;i<c.n;i++){const e=c.E[i],n=c.N[i];if(e<b.minE||e>b.maxE||n<b.minN||n>b.maxN)continue;if(c.hidden.has(c.C[i]))continue;
     const ix=Math.floor((e-x0)/cs),iy=Math.floor((n-y0)/cs);if(ix<0||iy<0||ix>=nx||iy>=ny)continue;
     const q=iy*nx+ix,z=ZZ[i];if(z<anyLo[q])anyLo[q]=z;}
-  let occ=new Uint8Array(NN),nRough=0;
-  for(let q=0;q<NN;q++){if(cnt[q]<P.minPts)continue;
+  let occ=new Uint8Array(NN),nRough=0,gapR=0;
+  if(P.src==='gap'){
+    /* Bare earth: the building is the HOLE the ground classifier left. "Cell with no return at all"
+       is a rare-event test and traces out very ragged, so the void is taken as "no ground point
+       within R" instead — R from the measured ground spacing — which is a smooth distance test:
+       dilate the cells that DO hold ground by R, and what is left inside the polygon is building. */
+    const sp=Math.sqrt(Math.max(1,polyArea(poly))/Math.max(1,idx.length)),rG=Math.max(1,Math.round(GAP_R*sp/cs));
+    let g=new Uint8Array(NN);for(let q=0;q<NN;q++)if(cnt[q]>=P.minPts)g[q]=1;
+    for(let r=0;r<rG;r++){const d=new Uint8Array(NN);
+      for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){if(!g[j*nx+i])continue;
+        for(let dj=-1;dj<=1;dj++){const jj=j+dj;if(jj<0||jj>=ny)continue;for(let di=-1;di<=1;di++){const ii=i+di;if(ii<0||ii>=nx)continue;d[jj*nx+ii]=1;}}}
+      g=d;}
+    gapR=rG*cs;
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const q=j*nx+i;
+      if(g[q])continue;if(!inPoly(x0+(i+0.5)*cs,y0+(j+0.5)*cs,poly))continue;occ[q]=1;}}
+  else for(let q=0;q<NN;q++){if(cnt[q]<P.minPts)continue;
     if(P.src==='hag'&&zhi[q]-zlo[q]>P.rough){nRough++;continue;}occ[q]=1;}
   if(P.src==='hag'&&P.rough>0){const o2=occ.slice();                            // a roof is smooth across its neighbours too; a canopy is not
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const q=j*nx+i;if(!occ[q])continue;let lo=Infinity,hi=-Infinity;
@@ -7759,16 +7779,17 @@ function bldCompute(){const c=cloud,poly=polyShape,P=bldParams();
         if(!cnt[w])continue;if(zlo[w]<lo)lo=zlo[w];if(zhi[w]>hi)hi=zhi[w];}}
       if(hi-lo>3*P.rough){o2[q]=0;nRough++;}}occ=o2;}
   let nOcc=0;for(let q=0;q<NN;q++)if(occ[q])nOcc++;
-  if(!nOcc)return{err:P.src==='hag'?`no cell holds ${P.minPts}+ smooth point(s) above the ground — lower the min points per cell or raise the max roof roughness`:`no cell holds ${P.minPts}+ building point(s) — lower the min points per cell or the grid cell`,P};
-  for(let r=0;r<P.close;r++){const d=new Uint8Array(NN);                        // closing: dilate r, then erode r
+  if(!nOcc)return{err:P.src==='gap'?`every cell inside the polygon has a ground return — no gap to read a building from (raise the grid cell, or the polygon may not cover a building)`:P.src==='hag'?`no cell holds ${P.minPts}+ smooth point(s) above the ground — lower the min points per cell or raise the max roof roughness`:`no cell holds ${P.minPts}+ building point(s) — lower the min points per cell or the grid cell`,P};
+  const mClose=P.src!=='gap',mN=P.src==='gap'?0:P.close;                        // the gap's own distance test already de-speckles
+  for(let pass=0;pass<2&&mN;pass++){const grow=mClose?pass===0:pass===1;
+  for(let r=0;r<mN;r++){if(grow){const d=new Uint8Array(NN);                    // dilate r
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){if(!occ[j*nx+i])continue;
       for(let dj=-1;dj<=1;dj++){const jj=j+dj;if(jj<0||jj>=ny)continue;for(let di=-1;di<=1;di++){const ii=i+di;if(ii<0||ii>=nx)continue;d[jj*nx+ii]=1;}}}
-    occ=d;}
-  for(let r=0;r<P.close;r++){const e=new Uint8Array(NN);
+    occ=d;}else{const e=new Uint8Array(NN);                                     // erode r
     for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){if(!occ[j*nx+i])continue;let all=1;
       for(let dj=-1;dj<=1&&all;dj++)for(let di=-1;di<=1;di++)if(!occ[(j+dj)*nx+i+di]){all=0;break;}
       if(all)e[j*nx+i]=1;}
-    occ=e;}
+    occ=e;}}}
   const out=new Uint8Array(NN),st=[];                                           // flood the empty cells from the border: what it can't reach is enclosed
   for(let i=0;i<nx;i++){if(!occ[i]&&!out[i]){out[i]=1;st.push(i);}const q=(ny-1)*nx+i;if(!occ[q]&&!out[q]){out[q]=1;st.push(q);}}
   for(let j=0;j<ny;j++){const a=j*nx,z=j*nx+nx-1;if(!occ[a]&&!out[a]){out[a]=1;st.push(a);}if(!occ[z]&&!out[z]){out[z]=1;st.push(z);}}
@@ -7789,7 +7810,7 @@ function bldCompute(){const c=cloud,poly=polyShape,P=bldParams();
       const w=jj*nx+ii;if(occ[w]&&cnt[w])rim.push(zlo[w]);});});
     const zr=bldMed(rim),drop=Math.max(4,P.minH/2);
     let lo=0;mem.forEach(q=>{if(anyLo[q]<=zr-drop)lo++;});
-    if(area>=BLD_MIN_HOLE&&zr===zr&&lo>=2){mem.forEach(q=>{court[q]=1;});nCourt++;}
+    if(area>=BLD_MIN_HOLE&&(P.src==='gap'||(zr===zr&&lo>=2))){mem.forEach(q=>{court[q]=1;});nCourt++;}
     else{mem.forEach(q=>{occ[q]=1;});nHole+=mem.length;}}
   const lab=new Int32Array(NN).fill(-1),comps=[];                               // 4-connected components, one per building
   for(let q0=0;q0<NN;q0++){if(!occ[q0]||lab[q0]>=0)continue;const L=comps.length,mem=[];lab[q0]=L;st.push(q0);
@@ -7799,11 +7820,21 @@ function bldCompute(){const c=cloud,poly=polyShape,P=bldParams();
     comps.push({L,cells:mem.length,area:mem.length*cs*cs,pts:0});}
   for(let k=0;k<idx.length;k++){const q=cellOf[k];if(q>=0&&lab[q]>=0)comps[lab[q]].pts++;}
   // too small, or too few returns to fit four edges with 3 points each (the literature's floor)
-  const kept=comps.filter(k=>k.area>=P.minArea&&k.pts>=BLD_MIN_PTS),nSmall=comps.length-kept.length;
+  const gap=P.src==='gap',sgn=gap?-1:1;
+  const kept=comps.filter(k=>k.area>=(gap?Math.max(20,P.minArea*0.4):P.minArea)&&(gap||k.pts>=BLD_MIN_PTS)),nSmall=comps.length-kept.length;
   if(!kept.length)return{err:`${comps.length} blob(s) found but none reaches ${P.minArea} sq ft and ${BLD_MIN_PTS} points (largest ${Math.max(0,...comps.map(k=>k.area)).toFixed(0)} sq ft / ${Math.max(0,...comps.map(k=>k.pts))} pt(s)) — lower the smallest-building area`,P};
   const byLab=new Map();kept.forEach(k=>byLab.set(k.L,[]));
-  for(let k=0;k<idx.length;k++){const q=cellOf[k];if(q<0)continue;const L=lab[q];const a=byLab.get(L);
+  let own=lab;
+  if(gap){                                                                      // multi-source BFS: give every empty cell near a gap that gap's label
+    const coll=Math.max(2,Math.ceil(Math.max(4*cs,8)/cs)+1),near=new Int32Array(NN).fill(-1),dist=new Int16Array(NN),qq=[];
+    for(let q=0;q<NN;q++)if(occ[q]&&byLab.has(lab[q])){near[q]=lab[q];qq.push(q);}
+    for(let h=0;h<qq.length;h++){const q=qq[h],d0=dist[q];if(d0>=coll)continue;const i=q%nx,j=(q-i)/nx;
+      N4.forEach(([di,dj])=>{const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=nx||jj>=ny)return;const w=jj*nx+ii;
+        if(occ[w]||near[w]>=0)return;near[w]=near[q];dist[w]=d0+1;qq.push(w);});}
+    own=near;}
+  for(let k=0;k<idx.length;k++){const q=cellOf[k];if(q<0)continue;const L=own[q];const a=L>=0?byLab.get(L):null;
     if(a)a.push({i:idx[k],E:c.E[idx[k]],N:c.N[idx[k]],Z:ZZ[idx[k]]+c.zAdj});}
+  const gapDens=idx.length/Math.max(1,polyArea(poly));
   const bld=[];
   kept.sort((a,b2)=>b2.area-a.area).forEach(k=>{
     const rings=bldTraceRings(lab,k.L,nx,ny).map(r=>r.map(v=>({E:x0+v.x*cs,N:y0+v.y*cs})));
@@ -7811,9 +7842,9 @@ function bldCompute(){const c=cloud,poly=polyShape,P=bldParams();
     const sorted=rings.map(r=>({r,a:bldRingArea(r)})).sort((x,y)=>Math.abs(y.a)-Math.abs(x.a));
     let ring=sorted[0].r;if(bldRingArea(ring)<0)ring.reverse();
     const raw=ring.slice();
-    const pL=byLab.get(k.L)||[],dens=k.pts/Math.max(1,k.area);
-    const F=bldRefineRing(ring,pL,P,cs,dens,k.area);ring=F.ring;
-    const zs=pL.map(p=>p.Z),zRoof=bldMed(zs),zEave=bldPct(zs,0.2),rz=Math.max(3,2*cs);
+    const pL=byLab.get(k.L)||[],dens=gap?gapDens:k.pts/Math.max(1,k.area);
+    const F=bldRefineRing(ring,pL,P,cs,dens,k.area,false,sgn,gapR*Math.SQRT2);ring=F.ring;
+    const zs=pL.map(p=>p.Z),zRoof=bldMed(zs),zEave=gap?zRoof:bldPct(zs,0.2),rz=Math.max(3,2*cs);
     const setZ=r=>r.forEach(v=>{let Z;
       if(P.zMode==='fix')Z=P.zFix;
       else if(P.zMode==='gnd')Z=G?crZAt(G,v.E,v.N):NaN;
@@ -7824,13 +7855,22 @@ function bldCompute(){const c=cloud,poly=polyShape,P=bldParams();
     setZ(ring);
     const holes=[];                                                            // the courtyards of this building, each its own closed figure
     sorted.slice(1).forEach(h=>{if(Math.abs(h.a)<BLD_MIN_HOLE)return;
-      const H=bldRefineRing(h.r,pL,P,cs,dens,Math.abs(h.a),true);setZ(H.ring);holes.push({ring:H.ring,area:Math.abs(bldRingArea(H.ring)),reg:H.regOk});});
+      const H=bldRefineRing(h.r,pL,P,cs,dens,Math.abs(h.a),true,sgn,gapR*Math.SQRT2);setZ(H.ring);holes.push({ring:H.ring,area:Math.abs(bldRingArea(H.ring)),reg:H.regOk});});
     bld.push({ring,raw,holes,area:Math.abs(bldRingArea(ring)),gridArea:k.area,nPts:k.pts,cells:k.cells,
-      zRoof,zEave,reg:F.regOk,R:F.R,moved:F.moved,T:F.T,low:k.pts<BLD_LOWCONF,th0:F.th0,nFit:F.nFit,nV:ring.length});});
+      zRoof,zEave,reg:F.regOk,R:F.R,moved:F.moved,T:F.T,low:(gap?pL.length:k.pts)<BLD_LOWCONF,th0:F.th0,nFit:F.nFit,nV:ring.length});});
   if(!bld.length)return{err:'the outline of every blob could not be traced — try a different grid cell',P};
-  return{P,G,bld,nCand:idx.length,nOcc,nHole,nCourt,nRough,nSmall,nComp:comps.length,cs,ms:performance.now()-t0,sm:!!CA.SM};}
-function bldSuggestCell(){const c=cloud,poly=polyShape,b=ctrBox(poly),hid=c.hidden;
-  const n6=c.clsCount[6]||0,want=i=>{const cl=c.C[i];return hid.has(cl)?false:(n6>20?cl===6:cl!==2&&cl!==7&&cl!==9&&cl!==18);};
+  return{P,G,bld,nCand:idx.length,nOcc,nHole,nCourt,nRough,nSmall,gapR,nComp:comps.length,cs,ms:performance.now()-t0,sm:!!CA.SM};}
+/* What is actually inside the polygon decides the mode: class-6 points → read the roofs; a decent
+   number of other above-ground returns → height above the ground; otherwise the file is bare earth
+   and the only trace of a building is the GAP its ground classifier left. */
+function bldAutoSrc(){const c=cloud,poly=polyShape,b=ctrBox(poly),hid=c.hidden;let n6=0,nUp=0,nG=0;
+  for(let i=0;i<c.n;i++){const e=c.E[i],nn=c.N[i];if(e<b.minE||e>b.maxE||nn<b.minN||nn>b.maxN)continue;
+    const cl=c.C[i];if(hid.has(cl)||cl===7||cl===18)continue;if(!inPoly(e,nn,poly))continue;
+    if(cl===6)n6++;else if(cl===2)nG++;else nUp++;}
+  const src=n6>20?'cls':(nUp>Math.max(50,0.05*(nG+nUp))?'hag':'gap');
+  return{src,n6,nUp,nG};}
+function bldSuggestCell(src){const c=cloud,poly=polyShape,b=ctrBox(poly),hid=c.hidden,gnd2=(c.clsCount[2]||0)>0;
+  const want=i=>{const cl=c.C[i];return hid.has(cl)?false:src==='cls'?cl===6:src==='gap'?(gnd2?cl===2:cl!==7&&cl!==18):(cl!==2&&cl!==7&&cl!==9&&cl!==18);};
   let n=0,n6in=0;
   for(let i=0;i<c.n;i++){const e=c.E[i],nn=c.N[i];if(e<b.minE||e>b.maxE||nn<b.minN||nn>b.maxN)continue;if(!want(i))continue;
     if(inPoly(e,nn,poly)){n++;if(c.C[i]===6)n6in++;}}
@@ -7839,8 +7879,8 @@ function bldSuggestCell(){const c=cloud,poly=polyShape,b=ctrBox(poly),hid=c.hidd
     for(let i=0;i<c.n;i++){if(!want(i))continue;const e=c.E[i],nn=c.N[i];
       if(e<b.minE||e>b.maxE||nn<b.minN||nn>b.maxN)continue;if(!inPoly(e,nn,poly))continue;
       const q=Math.floor((nn-b.minN)/g)*nxc+Math.floor((e-b.minE)/g);if(!occ[q]){occ[q]=1;nc++;}}
-    const A=Math.max(g*g,nc*g*g);cs=Math.sqrt(A/n)*2.0;}                        // ≈2× the real point spacing of the points it will use
-  cs=Math.max(0.5,Math.min(8,Math.round(cs*4)/4));return{cs,n:n6in};}
+    const A=Math.max(g*g,nc*g*g);cs=Math.sqrt(A/n)*(src==='gap'?0.8:2.0);}                        // ≈2× the real point spacing of the points it will use
+  cs=Math.max(0.5,Math.min(8,Math.round(cs*4)/4));return{cs,n:n6in,nUsed:n};}
 function drawBldgs(proj,is3d){const R=bldRes;if(!R||!R.bld.length)return;ctx.save();
   R.bld.forEach(bg=>{ctx.beginPath();bg.ring.forEach((p,k)=>{const s=proj(p.E,p.N,p.Z);k?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1]);});ctx.closePath();
     (bg.holes||[]).forEach(h=>{ctx.moveTo(...proj(h.ring[0].E,h.ring[0].N,h.ring[0].Z));h.ring.forEach((p,k)=>{if(!k)return;const s=proj(p.E,p.N,p.Z);ctx.lineTo(s[0],s[1]);});ctx.closePath();});
@@ -7854,7 +7894,8 @@ function drawBldgs(proj,is3d){const R=bldRes;if(!R||!R.bld.length)return;ctx.sav
 function bldRefresh(now){clearTimeout(bldTimer);const run=()=>{if(!$('bldScrim').classList.contains('show'))return;$('bldMsg').textContent='computing…';
     setTimeout(()=>{const R=bldCompute();if(R.err){bldRes=null;$('bldMsg').textContent='⚠ '+R.err;$('bldCreate').disabled=true;$('bldDxf').disabled=true;draw();return;}
       R.idx0=bldNextIndex(R.P.code);bldRes=R;const tot=R.bld.reduce((s,b)=>s+b.area,0);
-      $('bldMsg').innerHTML=`<b>${R.bld.length}</b> building(s), ${Math.round(tot).toLocaleString()} sq ft in all · ${R.nCand.toLocaleString()} ${R.P.src==='cls'?'class-6':'above-ground'} point(s) · ${R.nOcc.toLocaleString()} cell(s) at ${R.cs} ft`+
+      const srcTxt=R.P.src==='cls'?'class-6':R.P.src==='gap'?'ground':'above-ground';
+      $('bldMsg').innerHTML=`<b>${R.bld.length}</b> building(s), ${Math.round(tot).toLocaleString()} sq ft in all · ${R.nCand.toLocaleString()} ${srcTxt} point(s) · ${R.nOcc.toLocaleString()} ${R.P.src==='gap'?'gap':'roof'} cell(s) at ${R.cs} ft${R.gapR?` · no ground within ${R.gapR.toFixed(1)} ft`:''}`+
         `${R.nHole?`, ${R.nHole} dropout cell(s) filled`:''}${R.nCourt?`, <b>${R.nCourt} courtyard(s)</b> kept`:''}${R.nSmall?`, ${R.nSmall} blob(s) under ${R.P.minArea} sq ft / ${BLD_MIN_PTS} pt(s) dropped`:''}${R.nRough?`, ${R.nRough} rough cell(s) (trees) dropped`:''} · ${Math.round(R.ms)} ms${R.sm?' · <b>smoothed</b> ground':''}<br>`+
         R.bld.slice(0,8).map((b,k)=>`${R.P.code}${R.idx0+k}: ${Math.round(b.area).toLocaleString()} sq ft · ${b.nV} corner(s)`+
           (b.reg?` · squared to ${bldBrg(b.th0)}`:` · <span style="color:var(--mut)">traced outline${b.R!=null&&b.R<BLD_RECT_GATE?` (not rectilinear, R ${b.R.toFixed(2)})`:b.moved>b.T?` (squaring moved a corner ${b.moved.toFixed(1)} ft, over the ${b.T.toFixed(1)} ft limit)`:''}</span>`)+
@@ -7864,14 +7905,20 @@ function bldRefresh(now){clearTimeout(bldTimer);const run=()=>{if(!$('bldScrim')
   if(now)run();else bldTimer=setTimeout(run,300);}
 function bldBrg(th){let d=90-th*180/Math.PI;d=((d%180)+180)%180;return`N ${d.toFixed(1)}° E`;}
 function openBldDialog(){const c=cloud;if(!c||!c.n){hud('load a point cloud (☁ Load LAZ/LAS) first');return;}if(!polyShape){hud('draw a polygon first');return;}
-  const n6=c.clsCount[6]||0;$('bldSrc').value=n6>20?'cls':'hag';
-  const key=polyShape.map(p=>p.E.toFixed(2)+','+p.N.toFixed(2)).join(';');
-  if(openBldDialog.key!==key){openBldDialog.key=key;const sg=bldSuggestCell();$('bldCell').value=String(sg.cs);openBldDialog.n=sg.n;}
-  $('bldInfo').textContent=`polygon ${polyShape.length} corners · ${polyArea(polyShape).toFixed(0)} sq ft · ${(openBldDialog.n||0).toLocaleString()} class-6 (building) point(s) inside · ${n6.toLocaleString()} in the file`;
+  const n6=c.clsCount[6]||0,key=polyShape.map(p=>p.E.toFixed(2)+','+p.N.toFixed(2)).join(';');
+  if(openBldDialog.key!==key){openBldDialog.key=key;const A=bldAutoSrc();$('bldSrc').value=A.src;
+    const sg=bldSuggestCell(A.src);$('bldCell').value=String(sg.cs);openBldDialog.A=A;openBldDialog.used=sg.nUsed;}
+  const A=openBldDialog.A||{n6:0,nUp:0,nG:0};
+  $('bldInfo').textContent=`polygon ${polyShape.length} corners · ${polyArea(polyShape).toFixed(0)} sq ft · inside: ${A.n6.toLocaleString()} class-6, ${A.nG.toLocaleString()} ground, ${A.nUp.toLocaleString()} other above-ground point(s)`+
+    (n6?` · ${n6.toLocaleString()} class-6 in the file`:' · no class 6 in the file');
   $('bldCode').value=$('bldCode').value.trim()||'BLD';
   if(!$('bldStart').value||dlnIdUsed($('bldStart').value))$('bldStart').value=String(PTS.length?getNextPointNumber():1);
   smOptSync('bld');bldSync();$('bldScrim').classList.add('show');bldRefresh(true);}
-function bldSync(){$('bldHagRow').style.display=$('bldSrc').value==='hag'?'':'none';$('bldZFixRow').style.display=$('bldZ').value==='fix'?'':'none';
+function bldSync(){const g=$('bldSrc').value==='gap';
+  $('bldHagRow').style.display=$('bldSrc').value==='hag'?'':'none';
+  ['eave','roof'].forEach(v=>{const o=$('bldZ').querySelector(`option[value="${v}"]`);if(o)o.disabled=g;});
+  if(g&&/^(eave|roof)$/.test($('bldZ').value))$('bldZ').value='gnd';
+  $('bldZFixRow').style.display=$('bldZ').value==='fix'?'':'none';
   $('bldRegTol').disabled=!$('bldReg').checked;}
 function closeBldDialog(){$('bldScrim').classList.remove('show');clearTimeout(bldTimer);draw();
   if(bldRes&&bldRes.bld.length)hud('building envelopes stay on the drawing — 🏢 Bldg reopens them, Clear buildings removes them');}
