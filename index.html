@@ -307,7 +307,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="asBtn" title="Restore work auto-saved in this browser (last 5 jobs)">🕘 Restore</button>
     <button class="btn ghost" id="helpBtn" title="Help — quick start, tool reference, description-key codes, and the built-in curb cross-section database">❓ Help</button>
     <button class="btn gold sideToggle" id="sideToggleBtn" title="Show inspector">☰ Inspector</button>
-    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍇 GRAPE</span>
+    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍊 ORANGE</span>
   </div>
 
   <div class="main">
@@ -321,6 +321,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
         <button class="tool" id="tMove" title="Move point — rewrites HA/SD (M)"><span>✥</span><span class="sub">MOVE</span></button>
         <button class="tool" id="tPan" title="Pan (space-drag)"><span>✋</span><span class="sub">PAN</span></button>
         <button class="tool" id="tZoom" title="Zoom window (Z)"><span>⊕</span><span class="sub">WIN</span></button>
+        <button class="tool on" id="t2D" title="2D plan view — back to plan from 3D, keeping the current tool"><span>▣</span><span class="sub">2D</span></button>
         <button class="tool" id="tOrbit" title="3D orbit (O)"><span>⟲</span><span class="sub">3D</span></button>
         <button class="tool" id="tInv" title="Inverse — click two points (I)"><span>↔</span><span class="sub">INV</span></button>
         <button class="tool" id="tCircle" title="Draw circle (C)"><span>◯</span><span class="sub">CIR</span></button>
@@ -390,7 +391,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
       <div class="scroll" id="insp">
         <div class="empty">Load an FBK, then click a point.<br><br>
           <b>SEL</b> edits the descriptor code that drives linework, or deletes a shot. <b>Drag a box</b> on empty canvas to select many points (Shift-drag adds; Delete removes).<br>
-          <b>3D</b> orbits the survey by elevation — click a point or line to edit its fields right here in the Inspector, same as 2D; only dragging to move a point or clicking to insert a new one still need a 2D tool. Orbiting re-centers on whatever you click, so a far corner of a large site orbits smoothly too; press <b>⊡ Fit</b> to recenter on the whole survey. Middle-mouse-drag pans.</div>
+          <b>3D</b> orbits the survey by elevation — click a point or line to edit its fields right here in the Inspector, same as 2D; only dragging to move a point or clicking to insert a new one still need a 2D tool. Orbiting re-centers on whatever you click, so a far corner of a large site orbits smoothly too; press <b>⊡ Fit</b> to recenter on the whole survey. Middle-mouse-drag pans. SEL / WIN / INV stay in 3D — press <b>▣ 2D</b> to go back to plan.</div>
       </div>
       <div class="log">
         <h3>Edits <span class="n" id="logn">0</span></h3>
@@ -1180,7 +1181,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
       <h5>Views</h5>
       <ul>
         <li><b>Plan (2D)</b> is the default — pan/zoom/edit view, north-up.</li>
-        <li><b>3D (⟲ Orbit)</b> shows the survey by elevation — drag to orbit (it re-centers on whatever you click, so a far corner of a large site orbits smoothly instead of swinging wildly), wheel to zoom toward the cursor, Shift-drag <i>or</i> middle-mouse-drag to pan, and the <b>VERT EXAG</b> slider exaggerates elevation differences. <b>⊡ Fit</b> always resets to the whole-survey view. Clicking a point or line opens the same editable Inspector/figure editor as 2D — only dragging to move a point, and clicking to insert a brand-new one, still need a 2D tool.</li>
+        <li><b>3D (⟲ Orbit)</b> shows the survey by elevation — drag to orbit (it re-centers on whatever you click, so a far corner of a large site orbits smoothly instead of swinging wildly), wheel to zoom toward the cursor, Shift-drag <i>or</i> middle-mouse-drag to pan, and the <b>VERT EXAG</b> slider exaggerates elevation differences. <b>⊡ Fit</b> always resets to the whole-survey view. Clicking a point or line opens the same editable Inspector/figure editor as 2D — only dragging to move a point, and clicking to insert a brand-new one, still need a 2D tool. Picking <b>SEL</b>, <b>⊕ WIN</b> or <b>↔ INV</b> keeps you in 3D, so you can select and edit without being thrown back to plan — press <b>▣ 2D</b> (just above ⟲ 3D in the tool column) to come back, and the 2D view you left is restored. Starting a 2D-only flow (⬠ POLY, ⫴ XSEC, canvas picks with object snap) still switches to plan on its own.</li>
         <li><b>🗺 MAP</b> toggles an aerial imagery background (2D only) — county imagery with an Esri/USGS fallback chain.</li>
         <li><b>🏷 Labels</b> lets you choose whether each point shows its number, code, elevation (any combination) and at what text size.</li>
         <li><b>Reorder a line by clicking:</b> in the line editor click <b>🔢 Pick order on map</b>, then click the line's points on the map in the order you want — it applies once all are picked (or <b>Apply now</b> keeps the rest after your picks). Click a picked point again to back up to it; Esc cancels.</li>
@@ -1269,7 +1270,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const FRUITS=['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍌','🍐','🥥'];
 // VERSION MARKER — bumped on every push so you can confirm the page isn't cached.
 // If the badge below matches what Claude said it pushed, you have the latest build.
-const VERSION={fruit:'🍇',name:'GRAPE',build:164};
+const VERSION={fruit:'🍊',name:'ORANGE',build:165};
 function randomFruit(){return FRUITS[Math.floor(Math.random()*FRUITS.length)];}
 function rotateFruit(){const badge=$('fruitBadge');badge.style.transform='rotate(360deg)';setTimeout(()=>{badge.style.transform='rotate(0deg)';},200);}
 function showVersion(){const b=$('fruitBadge');b.textContent=`${VERSION.fruit} ${VERSION.name}`;b.title=`Build ${VERSION.build} · ${VERSION.name} — if this matches what Claude pushed, you're on the latest (no cache)`;}
@@ -2652,7 +2653,7 @@ function renderDupList(){const c=dupCtx,box=$('dupList');
     (harmH?`<h5 style="margin:10px 0 4px;font:600 10px var(--mono);color:var(--gold-dim);text-transform:uppercase">Harmless repeats</h5>${harmH}`:'')+normH;
   box.querySelectorAll('.dupId').forEach(inp=>inp.oninput=()=>{dupCtx.rows[+inp.dataset.row].newId=inp.value;dupMark();});
   box.querySelectorAll('.dupDel').forEach(ch=>ch.onchange=()=>{const r=dupCtx.rows[+ch.dataset.row];r.del=ch.checked;if(!r.del&&r.newId.trim()==='')r.newId=r.orig;renderDupList();});
-  box.querySelectorAll('[data-act="dupzoom"]').forEach(b=>b.onclick=()=>{const i=dupCtx.rows[+b.dataset.row].pts[0];if(is3D)setMode('sel');zoomToPoint(i);});
+  box.querySelectorAll('[data-act="dupzoom"]').forEach(b=>b.onclick=()=>{const i=dupCtx.rows[+b.dataset.row].pts[0];if(is3D)force2D();zoomToPoint(i);});
   dupMark();}
 function dupMark(){const bad=dupValidate();
   $('dupList').querySelectorAll('.dupId').forEach(inp=>{inp.style.borderColor=bad.has(+inp.dataset.row)?'#ff6b5a':'var(--rule)';});
@@ -2706,7 +2707,7 @@ function renderUgwReviewList(){
   box.querySelectorAll('[data-act="ugwpick"]').forEach(b=>b.onclick=()=>startUgwPick(+b.dataset.row));
 }
 function startUgwPick(rowIdx){
-  if(is3D)setMode('sel');
+  if(is3D)force2D();
   ugwPick=rowIdx;$('ugwReviewScrim').classList.remove('show');
   prevCursor=cv.style.cursor;cv.style.cursor='crosshair';
   hud('click the target pole/point on canvas · Esc to cancel');draw();}
@@ -3664,7 +3665,7 @@ function syncSnapBox(){
     const lbl=$('snapLbl_'+t);if(lbl)lbl.classList.toggle('active',active===t);});
 }
 function startCogoPick(){
-  if(is3D)setMode('sel');                                  // object snap is a 2D operation
+  if(is3D)force2D();                                       // object snap is a 2D operation
   cogoPick=true;cogoSnap=null;
   $('simplCogoScrim').classList.remove('show');            // reveal the canvas
   prevCursor=cv.style.cursor;cv.style.cursor='crosshair';
@@ -6127,10 +6128,11 @@ function hud(t){$('hud').textContent=t;}
 function setMode(m){
   if(tempTool)endTempTool(true);if(polyTool)endPolyTool(true);if(xsTool)endXsTool(true);if(dln&&!['orbit','sel','zoom','pan'].includes(m))cancelDrawLine('draw line cancelled');
   const wasOrbit=is3D;addPt=null;if(npAdd&&!['orbit','sel','zoom','pan'].includes(m))cancelNpAdd();if(ordPick&&m!=='orbit'&&m!=='sel'&&m!=='zoom'&&m!=='pan')ordPick=null;
-  if(m==='orbit')is3D=true;else if(m!=='zoom'&&m!=='inv')is3D=false;   // build 158: 'inv' also works in whichever view is active   // 'zoom' leaves the view as-is — window-zoom works in whichever view (2D or 3D) is already active
+  if(m==='orbit')is3D=true;else if(m!=='zoom'&&m!=='inv'&&m!=='sel')is3D=false;   // build 165: 'sel' also stays in whichever view is active (editing works in 3D since build 83) — use the ▣ 2D button to come back to plan   // build 158: 'inv' also works in whichever view is active   // 'zoom' leaves the view as-is — window-zoom works in whichever view (2D or 3D) is already active
   mode=(m==='orbit')?'orbit':m;
   ['Sel','Move','Pan','Zoom','Orbit','Inv'].forEach(x=>$('t'+x).classList.remove('on'));
   $('t'+cap(m)).classList.add('on');
+  $('t2D').classList.toggle('on',!is3D);$('tOrbit').classList.toggle('on',is3D);   // build 165: these two show which VIEW is active, not which tool
   $('vex').classList.toggle('show',is3D);
   $('legend').style.display=is3D?'none':'';
   if(is3D){const d=$('agmap');if(d)d.style.display='none';}   // 3D canvas is transparent — don't leak the aerial behind it
@@ -6150,6 +6152,12 @@ $('tSel').onclick=()=>setMode('sel');
 $('tMove').onclick=()=>setMode('move');
 $('tPan').onclick=()=>setMode('pan');
 $('tZoom').onclick=()=>setMode('zoom');
+function force2D(){is3D=false;setMode('sel');}        // build 165: for a 2D-only flow (object snap, POLY, XSEC...) — SEL alone no longer leaves 3D
+function setView2D(){                                   // build 165: back to plan view, keeping the current tool
+  if(!is3D){hud('already in 2D plan view');return;}
+  is3D=false;setMode(mode==='orbit'?'sel':mode);        // 'orbit' is a 3D-only tool — fall back to SEL
+  hud('2D plan view');}
+$('t2D').onclick=setView2D;
 $('tOrbit').onclick=()=>setMode('orbit');
 $('tInv').onclick=()=>setMode('inv');
 $('tArr').onclick=()=>{showArrows=!showArrows;$('tArr').classList.toggle('on',showArrows);draw();};
@@ -6324,7 +6332,8 @@ const HELP_CANVAS_TOOLS=[
   ['✥ MOVE','Drag a shot point to move it — rewrites its HA/SD from the new position (M).'],
   ['✋ PAN','Pan the view (space-drag also works with any tool active).'],
   ['⊕ WIN','Zoom window — drag a box to zoom to it, works in 2D or 3D (Z).'],
-  ['⟲ 3D','3D orbit view (O) — click a point or line to edit it right there, same as 2D; see Getting Started for the orbit/pan/zoom controls.'],
+  ['▣ 2D','Back to the 2D plan view from 3D, keeping whichever tool is active. (Picking SEL, WIN or INV no longer leaves 3D — this button is how you come back.)'],
+  ['⟲ 3D','3D orbit view (O) — click a point or line to edit it right there, same as 2D; see Getting Started for the orbit/pan/zoom controls. SEL, WIN and INV all stay in 3D once you are in it; ▣ 2D returns to plan.'],
   ['↔ INV','Inverse — click two points to see the bearing/distance between them (I). Works in 2D and 3D (in 3D a drag still orbits).'],
   ['◯ CIR','Draw a circle by center point + radius (C).'],
   ['⊙ CTR','Place a new point at the circumcircle center of 3 clicked points, or of an existing CIR-coded line\'s own first 3 vertices.'],
@@ -7143,7 +7152,7 @@ $('lazUnits').onchange=()=>{$('lazUnitMsg').textContent='';};
 /* ---------- ⬠ POLY polygon select ---------- */
 let polyTool=null,polyShape=null,polyCtx=null;           // polyTool={pts:[{E,N}],cur,lastT,lastXY} while drawing; polyShape=[{E,N}] once closed
 function startPolyTool(){
-  if(xsTool)endXsTool(true);if(is3D)setMode('sel');if(tempTool)endTempTool(true);if(dln)cancelDrawLine('draw line cancelled');
+  if(xsTool)endXsTool(true);if(is3D)force2D();if(tempTool)endTempTool(true);if(dln)cancelDrawLine('draw line cancelled');
   if(polyTool){endPolyTool();return;}
   polyTool={pts:[],cur:null,lastT:0,lastXY:null};polyShape=null;selSet.clear();sel=-1;selFig=null;$('tPoly').classList.add('on');cv.style.cursor='crosshair';
   hud('polygon: click the corners · double-click, Enter or click the first corner to close · Backspace undoes a corner · Esc cancels');draw();}
@@ -8452,7 +8461,7 @@ function startXsTool(){
   if(!cloud||!cloud.n){hud('load a point cloud (☁ Load LAZ/LAS) first — sections take their elevations from it');return;}
   if(xsTool){endXsTool();return;}
   const f=selFig?getFig(selFig):null;
-  if(is3D)setMode('sel');if(tempTool)endTempTool(true);if(polyTool)endPolyTool(true);if(dln)cancelDrawLine('draw line cancelled');
+  if(is3D)force2D();if(tempTool)endTempTool(true);if(polyTool)endPolyTool(true);if(dln)cancelDrawLine('draw line cancelled');
   if(f&&confirm(`Use the selected line ${f.code} as the alignment?\n\nOK = use it · Cancel = draw a new alignment`)){
     const pl=figurePolyline(f).pts.filter(p=>isFinite(p.E)&&isFinite(p.N)),a=[];
     pl.forEach(p=>{const q=a[a.length-1];if(!q||Math.hypot(q.E-p.E,q.N-p.N)>1e-6)a.push({E:p.E,N:p.N});});
