@@ -307,7 +307,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="asBtn" title="Restore work auto-saved in this browser (last 5 jobs)">🕘 Restore</button>
     <button class="btn ghost" id="helpBtn" title="Help — quick start, tool reference, description-key codes, and the built-in curb cross-section database">❓ Help</button>
     <button class="btn gold sideToggle" id="sideToggleBtn" title="Show inspector">☰ Inspector</button>
-    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍊 ORANGE</span>
+    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍓 STRAWBERRY</span>
   </div>
 
   <div class="main">
@@ -391,7 +391,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
       <div class="scroll" id="insp">
         <div class="empty">Load an FBK, then click a point.<br><br>
           <b>SEL</b> edits the descriptor code that drives linework, or deletes a shot. <b>Drag a box</b> on empty canvas to select many points (Shift-drag adds; Delete removes).<br>
-          <b>3D</b> orbits the survey by elevation — click a point or line to edit its fields right here in the Inspector, same as 2D; only dragging to move a point or clicking to insert a new one still need a 2D tool. Orbiting re-centers on whatever you click, so a far corner of a large site orbits smoothly too; press <b>⊡ Fit</b> to recenter on the whole survey. Middle-mouse-drag pans. SEL / WIN / INV stay in 3D — press <b>▣ 2D</b> to go back to plan.</div>
+          <b>3D</b> orbits the survey by elevation — click a point or line to edit its fields right here in the Inspector, same as 2D; only clicking to insert a brand-new point still needs a 2D tool. Orbiting re-centers on whatever you click, so a far corner of a large site orbits smoothly too; press <b>⊡ Fit</b> to recenter on the whole survey. Middle-mouse-drag pans. SEL / MOVE / PAN / WIN / INV all stay in 3D — press <b>▣ 2D</b> to go back to plan.</div>
       </div>
       <div class="log">
         <h3>Edits <span class="n" id="logn">0</span></h3>
@@ -1181,7 +1181,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
       <h5>Views</h5>
       <ul>
         <li><b>Plan (2D)</b> is the default — pan/zoom/edit view, north-up.</li>
-        <li><b>3D (⟲ Orbit)</b> shows the survey by elevation — drag to orbit (it re-centers on whatever you click, so a far corner of a large site orbits smoothly instead of swinging wildly), wheel to zoom toward the cursor, Shift-drag <i>or</i> middle-mouse-drag to pan, and the <b>VERT EXAG</b> slider exaggerates elevation differences. <b>⊡ Fit</b> always resets to the whole-survey view. Clicking a point or line opens the same editable Inspector/figure editor as 2D — only dragging to move a point, and clicking to insert a brand-new one, still need a 2D tool. Picking <b>SEL</b>, <b>⊕ WIN</b> or <b>↔ INV</b> keeps you in 3D, so you can select and edit without being thrown back to plan — press <b>▣ 2D</b> (just above ⟲ 3D in the tool column) to come back, and the 2D view you left is restored. Starting a 2D-only flow (⬠ POLY, ⫴ XSEC, canvas picks with object snap) still switches to plan on its own.</li>
+        <li><b>3D (⟲ Orbit)</b> shows the survey by elevation — drag to orbit (it re-centers on whatever you click, so a far corner of a large site orbits smoothly instead of swinging wildly), wheel to zoom toward the cursor, Shift-drag <i>or</i> middle-mouse-drag to pan, and the <b>VERT EXAG</b> slider exaggerates elevation differences. <b>⊡ Fit</b> always resets to the whole-survey view. Clicking a point or line opens the same editable Inspector/figure editor as 2D, and ✥ MOVE can drag a point here too — only clicking to insert a brand-new point still needs a 2D tool. <b>SEL</b>, <b>✥ MOVE</b>, <b>✋ PAN</b>, <b>⊕ WIN</b> and <b>↔ INV</b> all keep you in 3D, so you can select, edit, move and pan without being thrown back to plan — press <b>▣ 2D</b> (just above ⟲ 3D in the tool column) to come back, and the 2D view you left is restored. With <b>✥ MOVE</b> in 3D, dragging a shot point moves it across the level plane at that point's own elevation (a drag that doesn't start on a point still orbits); with <b>✋ PAN</b>, a plain drag pans and Shift-drag orbits. Starting a 2D-only flow (⬠ POLY, ⫴ XSEC, canvas picks with object snap) still switches to plan on its own.</li>
         <li><b>🗺 MAP</b> toggles an aerial imagery background (2D only) — county imagery with an Esri/USGS fallback chain.</li>
         <li><b>🏷 Labels</b> lets you choose whether each point shows its number, code, elevation (any combination) and at what text size.</li>
         <li><b>Reorder a line by clicking:</b> in the line editor click <b>🔢 Pick order on map</b>, then click the line's points on the map in the order you want — it applies once all are picked (or <b>Apply now</b> keeps the rest after your picks). Click a picked point again to back up to it; Esc cancels.</li>
@@ -1270,7 +1270,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const FRUITS=['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍌','🍐','🥥'];
 // VERSION MARKER — bumped on every push so you can confirm the page isn't cached.
 // If the badge below matches what Claude said it pushed, you have the latest build.
-const VERSION={fruit:'🍊',name:'ORANGE',build:165};
+const VERSION={fruit:'🍓',name:'STRAWBERRY',build:166};
 function randomFruit(){return FRUITS[Math.floor(Math.random()*FRUITS.length)];}
 function rotateFruit(){const badge=$('fruitBadge');badge.style.transform='rotate(360deg)';setTimeout(()=>{badge.style.transform='rotate(0deg)';},200);}
 function showVersion(){const b=$('fruitBadge');b.textContent=`${VERSION.fruit} ${VERSION.name}`;b.title=`Build ${VERSION.build} · ${VERSION.name} — if this matches what Claude pushed, you're on the latest (no cache)`;}
@@ -5446,7 +5446,9 @@ function closeFbk(){$('fscrim').classList.remove('show');fbkCtx=null;}
    box) used to throw away everything typed with no warning — now ask first */
 function cancelFbk(){if(fbkModalDirty()&&!confirm('Discard your changes to these FBK lines?\n\nOK = discard · Cancel = keep editing (Apply or Ctrl+Enter saves)'))return;closeFbk();}
 function moveTo(p,E,N){const S=PTS.find(c=>c.kind==='ctrl'&&c.id===p.stn);if(!S)return;
-  saveState();
+  // build 166: no saveState() here — the live drag has already overwritten p.E/p.N by now, so a
+  // snapshot taken on release would "undo" to the dragged position. The move drag calls saveState()
+  // when it STARTS instead (see pointerdown), which is the only state worth going back to.
   const hd=Math.hypot(N-S.N,E-S.E),az=(Math.atan2(E-S.E,N-S.N)*180/Math.PI+360)%360;
   const newHa=((az-p.ori)%360+360)%360,newSd=hd/Math.sin(p.za*Math.PI/180);
   logEdit('mv',`pt ${p.id} line ${p.srcLine+1}: HA ${deg2dms(p.ha)}→${deg2dms(newHa)}, SD ${p.sd.toFixed(3)}→${newSd.toFixed(3)}`);
@@ -5986,6 +5988,15 @@ cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),sx=e.cl
     drag={orbit:true,sx,sy,az:orbit.az,el:orbit.el,ox:orbit.ox,oy:orbit.oy,shift:e.shiftKey,clickFn:tempTool?tempClick:invClick};return;}
   if(is3D){
     if(mode==='zoom'){zw={x0:sx,y0:sy,x1:sx,y1:sy};$('zwbox').style.display='block';return;}
+    if(mode==='pan'&&e.button===0){                       // build 166: PAN works in 3D — plain drag pans, shift-drag orbits (the other way round from every other tool)
+      if(e.shiftKey){const pi=pick(sx,sy);retargetOrbitPivot(sx,sy,pi>=0?PTS[pi]:null);
+        drag={orbit:true,sx,sy,az:orbit.az,el:orbit.el,ox:orbit.ox,oy:orbit.oy,shift:false};return;}
+      drag={pan:true,sx,sy,x0:orbit.ox,y0:orbit.oy};return;}
+    if(mode==='move'&&e.button===0){                      // build 166: MOVE works in 3D — drag a shot point across the level plane at its OWN elevation
+      const mi=pick(sx,sy);                               // (unprojectAtZ is an exact inverse of P3 at a fixed Z, so this is well defined unlike a free 3D drag)
+      if(mi>=0){sel=mi;selFig=null;selSet.clear();tempSel=-1;inspect();draw();
+        if(PTS[mi].kind==='shot'){saveState();drag={move:true,i:mi,z:PTS[mi].Z};}
+        return;}}                                         // nothing under the cursor → fall through to an ordinary orbit drag
     const i=pick(sx,sy);
     {const ti=i<0?pickTemp(sx,sy):-1;if(ti>=0){if(!e.shiftKey)retargetOrbitPivot(sx,sy,null);
       drag={orbit:true,sx,sy,az:orbit.az,el:orbit.el,ox:orbit.ox,oy:orbit.oy,shift:e.shiftKey};
@@ -6023,7 +6034,8 @@ cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),sx=e.cl
   if(mode==='zoom'){zw={x0:sx,y0:sy,x1:sx,y1:sy};$('zwbox').style.display='block';return;}
   if(mode==='inv'){invClick(sx,sy);return;}
   const i=pick(sx,sy);
-  if(i>=0){sel=i;selFig=null;selSet.clear();tempSel=-1;inspect();draw();if(mode==='move'&&PTS[i].kind==='shot')drag={move:true,i};return;}
+  if(i>=0){sel=i;selFig=null;selSet.clear();tempSel=-1;inspect();draw();
+    if(mode==='move'&&PTS[i].kind==='shot'){saveState();drag={move:true,i};}return;}   // build 166: snapshot before the drag moves it, so Ctrl+Z really goes back
   if(mode==='sel'){drag={marquee:true,x0:sx,y0:sy,x1:sx,y1:sy,add:e.shiftKey||e.ctrlKey};return;}  // empty drag → box select (click vs drag decided on release)
   {const ti=pickTemp(sx,sy);if(ti>=0){tempSel=ti;sel=-1;selFig=null;selSet.clear();inspectTemp();draw();return;}}
   tempSel=-1;const f=pickFig(sx,sy);if(f){selFig=f.id;sel=-1;selSet.clear();inspectFig(f);draw();}
@@ -6077,7 +6089,7 @@ cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),sx=e.cl
     else{orbit.az=drag.az+(sx-drag.sx)*0.008;orbit.el=Math.max(-ORBIT_EL_MAX,Math.min(ORBIT_EL_MAX,drag.el-(sy-drag.sy)*0.006));}draw();}
   else if(drag.pan){if(is3D){orbit.ox=drag.x0+(sx-drag.sx);orbit.oy=drag.y0+(sy-drag.sy);}
     else{view.x=drag.x0+(sx-drag.sx);view.y=drag.y0+(sy-drag.sy);}draw();}
-  else if(drag.move){const[E,N]=S2W(sx,sy);const p=PTS[drag.i];p.E=E;p.N=N;buildLinework();draw();}});
+  else if(drag.move){const[E,N]=is3D?unprojectAtZ(sx,sy,drag.z):S2W(sx,sy);const p=PTS[drag.i];p.E=E;p.N=N;buildLinework();draw();}});
 function endInteract(e){const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
   if(drag&&drag.dlnClick){const d=drag;drag=null;if(!d.moved)dlnPlace(d.sx,d.sy);else draw();return;}
   if(drag&&drag.clickFn){const d=drag;drag=null;if(!d.moved)d.clickFn(d.sx,d.sy);else draw();return;}
@@ -6109,7 +6121,7 @@ function endInteract(e){const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,s
       else{sel=-1;selFig=null;selSet.clear();inspect();draw();}
     }
     drag=null;return;}
-  if(drag&&drag.move){const[E,N]=S2W(sx,sy);moveTo(PTS[drag.i],E,N);inspect();}
+  if(drag&&drag.move){const[E,N]=is3D?unprojectAtZ(sx,sy,drag.z):S2W(sx,sy);moveTo(PTS[drag.i],E,N);inspect();}
   drag=null;}
 cv.addEventListener('pointerup',e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;
   if(pointers.size===0)endInteract(e);});
@@ -6128,7 +6140,7 @@ function hud(t){$('hud').textContent=t;}
 function setMode(m){
   if(tempTool)endTempTool(true);if(polyTool)endPolyTool(true);if(xsTool)endXsTool(true);if(dln&&!['orbit','sel','zoom','pan'].includes(m))cancelDrawLine('draw line cancelled');
   const wasOrbit=is3D;addPt=null;if(npAdd&&!['orbit','sel','zoom','pan'].includes(m))cancelNpAdd();if(ordPick&&m!=='orbit'&&m!=='sel'&&m!=='zoom'&&m!=='pan')ordPick=null;
-  if(m==='orbit')is3D=true;else if(m!=='zoom'&&m!=='inv'&&m!=='sel')is3D=false;   // build 165: 'sel' also stays in whichever view is active (editing works in 3D since build 83) — use the ▣ 2D button to come back to plan   // build 158: 'inv' also works in whichever view is active   // 'zoom' leaves the view as-is — window-zoom works in whichever view (2D or 3D) is already active
+  if(m==='orbit')is3D=true;   // build 166: NO tool forces the view back to 2D any more — SEL/MOVE/PAN/WIN/INV all work in whichever view is active (⟲ 3D enters 3D, ▣ 2D leaves it; a 2D-only flow calls force2D())
   mode=(m==='orbit')?'orbit':m;
   ['Sel','Move','Pan','Zoom','Orbit','Inv'].forEach(x=>$('t'+x).classList.remove('on'));
   $('t'+cap(m)).classList.add('on');
@@ -6136,8 +6148,8 @@ function setMode(m){
   $('vex').classList.toggle('show',is3D);
   $('legend').style.display=is3D?'none':'';
   if(is3D){const d=$('agmap');if(d)d.style.display='none';}   // 3D canvas is transparent — don't leak the aerial behind it
-  if(is3D)$('orbHint').textContent=mode==='zoom'?'drag a box to zoom · wheel zoom · shift-drag or middle-drag pan':mode==='inv'?'click two points to inverse · drag orbit · wheel zoom · shift-drag or middle-drag pan':'drag orbit (re-centers on click) · wheel zoom · shift-drag or middle-drag pan';
-  cv.style.cursor=m==='zoom'?'zoom-in':(is3D&&m==='inv')?'crosshair':is3D?'grab':m==='pan'?'grab':m==='move'?'move':'crosshair';
+  if(is3D)$('orbHint').textContent=mode==='zoom'?'drag a box to zoom · wheel zoom · shift-drag or middle-drag pan':mode==='inv'?'click two points to inverse · drag orbit · wheel zoom · shift-drag or middle-drag pan':mode==='pan'?'drag pans · shift-drag orbits · wheel zoom':mode==='move'?'drag a shot point to move it in plan — rewrites HA & SD, same as 2D · drag elsewhere orbits · wheel zoom':'drag orbit (re-centers on click) · wheel zoom · shift-drag or middle-drag pan';
+  cv.style.cursor=m==='zoom'?'zoom-in':(is3D&&m==='inv')?'crosshair':m==='move'?'move':m==='pan'?'grab':is3D?'grab':'crosshair';
   if(is3D!==wasOrbit){
     if(is3D&&sel>=0&&PTS[sel]&&!PTS[sel].deleted){          // entering orbit with a point selected — zoom to it instead of the whole-model fit
       fit();const p=PTS[sel];
@@ -6329,11 +6341,11 @@ const HELP_TOOLBAR=[
 ];
 const HELP_CANVAS_TOOLS=[
   ['▦ SEL','Select / edit (V). Click a point to inspect/edit it, click a line to open its figure editor, drag on empty canvas to box-select many points (Shift/Ctrl-drag adds).'],
-  ['✥ MOVE','Drag a shot point to move it — rewrites its HA/SD from the new position (M).'],
-  ['✋ PAN','Pan the view (space-drag also works with any tool active).'],
+  ['✥ MOVE','Drag a shot point to move it — rewrites its HA/SD from the new position (M). Works in 3D too: the drag runs across the level plane at that point\'s own elevation, and a drag that doesn\'t start on a point still orbits.'],
+  ['✋ PAN','Pan the view (space-drag and middle-mouse-drag also work with any tool active). Works in 3D too — a plain drag pans and Shift-drag orbits, the opposite way round from the other tools.'],
   ['⊕ WIN','Zoom window — drag a box to zoom to it, works in 2D or 3D (Z).'],
-  ['▣ 2D','Back to the 2D plan view from 3D, keeping whichever tool is active. (Picking SEL, WIN or INV no longer leaves 3D — this button is how you come back.)'],
-  ['⟲ 3D','3D orbit view (O) — click a point or line to edit it right there, same as 2D; see Getting Started for the orbit/pan/zoom controls. SEL, WIN and INV all stay in 3D once you are in it; ▣ 2D returns to plan.'],
+  ['▣ 2D','Back to the 2D plan view from 3D, keeping whichever tool is active. No tool drops out of 3D on its own any more, so this button is how you come back.'],
+  ['⟲ 3D','3D orbit view (O) — click a point or line to edit it right there, same as 2D; see Getting Started for the orbit/pan/zoom controls. SEL, MOVE, PAN, WIN and INV all stay in 3D once you are in it; ▣ 2D returns to plan.'],
   ['↔ INV','Inverse — click two points to see the bearing/distance between them (I). Works in 2D and 3D (in 3D a drag still orbits).'],
   ['◯ CIR','Draw a circle by center point + radius (C).'],
   ['⊙ CTR','Place a new point at the circumcircle center of 3 clicked points, or of an existing CIR-coded line\'s own first 3 vertices.'],
