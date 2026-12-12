@@ -182,9 +182,10 @@ first and follow it on every task in this repo.
 | 165 | 🍊 ORANGE | **3D stays 3D when you pick SEL, and a new ▣ 2D button** — owner: "fix when 3D view and select tool that it stay in that view, add 2D button above the 3D." `setMode` forced `is3D=false` for every tool except `orbit` (and, since builds 30/158, `zoom`/`inv`), so clicking **SEL** — the tool you need to select and edit anything — threw you straight back to plan view, even though editing in 3D has worked since build 83. `sel` now joins `zoom`/`inv` in leaving the view as it is, and a new **▣ 2D** tool button directly above **⟲ 3D** goes back to plan keeping whichever tool is active (`setView2D`; `mode==='orbit'` falls back to SEL, since orbit is a 3D-only tool). It does not refit: the 2D view you left is restored exactly, because no view transition happens (`wasOrbit` is already false by then). The two buttons now show which **view** is live, not which tool — `t2D` is `on` whenever `!is3D`, `tOrbit` whenever `is3D`. The 2D-only flows that relied on `setMode('sel')` to drop out of 3D (⬠ POLY, ⪴ XSEC, the COGO canvas pick's object snap, the UGW→CPN pick, the Dup # zoom button) would all have silently stayed in 3D after this change — found by grepping every `if(is3D)setMode('sel')` call site before shipping, not by a test failure — so they now call a new explicit `force2D()` helper instead, which keeps their old behaviour exactly. Verified in a real headless browser with real button/canvas clicks on a synthetic job: entering 3D then clicking **SEL** keeps `is3D` true with `mode==='sel'` and the ⟲ 3D button still lit; a real move/down/up click on a point's own `P3()` projection selects that exact point (pt 102) with the Inspector's `#fDesc` enabled, and typing into it + clicking the real **Apply** button changes `p.desc` while still in 3D; a real click on a line selects the figure in 3D; pressing **V** in 3D stays in 3D; **▣ 2D** returns to plan with `mode` still `sel`, the hud reading "2D plan view", the legend back, and `view.s/x/y` byte-identical to before entering 3D; clicking it again says "already in 2D plan view"; **▣ 2D** from `mode==='orbit'` lands on `sel`; ⬠ POLY and the COGO pick still force plain 2D from 3D; ⊕ WIN and ↔ INV still stay in 3D; the Help → Tools table has the new **▣ 2D** row. Getting Started, the `HELP_CANVAS_TOOLS` ⟲ 3D row and the Inspector's own 3D note all updated so none of them still implies SEL leaves 3D. Zero page errors. `index.html`'s inline script still parses clean (`node --check`). |
 | 166 | 🍓 STRAWBERRY | **✦ MOVE and ✋ PAN work in 3D too** — owner, right after build 165: "make pan and move tool stay in 3D view too." `setMode` no longer forces the view back to plan for ANY tool: the `else if(...)is3D=false` branch is gone entirely, so ⟲ 3D is the only thing that enters 3D and ▣ 2D the only thing that leaves it (a 2D-only flow still calls build 165's `force2D()`). **PAN in 3D:** a plain left-drag pans (`drag={pan:true,...,x0:orbit.ox,y0:orbit.oy}` — the same drag type build 80's middle-mouse pan already used, so no new pan code), and **Shift**-drag orbits — the opposite way round from every other tool, which is what makes orbiting still reachable without leaving the tool. (The generic 3D branch reads `shift` as "pan", so the shift case asks for an orbit drag explicitly with `shift:false`, after the usual build-80 pivot retarget.) **MOVE in 3D:** dragging a shot point moves it across the **level plane at that point's own elevation**, via `unprojectAtZ(sx,sy,drag.z)` — an exact inverse of `P3` at a fixed Z (already used by ✎ DRAW's free 3D click since build 138), so this is a well-defined operation, unlike the general "where in 3D did this screen drag land" problem that keeps the canvas-click insert flows 2D-only. It is the same `moveTo` as 2D (rewrites HA/SD from the new position, ZA untouched), so a drag in 3D and the same drag in plan produce the same edit. A MOVE drag that doesn't start on a point still orbits; an NEZ/control point still just selects (nothing to rewrite), exactly as in 2D. **A real pre-existing bug found and fixed on the way:** Ctrl+Z after a move only half-worked, in 2D as much as 3D — the live drag overwrites `p.E/p.N` on every `pointermove`, but `saveState()` was called inside `moveTo` on **release**, so the snapshot already held the dragged coordinates: undo restored the original HA/SD and left E/N where they were dropped, i.e. the drawing didn't move back (reproduced directly — `move3D_undoRestoresHaSd` true, `move3D_undoRestoresEN` false). `saveState()` now runs where the move drag STARTS (both the 2D and the 3D branch of `pointerdown`) and `moveTo` no longer takes a snapshot of its own; `moveTo` has exactly one call site, so nothing else is affected. Verified in a real headless browser with real mouse drags on a synthetic job with genuine `F1 VA` shots, each test point first centred with `zoomToPoint` (a first run had the drag pass under the `#legend` overlay, which swallowed the remaining `pointermove`s and the `pointerup` entirely — the same floating-overlay trap build 57 documented; it looked exactly like a broken 2D move until the events were logged): 3D MOVE lands within 0.01 ft of the app's own `unprojectAtZ` at the point's Z, HA/SD rewritten with ZA unchanged, the new HA/SD reproduce the new E/N to 0.002 ft, one `mv` log entry, cursor `move`, still `is3D`; Ctrl+Z now restores E/N **and** HA/SD exactly; a drag off a point still orbits; a control point is selected but never moved. 3D PAN moves `orbit.ox/oy` by exactly the mouse delta with `az`/`el` untouched, and Shift-drag rotates without panning by the delta while the pivot retarget keeps a real point's screen position to 0.01 px. 2D PAN, 2D MOVE and 2D move-undo all still correct; ⬠ POLY still forces plan view; build 165's suites (SEL stays in 3D, ▣ 2D round-trip, real 3D click-select-and-edit) and build 104's orbit zoom-to-point all still pass. Help → Tools (✦ MOVE, ✋ PAN, ▣ 2D, ⟲ 3D rows), Getting Started and the Inspector's 3D note updated. Zero page errors. `index.html`'s inline script still parses clean (`node --check`). |
 | 167 | 🍑 PEACH | **the City of Saint Paul 2026 code list and its CAD symbols are built in** — owner: "add the code list and symbols from the Saint Paul code list from art[i]fact". Taken straight from the city's own kit (the `St Paul Survey Codes` artifact), not retyped: `SP_CODES` holds all **208** codes with description, point/line type, category, NCS CAD layer, Trimble controller groups and the Civil 3D label format (code register + the `DescriptionKeys`/`PointStyles` sheets of `StPaul_Civil3D_CodeList_2026.xlsx`), and `SP_SYMN`/`SP_SYMP` hold the **90 point-symbol blocks** of `StPaul_Point_Blocks_2026.dxf` — read with `ezdxf`, nested `INSERT`s expanded, wipeout masks dropped, arcs/bulges/ellipses tessellated, Douglas-Peucker simplified, and scaled so each block's own **insertion point (the shot) stays at (0,0)** (scale by the largest |x|,|y| rather than re-centring on the bounding box, so a symbol drawn off its insertion point — e.g. `V-TOPO-SIGN`, a sign head above the post base — keeps that offset) and the drawing fits in [-1,1]; 40 KB of primitives (`l` polyline / `f` filled polygon / `c` circle / `t` text with the DXF align codes). **On the canvas:** `drawPtSymbol` now looks the point's first code token up first — a **point** code with a block of its own draws that real city symbol around the dot (half-size `r+9` px, coloured by the code's category via `SP_CAT_COL`), behind the same `p.kind==='ctrl'||view.s>3||hot` visibility gate build 55 already used, so symbols still declutter when zoomed out. A code whose city point style is only a plain marker (`m_X`/`_DotSmall`/`AeccTickTriangle` — ground shots, REF, FFE, building lines: 93 of the 208) is deliberately **left to build 55's existing fallbacks**, so a file of ordinary ground shots doesn't gain an X on every dot; the marker is still shown in the Help list, so the register stays complete. Deliberate behaviour change: `TCTR`/`TDTR` now draw the city's real conifer/deciduous tree blocks instead of the 🌲 emoji, and `CP`/`CHK`/`CIP`/`CMN`/… draw their real monument symbols instead of the generic orange "code starts with C" triangle — the emoji/triangle fallbacks still fire for any code *not* in the city list (legend updated to say so). **In the app:** a new searchable **St Paul Codes** tab in ❓ Help lists all 208 rows — rendered symbol, code, description, type, CAD layer, controller group — built once (208 small DPR-aware canvases) and filtered by code/description/layer/group; the single-point Inspector gains a **St Paul code** row naming the code's description, type and CAD layer whenever a point carries one. Verified in a real headless browser: all 208 codes and 90 blocks load, every one of the 208 Help canvases actually paints pixels, the filter narrows to 12 rows for "manhole" and 7 for "pull box" and restores to 208 when cleared, Esc closes Help; a synthetic file of 37 real codes renders the right symbol per point in a screenshot (manholes double circles with their letters, boxes/pull boxes/pedestals square/rectangle/chamfered, hydrant, wheelchair `THC`, mailbox, conifer vs deciduous trees), the Inspector reads "SANITARY MANHOLE · point · V-NODE-SSWR-SYMB" for a `SNMH` point, and a regression file (figures, `exportFBK`, `exportDXF`, `applyKnockdown`, unknown codes falling through to the old fallbacks) runs unchanged with zero page errors. `index.html`'s inline script still parses clean (`node --check`). |
+| 168 | 🍒 CHERRY | **new ⊛ REF3 Center tool — a vertical object shot from both sides gets a point in the middle** — owner's rule: REF adjusts the flow line, REF1 the edge of traveled way, **REF3 centres a point between two shots**; never swap them. You can't stand the rod in the middle of a tree trunk, so the crew shoots the object from both sides: one side carries the real code and size (`TDTR 12`), the opposite side is shot `REF3`, either one first. New toolbar button opens a review (nothing is written until Apply, same contract as 🧭 UGW→CPN): every REF3 point is pre-paired with the **nearest coded vertical object within 3 ft** (`REF3_OBJ_CODES` — trees, poles, posts, signs, hydrants, wells …; a tie within half a foot goes to whichever shot sits next to it in the file, since the pair is normally shot back to back), each row editable by typing a point number, **📍** picking it on canvas (2D or 3D, looping gold ring on the REF3 origin while picking, Esc cancels) or **⌖** zooming to it, blank = skip. Apply writes a new `NEZ` point at the exact midpoint (`Z` = average of the two) carrying the object's own full description, placed right after whichever source shot comes last in the file (`posAfter`, the build-38 export anchor); **both originals become plain `REF3` and are commented out on export** with the build-135 `Deleted-` marker — they stay live in the app, so they can still be checked, and `parse()` strips the marker back off and re-tags the point (`refCmt`) so the file round-trips. Also fixed by rule: `findRefPoints()` excluded only `REF1`, so a `REF3` shot was being treated as a flow-line reference by Knockdown — both are now excluded (`REF_RESERVED`). And `parse()` no longer flips the global “comment out every REF-only line” checkbox for a `REF3`-only commented line, so loading a job that used this tool doesn't silently comment out every other REF in it. **A real bug found and fixed during testing:** re-running the tool paired each already-centred REF3 shot with the centre point the previous run had just created (it carries the object's code and sits half the pair spacing away — a perfect-looking partner), making a duplicate every run; a REF3 shot that has been centred is now excluded (`ref3Used`: the `Deleted-` tag, which survives export and reload, plus an in-session flag), a centre point is never the object half of another pair, and the review says how many were left out. Verified end-to-end in a real headless browser with real button/canvas clicks on a synthetic job (a tree pair shot as `F1 VA` observations, a pole pair shot as `NEZ` with the REF3 side first, a lone REF3 far from anything, a REF3 next to a *ground* shot, and a REF + REF3 both next to the same RBCB point): centres land on the exact midpoint with the right code (`TDTR 12`, `UPP`), the ground shot is correctly not grabbed, `findRefPoints()` returns only the real `REF`, re-running creates nothing and reports “4 already centred, left out”, Undo restores both descriptions and removes the centres (Redo re-applies), export → reload → re-export is **byte-identical** with the `refCmt` flags restored and the global checkbox still off, a hand-typed target overrides the automation (even to a code that isn't on the vertical-object list), a bad/REF-only/self target is reported instead of applied, two rows aimed at one object warn, picking works in 3D orbit without leaving 3D, Esc/Cancel change nothing, and an export with the tool never run is byte-identical to the source file. Zero page errors. `index.html`'s inline script still parses clean (`node --check`). |
   - Suggested next fruits to rotate through:
-    🍒 CHERRY, 🥝 KIWI,
-    🍋 LEMON, 🍌 BANANA, 🍇 GRAPE.
+    🥝 KIWI, 🍋 LEMON,
+    🍌 BANANA, 🍇 GRAPE, 🍎 APPLE.
 
 ## Knockdown behavior (⚙ button → `applyKnockdown()`, per-marker-segment + REF-vs-Standard ask build 86, per-marker-key code fallback build 88, forward-vs-nearest L/R conflict flagging build 89, REF-default + bulk-select review build 90, unknown-side ask build 92 REMOVED build 103 — see below, control-token bake ordering build 101, multi-code segment isolation build 102, single-point manual REF pick build 105, automatic REF1 outermost-vertical-only adjustment build 106)
 
@@ -1815,6 +1816,98 @@ first and follow it on every task in this repo.
 - Polygon export uses the classes currently shown. A file thinned on load exports only the kept points.
 - Build 140: several files load into one cloud (`loadCloudFiles`; `c.files`, total cap `CLOUD_TOTAL_MAX` 8 M via one common stride); `c.dens` (default 0.10) is display only (`cloudDispStep`). ⫴ XSEC (`startXsTool`/`xsCompute`/`cloudZAt`) makes cross-section points from all loaded points.
 - Session only — cleared by Unload or a page reload; not touched by Load FBK.
+
+## REF / REF1 / REF3 — three different markers, never interchangeable
+
+The owner's standing rule, in their own words: **REF adjusts the flow line,
+REF1 adjusts the edge of traveled way, and REF3 centres a point between two
+shots. Never swap them.**
+
+- **`REF`** — the ordinary flow-line reference shot Knockdown measures a nearby
+  RBCB point's reveal from (`findRefPoints`, 1.4 ft search radius, back of curb
+  only). See the Knockdown section above.
+- **`REF1`** — adjusts only the **outermost (last-stated) V** of an
+  already-baked RBCB cross-section, i.e. the edge of traveled way, within 3 ft
+  (`applyRef1Adjustment`, build 106). Automatic, folded into ⚙ Knockdown.
+- **`REF3`** — centres a point between two shots (⊛ REF3 Center, build 168,
+  below). Nothing to do with curb reveals.
+
+`findRefPoints()` excludes **both** `REF1` and `REF3` (`REF_RESERVED`), so
+neither can ever be picked up as a flow-line reference. Build 168 fixed this
+for `REF3`: before it, only `REF1` was excluded, so a `REF3` shot sitting near
+an uncoded RBCB point could be used to derive that point's reveal.
+
+## ⊛ REF3 Center — centre a point between two shots (`computeRef3Pairs`/`applyRef3`, build 168)
+
+- **The field problem.** You can't stand the rod in the middle of a tree trunk
+  (or a pole, a post, a hydrant), so the crew shoots the object from **both
+  sides**: one side carries the real code and its size (e.g. `TDTR 12`), the
+  opposite side is shot as `REF3`. Either side can be shot first — the pair is
+  normally shot back to back, but the tool doesn't require it.
+- **What the tool does.** For every live `REF3` point it pre-picks the
+  **nearest coded vertical object within `REF3_SEARCH_RADIUS` = 3 ft**, then
+  opens an editable review (`#ref3Scrim`). On **Apply** each resolved pair gets
+  a brand-new `NEZ` point at the exact midpoint of the two shots (`Z` = average
+  of the two), carrying the object shot's **own full description**, and **both
+  original shots become plain `REF3` and are commented out on export** — they
+  stay live in the app (so they can still be inspected and checked), CAD just
+  never sees them.
+- **Which codes count as a vertical object** (`REF3_OBJ_CODES`): trees
+  (`TCTR`/`TDTR`/`TSTP`/`TSHRB`), poles and towers
+  (`UPP`/`ULP`/`UTPP`/`ULS`/`UGP`/`UETW`), posts, signs and standards
+  (`TPST`/`TFLG`/`TSGN`/`THC`/`UPED`/`UPYS`/`UTS`/`UTSL`/`USLPD`/`MBB`/`MAIL`),
+  hydrants (`WHYD`/`WTNH`/`WYH`), wells/tanks/risers
+  (`WELL`/`MON-WELL`/`USTK`/`UGSR`/`UGVP`/`UWM`) — a standing/round feature
+  whose centre the rod can't occupy. A plain ground shot next to a `REF3` is
+  deliberately **not** auto-paired (verified). The list only gates the
+  AUTOMATIC pick: a target typed or picked by hand is honoured whatever its
+  code, as long as it has a code at all — the escape hatch for a mis-coded or
+  unlisted object, the same reasoning as the UGW→CPN review.
+- **Pairing rule.** Nearest coded object within 3 ft wins; two candidates
+  within half a foot of each other are a tie, decided by whichever sits next to
+  this shot in the field book (`Math.round(d/0.5)` then `|index diff|` then `d`
+  — a consistent total order, so the sort is deterministic).
+- **The review** (`renderRef3List`) is one row per `REF3` point: an editable
+  **Object pt** field (blank = skip this REF3, nothing touched), the auto pick
+  and its distance, **📍** pick-on-canvas (works in 2D and 3D via the ordinary
+  `pick()`; the modal hides, the cursor goes crosshair, and a looping gold ring
+  marks the REF3 origin so it's obvious which pair is being retargeted; Esc
+  cancels), **⌖** zoom-to-point (keeps the review open), and a live result line
+  reading `skip` / `no such point` / `can't pair with itself` / `that point has
+  no code to move` / `<d> ft apart → centre "<desc>"`. Two rows aimed at the
+  same object are warned about and only the first is applied. **Cancel / Esc /
+  backdrop writes nothing**, same contract as the other review modals. Loading
+  a new file closes an open review.
+- **File position.** The centre point is `srcLine:-1` with `posAfter` =
+  whichever of its two source shots comes **last** in the file, so export step
+  2c writes its `NEZ` immediately after both of them — the same anchor
+  mechanism the ⊙ CTR circle-centre point uses (build 38).
+- **Commenting the originals out** reuses the existing `Deleted-` marker
+  (`REF_DEL`, build 135) through a new export pass (2e): any point flagged
+  `refCmt` gets its line prefixed, never twice. `parse()` strips the marker off
+  `RAW` (so every editor/parser below sees a plain line) and tags the point
+  `refCmt` again, so a job round-trips byte-identically. **Deliberate change to
+  build 135's behaviour:** `parse()` now only turns the GLOBAL "comment out
+  every REF-only line" checkbox back on for a stripped line that isn't a `REF3`
+  shot — otherwise opening a job that used this tool would silently comment out
+  every other REF in the file too. The build-109 open item still applies: it is
+  **not confirmed** that Civil3D skips a `Deleted-` line quietly (the `-- `
+  marker provably doesn't), so if an import throws "Unrecognizable input" on
+  one of these lines, that's the same class of problem build 109 fixed for
+  `REF_HIDE` and needs the same kind of fix — don't assume it's fine by analogy.
+- **Re-running is a no-op** (`ref3Used`). A real bug found in testing: once a
+  pair is centred, the new centre point carries the object's own code and sits
+  half the pair spacing from each original shot — a perfect-looking partner, so
+  a second run paired every old `REF3` shot with it and created a duplicate. A
+  `REF3` shot that has already been centred is now excluded from the candidate
+  list, keyed off the `Deleted-` comment flag (`refCmt`, which survives export
+  and reload) plus an in-session `ref3Done`; a centre point (`ref3From`) is
+  never the object half of another pair. The review's hud says how many were
+  left out, so this is visible rather than silent. One consequence to know: a
+  `REF3` shot that was commented out some other way (the global Check-codes
+  checkbox) also reads as already centred and is left out.
+- **Undo** restores both descriptions and removes the centre points (one
+  `saveState` for the whole Apply).
 
 ## Insert point by COGO (`insertCogoPoint()`) — keep FBK format valid
 

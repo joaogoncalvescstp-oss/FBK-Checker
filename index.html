@@ -301,6 +301,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="unkdBtn" disabled title="Convert baked H/V offsets back to their curb code. Points knocked down this session revert exactly (their original line, REF reveal included). Any other H/V run is only converted if it exactly matches one curb code's template with no ambiguity — everything else (a REF-derived custom reveal, an unrecognized or ambiguous H/V run) is left untouched. Shows a list of what changed and what didn't.">⏮ Un-Knockdown</button>
     <button class="btn ghost" id="refKdBtn" disabled title="Single-point REF knockdown: click the RBCB point, then click ANY point to set the flow-line (FL) vertical, then pick a point for the edge-of-travelway vertical or skip it. Replaces only the curb's own H/V/code — every other code on the point is left alone. Works in 2D or 3D.">🎯 REF Knockdown (1 pt)</button>
     <button class="btn ghost" id="ugwCpnBtn" disabled title="Guy wire rotation: for every UGW (guy wire) point, auto-picks the nearest ULP/UPP/UGP (pole) point, then opens a review list — edit the target point number or pick it on canvas before applying, since the automatic nearest-pole match may not resolve every case. Appends '<angle> CPN<pole id>' (0° at west, 90° at south, 180° at east, 270° at north) to the UGW point's description. Separate from Knockdown — doesn't touch curb codes.">🧭 UGW→CPN</button>
+    <button class="btn ghost" id="ref3Btn" disabled title="REF3 centre point: a vertical object you can't put the rod in the middle of (a tree, pole, post, hydrant) is shot from both sides — the coded side (e.g. TDTR 12) and a REF3 side. For every REF3 point this picks the nearest coded vertical object within 3 ft, then opens an editable review: Apply drops a new point halfway between the pair carrying the code, and both original shots become REF3 and are commented out on export (they stay in the app so you can still check them). Nothing is written until Apply.">⊛ REF3 Center</button>
     <button class="btn ghost" id="tsgnBtn" disabled title="Traffic sign rotation: every TSGN point gets TSGN &lt;angle&gt; so the Civil 3D block faces the drivers who read it — direction from the nearest *CL centerline (two-way: driver has the sign on the right; divided road: the nearest carriageway). Opens an editable review (flip, cross street, aim on canvas, preview) — nothing is written until Apply">🪧 TSGN Rotation</button>
     <button class="btn ghost" id="codeChkBtn" disabled title="Check every description for a missing space before or after a code number (H/V, RT/X/RECT, CPN/RPN, curb codes), and the value format (H0.5 V0, CPN12, RPN12, X10.1 glued; RT 6 spaced) and list them with the fix — the same check that runs before Export FBK">🔎 Check codes</button>
     <button class="btn ghost" id="dupBtn" disabled title="Check for duplicate point numbers: face pairs, repeat sets and re-shots are normal and ignored; a # used for two different things (different code, different NEZ coords, or a different spot from the same setup) is listed with the next free number proposed — nothing changes until Apply">🔢 Dup #</button>
@@ -314,7 +315,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="asBtn" title="Restore work auto-saved in this browser (last 5 jobs)">🕘 Restore</button>
     <button class="btn ghost" id="helpBtn" title="Help — quick start, tool reference, description-key codes, and the built-in curb cross-section database">❓ Help</button>
     <button class="btn gold sideToggle" id="sideToggleBtn" title="Show inspector">☰ Inspector</button>
-    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍑 PEACH</span>
+    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍒 CHERRY</span>
   </div>
 
   <div class="main">
@@ -571,6 +572,27 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <div class="row">
       <button class="btn ghost" id="ugwReviewCancel">Cancel</button>
       <button class="btn gold" id="ugwReviewApply">Apply</button>
+    </div>
+  </div>
+</div>
+
+<!-- ⊛ REF3 centre-point review (build 168) -->
+<div class="scrim" id="ref3Scrim">
+  <div class="modal wide">
+    <h4>⊛ REF3 — Centre Point Review</h4>
+    <div class="field" style="margin-bottom:9px;color:var(--mut);font-size:11px;line-height:1.5">
+      You can't stand the rod in the middle of a tree trunk or a pole, so the object is shot
+      from both sides: one side carries the real code and size (e.g. <b>TDTR 12</b>), the other
+      is shot as <b>REF3</b>. Either side can be shot first. Each pair below gets a new point
+      halfway between them carrying that code; both original shots become plain <b>REF3</b> and
+      are commented out on export — they stay in the app, so you can still check them.
+      The nearest coded vertical object within 3 ft is pre-picked — retype the point number,
+      click <b>📍</b> to pick it on canvas, or clear the field to skip that REF3.
+    </div>
+    <div id="ref3List" style="max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:7px"></div>
+    <div class="row">
+      <button class="btn ghost" id="ref3Cancel">Cancel</button>
+      <button class="btn gold" id="ref3Apply">Apply</button>
     </div>
   </div>
 </div>
@@ -1287,7 +1309,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const FRUITS=['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍌','🍐','🥥'];
 // VERSION MARKER — bumped on every push so you can confirm the page isn't cached.
 // If the badge below matches what Claude said it pushed, you have the latest build.
-const VERSION={fruit:'🍑',name:'PEACH',build:167};
+const VERSION={fruit:'🍒',name:'CHERRY',build:168};
 function randomFruit(){return FRUITS[Math.floor(Math.random()*FRUITS.length)];}
 function rotateFruit(){const badge=$('fruitBadge');badge.style.transform='rotate(360deg)';setTimeout(()=>{badge.style.transform='rotate(0deg)';},200);}
 function showVersion(){const b=$('fruitBadge');b.textContent=`${VERSION.fruit} ${VERSION.name}`;b.title=`Build ${VERSION.build} · ${VERSION.name} — if this matches what Claude pushed, you're on the latest (no cache)`;}
@@ -1435,13 +1457,22 @@ function refDelCount(){return PTS.filter(p=>!p.deleted&&isRefOnlyDesc(p.desc)).l
 /* ---------- parse + reduce ---------- */
 function parse(text){
   RAW=text.split(/\r?\n/); PTS=[]; const ctrl={};
+  // A commented-out REF-only line is read back as an ordinary line (the marker is
+  // stripped from RAW so every parser/editor below sees a plain line) and the point
+  // is tagged refCmt so export re-commments exactly the same lines. The global
+  // REF-only checkbox is only turned back on for a line that ISN'T a REF3 shot —
+  // REF3's own two source shots (build 168) carry their own per-point flag, so
+  // loading such a file doesn't silently comment out every other REF in it.
+  const cmtLines=new Set();
   RAW.forEach((ln,idx)=>{if(ln.startsWith(REF_DEL)){const body=ln.slice(REF_DEL.length);
-    if(isRefOnlyPtLine(body)){RAW[idx]=body;refDelOn=true;}}});
+    if(isRefOnlyPtLine(body)){RAW[idx]=body;cmtLines.add(idx);
+      const m=body.match(/"([^"]*)"/);
+      if(!m||((m[1].trim().split(/\s+/)[0]||'').toUpperCase()!=='REF3'))refDelOn=true;}}});
   const deHide=ln=>ln.startsWith(REF_HIDE)?{txt:ln.slice(REF_HIDE.length),hidden:true}:{txt:ln,hidden:false};
   RAW.forEach((ln,idx)=>{const {txt,hidden}=deHide(ln);const t=txt.trim().split(/\s+/);
     if(t[0]==='NEZ'){const m=txt.match(/"([^"]*)"/);
       ctrl[t[1]]={N:+t[2],E:+t[3],Z:+t[4],desc:m?m[1]:''};
-      PTS.push({id:t[1],code:'CP',desc:m?m[1]:'',N:+t[2],E:+t[3],Z:+t[4],srcLine:idx,kind:'ctrl',deleted:false,refHidden:hidden});}});
+      PTS.push({id:t[1],code:'CP',desc:m?m[1]:'',N:+t[2],E:+t[3],Z:+t[4],srcLine:idx,kind:'ctrl',deleted:false,refHidden:hidden,refCmt:cmtLines.has(idx)});}});
   // station coords come from NEZ control OR from a point that was shot earlier (e.g. MAG setups);
   // resolve setups in repeated passes so a reduced point can serve as a later station.
   const known={};for(const id in ctrl)known[id]={N:ctrl[id].N,E:ctrl[id].E,Z:ctrl[id].Z};
@@ -1466,14 +1497,14 @@ function parse(text){
         const az=(ori+ha)%360,hd=sd*Math.sin(za*Math.PI/180),vd=sd*Math.cos(za*Math.PI/180);
         const N=S.N+hd*Math.cos(az*Math.PI/180),E=S.E+hd*Math.sin(az*Math.PI/180),Z=S.Z+vd+hi-prism;
         PTS.push({id:t[2],code:(desc.split(/\s+/)[0]||'').toUpperCase(),desc,N,E,Z,srcLine:idx,kind:'shot',
-          stn:stn.id,hi,ori,ha,sd,za,prism,origPrism:prism,sN:S.N,sE:S.E,sZ:S.Z,face:t[0],deleted:false,edited:false,refHidden:hidden});
+          stn:stn.id,hi,ori,ha,sd,za,prism,origPrism:prism,sN:S.N,sE:S.E,sZ:S.Z,face:t[0],deleted:false,edited:false,refHidden:hidden,refCmt:cmtLines.has(idx)});
         resolved.add(idx);added=true;
         if(!known[t[2]])known[t[2]]={N,E,Z};        // this point can now anchor a later setup
       }});
   }
   buildLinework();
   $('jobpill').textContent=(RAW[0]||'').replace(/JOB|"/g,'').trim()||'FBK';
-  ['fitBtn','refreshBtn','dlBtn','dlRawBtn','dlCsvBtn','dlDxfBtn','gotoBtn','kdBtn','unkdBtn','refKdBtn','ugwCpnBtn','tsgnBtn','dupBtn','codeChkBtn','simplCogoBtn'].forEach(b=>$(b).disabled=false);
+  ['fitBtn','refreshBtn','dlBtn','dlRawBtn','dlCsvBtn','dlDxfBtn','gotoBtn','kdBtn','unkdBtn','refKdBtn','ugwCpnBtn','ref3Btn','tsgnBtn','dupBtn','codeChkBtn','simplCogoBtn'].forEach(b=>$(b).disabled=false);
   is3D=false;setMode('sel');fit();
   hud(`${PTS.length} pts · ${Object.keys(CODES).length} codes`);
 }
@@ -1619,7 +1650,10 @@ const refToken=s=>(((s||'').trim().split(/\s+/)[0])||'').toUpperCase();
 // (1 pt) tool, build 105, to validate a hand-picked REF target) is unchanged —
 // REF1 still validates there, since a manual pick is an explicit, deliberate
 // override with no search-radius ambiguity to worry about.
-function findRefPoints(){return PTS.filter(p=>!p.deleted&&/^REF\d*$/.test(refToken(p.desc))&&refToken(p.desc)!=='REF1');}
+// REF1 (edge of traveled way, below) and REF3 (centre a point between two shots,
+// build 168) are their own tools — never a flow-line reference for Knockdown.
+const REF_RESERVED=['REF1','REF3'];
+function findRefPoints(){return PTS.filter(p=>!p.deleted&&/^REF\d*$/.test(refToken(p.desc))&&!REF_RESERVED.includes(refToken(p.desc)));}
 function isRefPoint(p){return !!p&&!p.deleted&&/^REF\d*$/.test(refToken(p.desc));}
 const hPat=/^H-?\d+\.?\d*$/, vPat=/^V-?\d+\.?\d*$/;
 // Build 102 — a marker's own SEGMENT must stop at the next figure code of ANY
@@ -2813,6 +2847,178 @@ function applyUgwReview(){
   hud(`UGW→CPN applied to ${applied} of ${total} pt(s)`);
 }
 
+/* ---------- ⊛ REF3 — centre a point between two shots (build 168) ----------
+   You can't stand the rod in the middle of a tree trunk (or a pole, a post, a
+   hydrant), so the crew shoots the object from BOTH sides: one side carries the
+   real code and its size (e.g. "TDTR 12"), the opposite side is shot as REF3.
+   This tool inverses each pair, drops a NEW point halfway between the two shots
+   and MOVES the code onto that centre point; both original shots become plain
+   REF3 and are commented out on export (the Deleted- marker, build 135) so CAD
+   ignores them while this app still reads them back for checking.
+   Either shot can come first in the field book — the coded side or the REF3.
+   REF3 is deliberately its own marker and does nothing else: REF adjusts the
+   flow line, REF1 the edge of traveled way (see Knockdown above), so a REF3
+   shot is excluded from findRefPoints() and can never be mistaken for either.
+   Limited to VERTICAL objects (a standing/round feature whose centre the rod
+   can't occupy) with a 3 ft search radius — a wrong auto-pick is retargeted or
+   skipped in the review; nothing is written until Apply.                     */
+const REF3_SEARCH_RADIUS=3;
+const REF3_OBJ_CODES=['TCTR','TDTR','TSTP','TSHRB','TPST','TFLG','TSGN','THC',
+  'UPP','ULP','UTPP','ULS','UGP','UETW','UPED','UPYS','UTS','UTSL','USLPD','UWM',
+  'UGSR','UGVP','MBB','MAIL','WHYD','WTNH','WYH','WELL','MON-WELL','USTK'];
+/* A REF3 shot that has already been centred is NOT looking for a partner any more.
+   Both of its source shots are commented out when the centre point is written, and
+   that marker survives export and reload (parse() re-tags the point refCmt), so it
+   is the one signal that works in the session AND after the job is re-opened —
+   without it, re-running would pair each old REF3 shot with the centre point the
+   last run created (a real, verified bug: the centre point carries the object's own
+   code and sits half the pair spacing away, so it looks like a perfect partner).
+   ref3Done is the in-session belt-and-braces for the same thing. */
+function ref3Used(p){return !!p&&(p.ref3Done||p.refCmt);}
+function isRef3Point(p){return !!p&&!p.deleted&&refToken(p.desc)==='REF3'&&!ref3Used(p);}
+/* A centre point this tool wrote is never itself the object half of another pair. */
+function isRef3Obj(p){return !!p&&!p.deleted&&!p.ref3From&&REF3_OBJ_CODES.includes(refToken(p.desc));}
+let ref3Rows=null;                 // [{i,targetId,auto,autoD}] while the review modal is open
+let ref3Pick=null;                 // row index currently being picked on canvas, or null
+function computeRef3Pairs(){
+  const rows=[];
+  PTS.forEach((p,i)=>{
+    if(!isRef3Point(p))return;
+    const cand=[];
+    PTS.forEach((q,j)=>{if(j===i||!isRef3Obj(q))return;
+      const d=Math.hypot(q.E-p.E,q.N-p.N);
+      if(d<=REF3_SEARCH_RADIUS)cand.push({j,d,gap:Math.abs(j-i)});});
+    // nearest coded object wins; two candidates within half a foot of each other
+    // are a tie, decided by whichever sits next to this shot in the field book,
+    // since the pair is normally shot back to back
+    cand.sort((a,b)=>Math.round(a.d/0.5)-Math.round(b.d/0.5)||a.gap-b.gap||a.d-b.d);
+    const best=cand[0];
+    rows.push({i,targetId:best?PTS[best.j].id:'',auto:best?PTS[best.j].id:null,autoD:best?best.d:null});
+  });
+  return rows;
+}
+function ref3Target(row){return row.targetId?(PTS.find(q=>q.id===row.targetId&&!q.deleted)||null):null;}
+/* The halfway point of the pair, or null when the row can't be resolved. */
+function ref3Center(row){
+  const p=PTS[row.i],t=ref3Target(row);
+  if(!p||!t||t===p)return null;
+  return {t,N:(p.N+t.N)/2,E:(p.E+t.E)/2,Z:(p.Z+t.Z)/2,d:Math.hypot(t.E-p.E,t.N-p.N)};
+}
+/* What this row will do, as plain text — shown live in the review, and the same
+   test applyRef3 uses to decide whether to write it. */
+function ref3RowInfo(row){
+  if(!row.targetId)return{ok:false,msg:'skip'};
+  const t=ref3Target(row);
+  if(!t)return{ok:false,msg:'no such point'};
+  if(t===PTS[row.i])return{ok:false,msg:"can't pair with itself"};
+  if(isRefOnlyDesc(t.desc))return{ok:false,msg:'that point has no code to move'};
+  const c=ref3Center(row);
+  return{ok:true,c,desc:t.desc,msg:`${c.d.toFixed(2)} ft apart → centre "${t.desc}"`};
+}
+function openRef3Review(){
+  if(!PTS.length){hud('load an FBK first');return;}
+  const done=PTS.filter(p=>!p.deleted&&refToken(p.desc)==='REF3'&&ref3Used(p)).length;
+  ref3Rows=computeRef3Pairs();
+  if(!ref3Rows.length){hud(done?`no REF3 points left to centre (${done} already centred)`:'no REF3 points found');return;}
+  $('ref3Scrim').classList.add('show');renderRef3List();draw();
+  hud(`${ref3Rows.length} REF3 pt(s) — check the object point of each pair, then Apply`
+    +(done?` · ${done} already centred, left out`:''));
+}
+function renderRef3List(){
+  const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const dup={};ref3Rows.forEach(r=>{if(r.targetId)dup[r.targetId]=(dup[r.targetId]||0)+1;});
+  const box=$('ref3List');
+  box.innerHTML=ref3Rows.map((row,idx)=>{const p=PTS[row.i],inf=ref3RowInfo(row);
+    const autoNote=row.auto?`auto: ${esc(row.auto)} (${row.autoD.toFixed(2)} ft)${row.targetId===row.auto?' ✓':''}`
+      :`no coded vertical object within ${REF3_SEARCH_RADIUS} ft`;
+    const clash=row.targetId&&dup[row.targetId]>1?' <span style="color:#ff9a62">· that point is used by another REF3 — only the first is applied</span>':'';
+    return `<div class="vrow">
+      <div class="vhd">
+        <span class="vpt">REF3 pt ${esc(p.id)}</span>
+        <span class="vbtns">
+          <button class="vb" data-act="ref3zoom" data-row="${idx}" title="Zoom to this REF3 shot">⌖</button>
+          <button class="vb" data-act="ref3pick" data-row="${idx}" title="Pick the coded object point on canvas">📍</button></span>
+      </div>
+      <div class="fbk" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <label style="margin:0;font-size:11px;color:var(--mut)">Object pt</label>
+        <input type="text" class="ref3TargetInput" data-row="${idx}" value="${esc(row.targetId)}" placeholder="(skip)" style="width:90px;background:#13213f;color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:3px 6px;font:600 12px var(--mono)" autocomplete="off">
+        <span style="font-size:10px;color:var(--mut)">${autoNote}${clash}</span>
+        <span class="ref3Res" data-row="${idx}" style="margin-left:auto;font:600 11px var(--mono);color:${inf.ok?'var(--gold)':'var(--mut)'}">${esc(inf.msg)}</span>
+      </div>
+    </div>`;}).join('');
+  box.querySelectorAll('.ref3TargetInput').forEach(inp=>inp.oninput=()=>{
+    const idx=+inp.dataset.row;ref3Rows[idx].targetId=inp.value.trim();
+    const inf=ref3RowInfo(ref3Rows[idx]),cell=box.querySelector(`.ref3Res[data-row="${idx}"]`);
+    cell.textContent=inf.msg;cell.style.color=inf.ok?'var(--gold)':'var(--mut)';draw();});
+  box.querySelectorAll('[data-act="ref3pick"]').forEach(b=>b.onclick=()=>startRef3Pick(+b.dataset.row));
+  box.querySelectorAll('[data-act="ref3zoom"]').forEach(b=>b.onclick=()=>zoomToPoint(ref3Rows[+b.dataset.row].i));
+}
+function startRef3Pick(rowIdx){
+  ref3Pick=rowIdx;$('ref3Scrim').classList.remove('show');
+  prevCursor=cv.style.cursor;cv.style.cursor='crosshair';
+  hud('click the coded object point (the other side of the pair) · Esc to cancel');draw();}
+function endRef3Pick(id){
+  const idx=ref3Pick;ref3Pick=null;cv.style.cursor=prevCursor||'crosshair';
+  $('ref3Scrim').classList.add('show');
+  if(id!=null&&idx!=null)ref3Rows[idx].targetId=id;
+  renderRef3List();draw();
+  hud(id!=null?`object point set to pt ${id}`:'pick cancelled');}
+function closeRef3Review(){ref3Rows=null;ref3Pick=null;cv.style.cursor=prevCursor||'crosshair';
+  $('ref3Scrim').classList.remove('show');draw();}
+function applyRef3(){
+  if(!ref3Rows){closeRef3Review();return;}
+  const plan=[],used=new Set();
+  ref3Rows.forEach(row=>{
+    const inf=ref3RowInfo(row);if(!inf.ok)return;                 // blank / unresolved / no code → skipped, left untouched
+    if(used.has(inf.c.t.id))return;                               // one object shot can only be the other half of one pair
+    used.add(inf.c.t.id);
+    plan.push({p:PTS[row.i],obj:inf.c.t,N:inf.c.N,E:inf.c.E,Z:inf.c.Z,d:inf.c.d});
+  });
+  if(!plan.length){hud('nothing to apply — every row is skipped or unresolved');return;}
+  saveState();
+  const inUse=new Set(PTS.map(q=>q.id));let next=parseInt(getNextPointNumber(),10)||1;
+  const nextId=()=>{while(inUse.has(String(next)))next++;const s=String(next);inUse.add(s);return s;};
+  plan.forEach(({p,obj,N,E,Z,d})=>{
+    const id=nextId(),desc=obj.desc;
+    // the centre point is written right after whichever of its two source shots
+    // comes LAST in the file, so it always follows both of them (export step 2c)
+    const oi=PTS.indexOf(obj),pi=PTS.indexOf(p);
+    const anchor=obj.srcLine>=0&&p.srcLine>=0?(obj.srcLine>=p.srcLine?oi:pi):(obj.srcLine>=0?oi:(p.srcLine>=0?pi:oi));
+    PTS.push({id,code:(desc.split(/\s+/)[0]||'').toUpperCase(),desc,N,E,Z,srcLine:-1,kind:'ctrl',
+      deleted:false,edited:true,posAfter:anchor,ref3From:[obj.id,p.id]});
+    [obj,p].forEach(q=>{if(q.ref3Orig==null)q.ref3Orig=q.desc;
+      q.desc='REF3';q.code='REF3';q.edited=true;q.refCmt=true;q.ref3Done=true;});
+    logEdit('code',`REF3 centre pt ${id} "${desc}" — halfway between pt ${obj.id} and pt ${p.id} (${d.toFixed(3)} ft apart); both shots are now REF3 and commented out on export`);
+    logEdit('code',`NEZ ${id} ${N.toFixed(3)} ${E.toFixed(3)} ${Z.toFixed(3)} "${desc}"`);
+  });
+  const made=plan.length,total=ref3Rows.length;
+  closeRef3Review();
+  buildLinework();draw();sel=-1;selFig=null;inspect();flagDirty();
+  hud(`REF3: ${made} centre point(s) created from ${made} of ${total} REF3 pt(s)`);
+}
+/* Dashed tie between each resolvable pair + a cross at the proposed centre,
+   while the review is open; plus a looping ring on the shot whose object point
+   is being picked (same pattern as drawUgwPickRing). */
+function drawRef3(proj){
+  if(!ref3Rows)return;
+  ctx.save();
+  ref3Rows.forEach(row=>{
+    const p=PTS[row.i],inf=ref3RowInfo(row);if(!inf.ok)return;
+    const a=proj(p.E,p.N,p.Z),b=proj(inf.c.t.E,inf.c.t.N,inf.c.t.Z),m=proj(inf.c.E,inf.c.N,inf.c.Z);
+    ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);
+    ctx.strokeStyle='rgba(241,180,52,.85)';ctx.lineWidth=1.5;ctx.stroke();ctx.setLineDash([]);
+    ctx.beginPath();ctx.moveTo(m[0]-7,m[1]);ctx.lineTo(m[0]+7,m[1]);ctx.moveTo(m[0],m[1]-7);ctx.lineTo(m[0],m[1]+7);
+    ctx.strokeStyle='#F1B434';ctx.lineWidth=2;ctx.stroke();
+    ctx.beginPath();ctx.arc(m[0],m[1],4.5,0,7);ctx.stroke();
+  });
+  if(ref3Pick!=null&&ref3Rows[ref3Pick]){const p=PTS[ref3Rows[ref3Pick].i];
+    if(p){const s=proj(p.E,p.N,p.Z),t=(performance.now()%900)/900;
+      ctx.beginPath();ctx.arc(s[0],s[1],8+22*t,0,7);
+      ctx.strokeStyle=`rgba(241,180,52,${(1-t).toFixed(3)})`;ctx.lineWidth=2;ctx.stroke();
+      requestAnimationFrame(draw);}}
+  ctx.restore();
+}
+
 /* ---------- 🪧 TSGN rotation (build 161) ----------
    Every traffic-sign point (TSGN) gets "TSGN <angle>" so the Civil 3D block faces
    the drivers who read it. Internally each sign keeps h = the travel heading of the
@@ -3457,7 +3663,7 @@ function importCSV(text){
   buildLinework();
   if(wasEmpty){
     $('jobpill').textContent='CSV import';
-    ['fitBtn','refreshBtn','dlBtn','dlRawBtn','dlCsvBtn','dlDxfBtn','gotoBtn','kdBtn','unkdBtn','refKdBtn','ugwCpnBtn','tsgnBtn','dupBtn','codeChkBtn','simplCogoBtn'].forEach(b=>$(b).disabled=false);
+    ['fitBtn','refreshBtn','dlBtn','dlRawBtn','dlCsvBtn','dlDxfBtn','gotoBtn','kdBtn','unkdBtn','refKdBtn','ugwCpnBtn','ref3Btn','tsgnBtn','dupBtn','codeChkBtn','simplCogoBtn'].forEach(b=>$(b).disabled=false);
     is3D=false;setMode('sel');fit();
   }else draw();
   sel=-1;selFig=null;inspect();flagDirty();
@@ -4580,7 +4786,7 @@ function draw2D(){
   if(showArrows)drawArrows((E,N)=>W2S(E,N));
   drawCircles((E,N)=>W2S(E,N));
   PTS.forEach((p,i)=>{const[x,y]=W2S(p.E,p.N);if(x<-20||x>w+20||y<-20||y>h+20)return;drawPt(p,i,x,y);});
-  drawSurfPreview();drawContours((E,N)=>W2S(E,N),false);drawCrowns((E,N)=>W2S(E,N),false);drawBldgs((E,N)=>W2S(E,N),false);drawFitMarkers((E,N)=>W2S(E,N),false);drawProfMap((E,N)=>W2S(E,N),false);drawPoly();drawXs();drawTempLines((E,N)=>W2S(E,N),false);drawInverse((E,N)=>W2S(E,N));drawSelFig();drawFlash();drawUgwPickRing();drawTsgn();drawOrdPick((E,N)=>W2S(E,N));drawNpAdd((E,N)=>W2S(E,N));drawDrawLine((E,N)=>W2S(E,N));drawMapError();drawSnapMarker();drawCircleCtrPick((E,N)=>W2S(E,N));drawRefKdPick((E,N)=>W2S(E,N));
+  drawSurfPreview();drawContours((E,N)=>W2S(E,N),false);drawCrowns((E,N)=>W2S(E,N),false);drawBldgs((E,N)=>W2S(E,N),false);drawFitMarkers((E,N)=>W2S(E,N),false);drawProfMap((E,N)=>W2S(E,N),false);drawPoly();drawXs();drawTempLines((E,N)=>W2S(E,N),false);drawInverse((E,N)=>W2S(E,N));drawSelFig();drawFlash();drawUgwPickRing();drawRef3((E,N)=>W2S(E,N));drawTsgn();drawOrdPick((E,N)=>W2S(E,N));drawNpAdd((E,N)=>W2S(E,N));drawDrawLine((E,N)=>W2S(E,N));drawMapError();drawSnapMarker();drawCircleCtrPick((E,N)=>W2S(E,N));drawRefKdPick((E,N)=>W2S(E,N));
 }
 function draw3D(){
   const w=cv.width/devicePixelRatio,h=cv.height/devicePixelRatio;ctx.clearRect(0,0,w,h);
@@ -4610,7 +4816,7 @@ function draw3D(){
     if(p.kind==='ctrl'||i===sel){ctx.fillStyle=p.kind==='ctrl'?'#ffd24a':'#cfe0ff';
       const lbl=pointLabelText(p);
       if(lbl){ctx.font=`600 ${labelSize}px ui-monospace,monospace`;ctx.fillText(lbl,x+7,y-6);}}});
-  drawTempLines((E,N,Z)=>P3(E,N,Z),true);drawInverse((E,N,Z)=>P3(E,N,Z));drawGizmo();drawSelFig();drawFlash();drawUgwPickRing();drawTsgn();drawOrdPick((E,N,Z)=>P3(E,N,Z));drawNpAdd((E,N,Z)=>P3(E,N,Z));drawDrawLine((E,N,Z)=>P3(E,N,Z));if(npAdd||dln||tempTool)drawSnapMarker();drawRefKdPick((E,N,Z)=>P3(E,N,Z));
+  drawTempLines((E,N,Z)=>P3(E,N,Z),true);drawInverse((E,N,Z)=>P3(E,N,Z));drawGizmo();drawSelFig();drawFlash();drawUgwPickRing();drawRef3((E,N,Z)=>P3(E,N,Z));drawTsgn();drawOrdPick((E,N,Z)=>P3(E,N,Z));drawNpAdd((E,N,Z)=>P3(E,N,Z));drawDrawLine((E,N,Z)=>P3(E,N,Z));if(npAdd||dln||tempTool)drawSnapMarker();drawRefKdPick((E,N,Z)=>P3(E,N,Z));
 }
 /* Marker-type overlay drawn AROUND a point's dot (dot stays visible in the
    center), keyed off the point's own description — square for any point
@@ -5899,6 +6105,19 @@ function exportFBK(expandCodes=true,textOnly=false){
     if(line===undefined||!line.startsWith(REF_HIDE))return;
     editedContent[p.srcLine]=line.slice(REF_HIDE.length);refShownIds.push(p.id);
   });
+  // 2e. REF3 source shots (build 168) — the two shots a REF3 centre point was built
+  //     from stay in the file but are commented out with the Deleted- marker so CAD
+  //     skips them, while this app still parses them (parse() strips the marker back
+  //     off on load and re-tags the point, so this round-trips). Lines the global
+  //     REF-only checkbox already covers are handled by the pass after assembly;
+  //     a line that already carries the marker is never prefixed twice.
+  const ref3Cmt=[];
+  PTS.forEach(p=>{
+    if(p.deleted||!p.refCmt||p.srcLine<0||deletedAfter.has(p.srcLine))return;
+    const line=editedContent[p.srcLine]!==undefined?editedContent[p.srcLine]:RAW[p.srcLine];
+    if(line===undefined||line.startsWith(REF_DEL))return;
+    editedContent[p.srcLine]=REF_DEL+line;ref3Cmt.push(p.id);
+  });
   // 3. assemble
   const result=[];
   for(let L=0;L<RAW.length;L++){
@@ -5922,7 +6141,8 @@ function exportFBK(expandCodes=true,textOnly=false){
   if(nezed.length)logEdit('mv',`cross-setup → NEZ: ${nezed.join(', ')} (originals archived as Deleted)`);
   if(shared.size)logEdit('del',`shared pts NEZ-moved, check other figures: ${[...shared].join(', ')}`);
   if(rodEdits.length)logEdit('code',`rod HT corrected: ${rodEdits.join(', ')} — bracketed with PRISM lines`);
-  if(refShownIds.length)logEdit('code',`REF shot(s) un-commented from an older export (self-healed for CAD): ${refShownIds.join(', ')}`);}
+  if(refShownIds.length)logEdit('code',`REF shot(s) un-commented from an older export (self-healed for CAD): ${refShownIds.join(', ')}`);
+  if(ref3Cmt.length)logEdit('code',`REF3 source shot(s) commented out with ${REF_DEL} (kept in the app): ${ref3Cmt.join(', ')}`);}
 
 /* Export every non-deleted point as a comma-delimited PNEZD file: point number,
    Northing, Easting, Elevation (Z), Description. Round-trips with importCSV. */
@@ -6038,6 +6258,9 @@ cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),sx=e.cl
   if(tsgnPreviewOn){const r=tsgnPickRow(sx,sy);if(r>=0){endTsgnPreview(r);return;}}
   if(ugwPick!=null){const i=pick(sx,sy);
     if(i>=0)endUgwPick(PTS[i].id);else hud('click a point for the target pole');
+    return;}
+  if(ref3Pick!=null){const i=pick(sx,sy);
+    if(i>=0)endRef3Pick(PTS[i].id);else hud('click the coded object point (the other side of the pair)');
     return;}
   if(cogoPick){const snap=snapPoint(sx,sy);
     if(snap&&snap.type==='intersection'){                  // ambiguous Z → set N/E, then prompt for elevation
@@ -6290,6 +6513,10 @@ $('kdSetStdBtn').onclick=()=>kdReviewSetChoice('std');
 $('kdReviewScrim').onclick=e=>{if(e.target===$('kdReviewScrim'))closeKdReview();};
 $('unkdReportScrim').onclick=e=>{if(e.target===$('unkdReportScrim'))closeUnKdReport();};
 $('ugwCpnBtn').onclick=openUgwCpnReview;
+$('ref3Btn').onclick=openRef3Review;
+$('ref3Cancel').onclick=()=>{closeRef3Review();hud('REF3 centre review cancelled');};
+$('ref3Apply').onclick=applyRef3;
+$('ref3Scrim').onclick=e=>{if(e.target===$('ref3Scrim'))closeRef3Review();};
 $('tsgnBtn').onclick=openTsgnReview;
 $('tsgnCancel').onclick=()=>{closeTsgnReview();hud('TSGN review cancelled');};
 $('tsgnApply').onclick=applyTsgnReview;
@@ -6366,6 +6593,8 @@ window.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&zpickCtx){e.preventDefault();closeZPick();return;}
   if(e.key==='Escape'&&cogoPick){e.preventDefault();endCogoPick(null);return;}
   if(e.key==='Escape'&&ugwPick!=null){e.preventDefault();endUgwPick(null);return;}
+  if(e.key==='Escape'&&ref3Pick!=null){e.preventDefault();endRef3Pick(null);return;}
+  if(e.key==='Escape'&&ref3Rows){e.preventDefault();closeRef3Review();hud('REF3 centre review cancelled');return;}
   if(e.key==='Escape'&&tsgnAim!=null){e.preventDefault();endTsgnAim(null);return;}
   if(e.key==='Escape'&&tsgnPreviewOn){e.preventDefault();endTsgnPreview(null);return;}
   if(e.key==='Escape'&&tsgnCtx&&$('tsgnScrim').classList.contains('show')){e.preventDefault();closeTsgnReview();hud('TSGN review cancelled');return;}
@@ -6409,6 +6638,7 @@ const HELP_TOOLBAR=[
   ['🕘 Restore','Local auto-save: after every change the job is copied into this browser (last 5 jobs). If the page closes or crashes, it offers to restore on the next open; this button opens the list any time. Only on this computer/browser — Export FBK is still the real copy.'],
   ['🔢 Dup #','Check for duplicate point numbers. Face 1/face 2 pairs, repeat sets and re-shots from other setups are normal and left alone. A # used for two different things (different code, NEZ with different coords, a different spot from the same setup, a control # reused) is listed; the control point or first in file order keeps it, the others get the next free number (editable), or tick Delete. Identical NEZ re-entries are shown as harmless. Nothing changes until Apply.'],
   ['🧭 UGW→CPN','For every UGW (guy wire) point, auto-picks the nearest ULP/UPP/UGP pole, then opens an editable review — retype the target point # or pick it on canvas — before writing the bearing + <code>CPN&lt;pole&gt;</code> tag. Deliberately separate from Knockdown.'],
+  ['⊛ REF3 Center','A vertical object you can\'t put the rod in the middle of (tree, pole, post, hydrant) is shot from both sides — the coded side (e.g. <code>TDTR 12</code>) and a <b>REF3</b> side, either one first. For every REF3 point this picks the nearest coded vertical object within 3 ft and opens an editable review (retype the point #, 📍 pick it on canvas, ⌖ zoom, or clear to skip). Apply drops a new point halfway between the pair carrying the code; both original shots become plain REF3 and are commented out on export, so CAD ignores them but the app still reads them.'],
   ['🪧 TSGN Rotation','Every TSGN (traffic sign) point gets TSGN <angle> so the Civil 3D block faces the drivers who read it (default 0 = faces traffic going south, CCW). Direction from the nearest *CL line: two-way → the driver with the sign on the right; two parallel CLs = divided road. Editable review with flags (far, on the CL, intersection, existing angle off), flip / cross street / 🎯 aim / preview — nothing is written until Apply.'],
   ['◈ Add Point (COGO)','Add a point by exact N/E/Z (or pick it on canvas with CAD object snap) at the end of the file.'],
   ['↓ Export FBK','Write the current points/edits back out as a field-book file. First runs a coding check: any H/V, RT/X/RECT, CPN/RPN or curb-code number with no space after it (e.g. <code>H-0.5V0.0</code>, <code>CPN9124B</code>, <code>RT6RECT</code>, <code>R624BC</code>) is listed with the fixed text — fix the ticked ones, export as-is, or cancel. Export (codes) runs the same check. It also catches a missing space <i>before</i> a code (<code>BV0</code>, <code>R624H-0.5</code>, <code>ECPN001</code>, <code>BCR624</code>), and the value format: H/V, CPN/RPN and X glued to the number (<code>H 0.5 V -0.5</code> → <code>H0.5 V-0.5</code>, <code>CPN 5341</code> → <code>CPN5341</code>, <code>X 10.1</code> → <code>X10.1</code>), RT spaced (<code>RT6</code> → <code>RT 6</code>, chain <code>RT 6 5 -12.2</code>).'],
@@ -6458,7 +6688,9 @@ const HELP_CODES=[
   ['RECT&lt;value&gt;','Closes an RT jog — or a plain 3-shot L with no RT at all — into a full closed rectangle.'],
   ['CPN&lt;n&gt;','Connect-to-point — ties this point with its own single connector line directly to previously-shot point n (used when beginning a feature).'],
   ['RPN&lt;n&gt;','Recall-point-number — the same kind of tie as CPN, used when ending a feature.'],
-  ['REF','Marks a reference point Knockdown uses to derive a nearby uncoded RBCB point\'s reveal (back-of-curb workflow only — never used for RCFL).'],
+  ['REF','Reference shot for the <b>flow line</b>: Knockdown uses it to derive a nearby uncoded RBCB point\'s reveal (back-of-curb workflow only — never used for RCFL).'],
+  ['REF1','Reference shot for the <b>edge of traveled way</b>: Knockdown adjusts only the outermost V of an already-baked RBCB cross-section from it, within 3 ft. Never used as a plain (flow-line) REF.'],
+  ['REF3','Reference shot for <b>centring a point</b> between two shots (⊛ REF3 Center): the opposite side of a vertical object whose coded side was shot separately. Never used as a flow-line or edge-of-travelway reference.'],
   ['PRISM&lt;value&gt;','A standalone line (not a descriptor token) setting the rod/prism height for every following shot on the current setup, until the next PRISM line.'],
 ];
 function renderHelpTables(){
@@ -6646,7 +6878,9 @@ function loadJobBuffer(buf,name){
 
 function loadFbkText(text,name){
   clearTimeout(asTimer);asTimer=null;curFile=name||'';
-  if(dln)cancelDrawLine('draw line cancelled (file loaded)');refDelOn=false;parse(text);sel=-1;selFig=null;tempLines=[];tempSel=-1;if(tempTool)endTempTool(true);figOrder={};figExtra={};figNEZ={};addPt=null;ordPick=null;npAdd=null;log=[];$('logbox').innerHTML='';$('logn').textContent=0;inspect();
+  if(dln)cancelDrawLine('draw line cancelled (file loaded)');
+  if(ref3Rows||ref3Pick!=null)closeRef3Review();                 // a REF3 review from the old job never carries over
+  refDelOn=false;parse(text);sel=-1;selFig=null;tempLines=[];tempSel=-1;if(tempTool)endTempTool(true);figOrder={};figExtra={};figNEZ={};addPt=null;ordPick=null;npAdd=null;log=[];$('logbox').innerHTML='';$('logn').textContent=0;inspect();
   $('asStatus').textContent='';}
 $('fileInput').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();
   if(/\.job$/i.test(f.name)){rd.onload=()=>loadJobBuffer(rd.result,f.name);rd.readAsArrayBuffer(f);e.target.value='';return;}
