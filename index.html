@@ -311,11 +311,12 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="dlCsvBtn" disabled title="Export all points as a comma-delimited PNEZD file: Point#, Northing, Easting, Elevation, Description">↓ Export CSV</button>
     <button class="btn ghost" id="dlDxfBtn" disabled title="Export a DXF drawing: points + labels, all figure linework (curves/circles/jogs rendered exactly as drawn on screen), standalone CTR circles, CPN/RPN tie lines, the curb offset cross-section lane lines, and contours (any still on the drawing, plus elevation labels on major contour linework)">↓ Export DXF</button>
     <button class="btn ghost" id="fbkPanelBtn" title="Floating FBK code panel: every line of the loaded file (with your edits). Selecting a point on the canvas scrolls to and highlights its line; click a line to select that point; double-click a line to edit it (Enter applies, Esc cancels).">📜 FBK code</button>
+    <button class="btn ghost" id="aerBtn" title="Aerial imagery: paste a Nearmap API key (or the WMS URL) to add Nearmap as a source for the 🗺 MAP background and 🎨 Colour from aerial photo, and choose which source is tried first">🛰 Aerial</button>
     <button class="btn ghost" id="labelBtn" title="Point label toolbox: check off which of Point #, Code, Elevation show next to each point on the canvas, and set their text size">🏷 Labels</button>
     <button class="btn ghost" id="asBtn" title="Restore work auto-saved in this browser (last 5 jobs)">🕘 Restore</button>
     <button class="btn ghost" id="helpBtn" title="Help — quick start, tool reference, description-key codes, and the built-in curb cross-section database">❓ Help</button>
     <button class="btn gold sideToggle" id="sideToggleBtn" title="Show inspector">☰ Inspector</button>
-    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍒 CHERRY</span>
+    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🥝 KIWI</span>
   </div>
 
   <div class="main">
@@ -412,6 +413,28 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
 </div>
 
 <!-- go to point -->
+<div class="scrim" id="aerScrim">
+  <div class="modal wide">
+    <h4>Aerial imagery</h4>
+    <div class="field"><label>🗺 MAP background source</label><select id="aerPref" class="mSel">
+      <option value="auto">Auto — Nearmap (when a key is set) → Ramsey County → Esri → USGS NAIP</option>
+      <option value="nearmap">Nearmap only</option>
+      <option value="ramsey">Ramsey County 2024 → Esri → USGS NAIP</option>
+      <option value="esri">Esri World Imagery → USGS NAIP</option>
+    </select></div>
+    <div class="field"><label>Nearmap API key (or paste the whole URL)</label><input id="aerNmKey" placeholder="https://api.nearmap.com/wms/v1/latest/apikey/&lt;APIKEY&gt;  —  or just the key" autocomplete="off" spellcheck="false"></div>
+    <div class="field"><label>Nearmap layer</label><select id="aerNmLayer" class="mSel">
+      <option value="Nearmap">Nearmap — the latest imagery of every region you have</option>
+      <option value="Nearmap WMS">Nearmap WMS — the same, over a satellite basemap</option>
+      <option value="Country Latest">Country Latest — latest country imagery, no satellite</option>
+      <option value="Satellite">Satellite — the satellite basemap only (NASA Blue Marble)</option>
+    </select></div>
+    <div class="hint" id="aerNmHint" style="word-break:break-all"></div>
+    <div class="hint">The key is kept in this browser only (never in the FBK). Nearmap is requested as WMS 1.1.1 GetMap in EPSG:3857 — the same Web Mercator transform the Esri / NAIP sources use. If a layer name is refused, open the capabilities link above and pick the name it lists.</div>
+    <div class="row"><button class="btn ghost" id="aerClear">Clear key</button><button class="btn ghost" id="aerCancel">Cancel</button><button class="btn gold" id="aerSave">Save</button></div>
+  </div>
+</div>
+
 <div class="scrim" id="scrim">
   <div class="modal">
     <h4>Zoom to point</h4>
@@ -748,7 +771,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <details id="lazAerBox" style="margin:0 0 10px;border:1px solid var(--line);border-radius:6px;padding:6px 8px">
       <summary style="cursor:pointer;font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)">🎨 Colour from aerial photo</summary>
       <div class="field3" style="margin-top:8px">
-        <div class="field"><label>Photo source</label><select id="lazAerSrc" class="mSel"><option value="auto">Auto (county → Esri → USGS NAIP)</option><option value="ramsey">Ramsey County 2024</option><option value="esri">Esri World Imagery</option><option value="naip">USGS NAIP</option></select></div>
+        <div class="field"><label>Photo source</label><select id="lazAerSrc" class="mSel"><option value="auto">Auto (Nearmap if set → county → Esri → USGS NAIP)</option><option value="nearmap">Nearmap</option><option value="ramsey">Ramsey County 2024</option><option value="esri">Esri World Imagery</option><option value="naip">USGS NAIP</option></select></div>
         <div class="field" style="max-width:110px"><label>Pixel size (ft)</label><input type="text" inputmode="decimal" id="lazAerRes" value="0.5" autocomplete="off"></div>
       </div>
       <div class="field3">
@@ -1213,7 +1236,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
       <ul>
         <li><b>Plan (2D)</b> is the default — pan/zoom/edit view, north-up.</li>
         <li><b>3D (⟲ Orbit)</b> shows the survey by elevation — drag to orbit (it re-centers on whatever you click, so a far corner of a large site orbits smoothly instead of swinging wildly), wheel to zoom toward the cursor, Shift-drag <i>or</i> middle-mouse-drag to pan, and the <b>VERT EXAG</b> slider exaggerates elevation differences. <b>⊡ Fit</b> always resets to the whole-survey view. Clicking a point or line opens the same editable Inspector/figure editor as 2D, and ✥ MOVE can drag a point here too — only clicking to insert a brand-new point still needs a 2D tool. <b>SEL</b>, <b>✥ MOVE</b>, <b>✋ PAN</b>, <b>⊕ WIN</b> and <b>↔ INV</b> all keep you in 3D, so you can select, edit, move and pan without being thrown back to plan — press <b>▣ 2D</b> (just above ⟲ 3D in the tool column) to come back, and the 2D view you left is restored. With <b>✥ MOVE</b> in 3D, dragging a shot point moves it across the level plane at that point's own elevation (a drag that doesn't start on a point still orbits); with <b>✋ PAN</b>, a plain drag pans and Shift-drag orbits. Starting a 2D-only flow (⬠ POLY, ⫴ XSEC, canvas picks with object snap) still switches to plan on its own.</li>
-        <li><b>🗺 MAP</b> toggles an aerial imagery background (2D only) — county imagery with an Esri/USGS fallback chain.</li>
+        <li><b>🗺 MAP</b> toggles an aerial imagery background (2D only) — county imagery with an Esri/USGS fallback chain. <b>🛰 Aerial</b> (top toolbar) adds <b>Nearmap</b> as a source (paste its API key or WMS URL once) and sets which source is tried first.</li>
         <li><b>🏷 Labels</b> lets you choose whether each point shows its number, code, elevation (any combination) and at what text size.</li>
         <li><b>St Paul codes &amp; symbols:</b> the City of Saint Paul 2026 code list is built in — a point whose code is in it (SNMH, WHYD, UPP, TCTR, CP…) draws the city's own CAD symbol around its dot on the 2D canvas, coloured by category, and the Inspector names the code. The full register — 208 codes with description, type, CAD layer and controller group — is in <b>❓ Help → St Paul Codes</b>, searchable.</li>
         <li><b>Reorder a line by clicking:</b> in the line editor click <b>🔢 Pick order on map</b>, then click the line's points on the map in the order you want — it applies once all are picked (or <b>Apply now</b> keeps the rest after your picks). Click a picked point again to back up to it; Esc cancels.</li>
@@ -1309,7 +1332,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const FRUITS=['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍌','🍐','🥥'];
 // VERSION MARKER — bumped on every push so you can confirm the page isn't cached.
 // If the badge below matches what Claude said it pushed, you have the latest build.
-const VERSION={fruit:'🍒',name:'CHERRY',build:168};
+const VERSION={fruit:'🥝',name:'KIWI',build:169};
 function randomFruit(){return FRUITS[Math.floor(Math.random()*FRUITS.length)];}
 function rotateFruit(){const badge=$('fruitBadge');badge.style.transform='rotate(360deg)';setTimeout(()=>{badge.style.transform='rotate(0deg)';},200);}
 function showVersion(){const b=$('fruitBadge');b.textContent=`${VERSION.fruit} ${VERSION.name}`;b.title=`Build ${VERSION.build} · ${VERSION.name} — if this matches what Claude pushed, you're on the latest (no cache)`;}
@@ -1376,7 +1399,31 @@ let mapTiles=[];                                          // tiled aerial mosaic
 let mapLoading=false;                                     // map fetch in progress
 let mapErr=null;                                          // last map load error message, or null
 let mapUrl='';                                            // last requested map URL (for diagnostics)
-let mapSource='ramsey';                                   // imagery source being attempted: 'ramsey' | 'esri' | 'naip'
+let mapSource='ramsey';                                   // imagery source being attempted: 'nearmap' | 'ramsey' | 'esri' | 'naip'
+/* build 169 — Nearmap as an extra aerial source (🛰 Aerial dialog).
+   Nearmap's "simple" service is a WMS endpoint whose API key lives in the PATH:
+   https://api.nearmap.com/wms/v1/latest/apikey/<APIKEY> — so the key is pasted once
+   (whole URL or bare key) and kept in localStorage, never in the job file. Requested as
+   WMS 1.1.1 GetMap in EPSG:3857: 1.1.1 (not 1.3.0) because its SRS axis order is
+   unambiguously x,y, matching the Web Mercator bbox the Esri/NAIP sources already build. */
+const NM_LAYERS=['Nearmap','Nearmap WMS','Country Latest','Satellite'];
+let nmKey='',nmLayer='Nearmap',mapPref='auto';
+try{nmKey=localStorage.getItem('fbkNmKey')||'';nmLayer=localStorage.getItem('fbkNmLayer')||'Nearmap';mapPref=localStorage.getItem('fbkMapPref')||'auto';}catch(e){}
+if(NM_LAYERS.indexOf(nmLayer)<0)nmLayer='Nearmap';
+// accept the whole pasted URL (…/apikey/KEY or ?apikey=KEY) or a bare key
+function nmParseKey(s){s=(s||'').trim();const m=s.match(/apikey[\/=]([^\/?&#\s]+)/i);return (m?m[1]:s).trim();}
+function nmBase(){return 'https://api.nearmap.com/wms/v1/latest/apikey/'+encodeURIComponent(nmKey);}
+function nmCapUrl(){return nmBase()+'?service=WMS&version=1.1.1&request=GetCapabilities';}
+function nmGetMap(mxn,myn,mxx,myx,w,h){return nmBase()+'?service=WMS&version=1.1.1&request=GetMap'
+  +'&layers='+encodeURIComponent(nmLayer)+'&styles=&srs=EPSG:3857'
+  +'&bbox='+[mxn,myn,mxx,myx].join(',')+'&width='+w+'&height='+h+'&format=image/jpeg';}
+// which sources to try, in order, for the MAP background (and Auto in the photo-colour tool)
+function mapChain(){const nm=nmKey?['nearmap']:[];
+  if(mapPref==='nearmap')return nm.length?nm:['ramsey','esri','naip'];
+  if(mapPref==='ramsey')return ['ramsey','esri','naip'];
+  if(mapPref==='esri')return ['esri','naip'];
+  return nm.concat(['ramsey','esri','naip']);}
+function mapNext(cur){const c=mapChain(),i=c.indexOf(cur);return i>=0&&i<c.length-1?c[i+1]:null;}
 let mapTimer=null;                                        // debounce timer for viewport-driven refetch
 let mapLastKey='';                                        // viewport key last requested (skip duplicate fetches)
 let flash=null;                                          // {i,t0}
@@ -4405,7 +4452,9 @@ function fetchMapTiles(){if(mapLoading||!showMap||is3D)return;
       const t={img:new Image(),ext:{minE:e0,maxE:e1,minN:n0,maxN:n1},ok:false};
       t.img.onload=()=>{t.ok=true;anyOk=true;if(--pending<=0){mapLoading=false;hud('county aerial loaded');}draw();};
       t.img.onerror=()=>{if(--pending<=0){mapLoading=false;
-        if(!anyOk){mapSource='esri';hud('county imagery blocked — falling back to Esri…');fetchMapTiles();}
+        if(!anyOk){const nx=mapNext('ramsey');
+          if(nx){mapSource=nx;hud(`county imagery blocked — falling back to ${AER_SRC[nx]}…`);fetchMapTiles();}
+          else{mapErr='County imagery failed (network blocked?).';draw();hud('map load failed — see on-screen note');}}
         else hud('county aerial loaded (some tiles failed)');}draw();};
       t.img.src=url;tiles.push(t);
     }
@@ -4420,7 +4469,10 @@ function fetchMapTiles(){if(mapLoading||!showMap||is3D)return;
     // 'esri' hits ArcGIS Online's public World_Imagery MapServer (so its op is "export"); 'naip' hits
     // USGS's national NAIP ImageServer (op is "exportImage") — tried last since it's typically slower/coarser
     // outside recent NAIP flight years but is a US-government service with open CORS/access as a last resort.
-    const url=mapSource==='esri'
+    // 'nearmap' is the same Web Mercator bbox, asked for as a WMS GetMap (see nmGetMap).
+    const url=mapSource==='nearmap'
+      ?nmGetMap(mxn,myn,mxx,myx,pw,ph)
+      :mapSource==='esri'
       ?`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=${mxn},${myn},${mxx},${myx}&bboxSR=3857&imageSR=3857&size=${pw},${ph}&format=jpg&adjustAspectRatio=false&f=image`
       :`https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox=${mxn},${myn},${mxx},${myx}&bboxSR=3857&imageSR=3857&size=${pw},${ph}&format=jpg&adjustAspectRatio=false&f=image`;
     const sc=[[mxn,myx],[mxx,myx],[mxx,myn],[mxn,myn]].map(([x,y])=>{const[la,lo]=mercToLL(x,y);return llToSurvey(la,lo);});
@@ -4430,8 +4482,10 @@ function fetchMapTiles(){if(mapLoading||!showMap||is3D)return;
     const src=mapSource;
     t.img.onload=()=>{t.ok=true;mapLoading=false;draw();hud(`map loaded (${src})`);};
     t.img.onerror=()=>{mapLoading=false;
-      if(src==='esri'){mapSource='naip';hud('Esri imagery blocked — falling back to USGS NAIP…');fetchMapTiles();}
-      else{mapErr='County, Esri, and USGS NAIP imagery all failed (network blocked?).';draw();hud('map load failed — see on-screen note');}};
+      const nx=mapNext(src);
+      if(nx){mapSource=nx;hud(`${AER_SRC[src]} imagery blocked — falling back to ${AER_SRC[nx]}…`);fetchMapTiles();}
+      else{mapErr=`Imagery failed: ${mapChain().map(x=>AER_SRC[x]).join(', ')} (network blocked${src==='nearmap'?', or the Nearmap key / layer is wrong':''}?).`;
+        draw();hud('map load failed — see on-screen note');}};
     t.img.src=url;mapTiles=[t];
   }
 }
@@ -6612,7 +6666,7 @@ window.addEventListener('keydown',e=>{
   if(!typing&&selSet.size&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();multiDelete(true);return;}
   if(!typing&&e.key==='Escape'&&selSet.size){e.preventDefault();selSet.clear();sel=-1;selFig=null;inspect();draw();hud('selection cleared');}},true);
 $('tMap').onclick=()=>{showMap=!showMap;$('tMap').classList.toggle('on',showMap);
-  if(showMap){mapSource='ramsey';mapMaxPx=4096;mapTiles=[];mapErr=null;fetchMapTiles();}
+  if(showMap){mapSource=mapChain()[0];mapMaxPx=4096;mapTiles=[];mapErr=null;fetchMapTiles();}
   else{mapTiles=[];mapErr=null;const d=$('agmap');if(d)d.style.display='none';}
   draw();};
 $('vexR').oninput=e=>{orbit.ve=+e.target.value;$('vexV').textContent=orbit.ve+'×';if(is3D)draw();};
@@ -6621,6 +6675,29 @@ $('lblNumChk').onchange=e=>{labelShow.num=e.target.checked;draw();};
 $('lblCodeChk').onchange=e=>{labelShow.code=e.target.checked;draw();};
 $('lblElevChk').onchange=e=>{labelShow.elev=e.target.checked;draw();};
 $('lblSizeR').oninput=e=>{labelSize=+e.target.value;$('lblSizeV').textContent=labelSize+'px';draw();};
+
+/* ---------- 🛰 aerial imagery sources (build 169) ---------- */
+function syncAerDialog(){$('aerPref').value=mapPref;$('aerNmKey').value=nmKey;$('aerNmLayer').value=nmLayer;
+  const h=$('aerNmHint');h.textContent='';
+  if(nmKey){h.appendChild(document.createTextNode('Key saved in this browser. '));
+    const a=document.createElement('a');a.href=nmCapUrl();a.target='_blank';a.rel='noopener';
+    a.textContent='Open GetCapabilities to check the layer names this key may use';h.appendChild(a);}
+  else h.textContent='No key yet — Nearmap is skipped and the MAP background uses the county → Esri → NAIP chain.';}
+function openAerDialog(){syncAerDialog();$('aerScrim').classList.add('show');setTimeout(()=>$('aerNmKey').focus(),30);}
+function closeAerDialog(){$('aerScrim').classList.remove('show');}
+function syncAerSrcOption(){const o=$('lazAerSrc')&&$('lazAerSrc').querySelector('option[value=nearmap]');if(o)o.disabled=!nmKey;}
+$('aerBtn').onclick=openAerDialog;
+$('aerCancel').onclick=closeAerDialog;
+$('aerScrim').onclick=e=>{if(e.target===$('aerScrim'))closeAerDialog();};
+$('aerClear').onclick=()=>{$('aerNmKey').value='';$('aerNmKey').focus();};
+$('aerSave').onclick=()=>{
+  nmKey=nmParseKey($('aerNmKey').value);nmLayer=$('aerNmLayer').value;mapPref=$('aerPref').value;
+  try{localStorage.setItem('fbkNmKey',nmKey);localStorage.setItem('fbkNmLayer',nmLayer);localStorage.setItem('fbkMapPref',mapPref);}catch(e){}
+  syncAerSrcOption();closeAerDialog();
+  if(showMap){mapSource=mapChain()[0];mapTiles=[];mapErr=null;fetchMapTiles();draw();}
+  hud(nmKey?`aerial: ${AER_SRC[mapChain()[0]]} first — Nearmap key saved, layer "${nmLayer}"`
+           :`aerial: ${AER_SRC[mapChain()[0]]} first — no Nearmap key`);};
+syncAerSrcOption();
 
 /* ---------- help & reference (build 81) ---------- */
 const HELP_TOOLBAR=[
@@ -6646,6 +6723,7 @@ const HELP_TOOLBAR=[
   ['↓ Export (codes)','Same export, but keeps the original curb-code names instead of the baked Knockdown offsets.'],
   ['↓ Export CSV','Write every non-deleted point as a comma-delimited PNEZD file — round-trips with Import CSV.'],
   ['📜 FBK code','Floating panel listing every line of the file (with your edits). Selecting a point or line on the canvas scrolls to and highlights its line(s); click a point line to select it; double-click any line to edit (Enter applies, Esc cancels). Find box jumps to the next match. ✎ Edit as text switches to a Notepad-style text box for the whole file — type, paste, add or delete lines, then Apply (Ctrl+S). Drag the header to move, the corner to resize.'],
+  ['🛰 Aerial','Aerial imagery sources. Paste a <b>Nearmap</b> API key — or the whole URL, <i>https://api.nearmap.com/wms/v1/latest/apikey/&lt;APIKEY&gt;</i> — to add Nearmap to the 🗺 MAP background and to 🎨 Colour from aerial photo, pick which Nearmap layer to draw (Nearmap, Nearmap WMS, Country Latest, Satellite), and set which source is tried first (Auto puts Nearmap first once a key is set, then the county, Esri and USGS NAIP chain). The key is kept in this browser only — it is never written into the job file. A blocked or refused source falls through to the next one in the chain.'],
   ['🏷 Labels','Choose which of Point #, Code, Elevation show next to each point on the canvas, and their text size.'],
   ['☰ Inspector','(narrow screens only) opens the Inspector as a slide-in drawer.'],
 ];
@@ -6664,7 +6742,7 @@ const HELP_CANVAS_TOOLS=[
   ['⬠ POLY','Polygon select (Y): click the corners; double-click, Enter or click the first corner to close (Backspace removes the last corner, Esc cancels). Then choose lidar points (shown classes, optional minimum spacing, numbering and description) and/or survey points inside, and export them as a PNEZD CSV — lidar Z includes the elevation adjustment. 〰 Contours… (also 〰 Contours in the ☁ panel) makes contour lines from the lidar inside the polygon: interval, major every N, grid cell, average/lowest, gap filling, smoothing, simplify; preview in 2D/3D, ↓ Export DXF (CONTOUR-MAJOR/MINOR) or ＋ Add as linework (NEZ points, one B…E / CLS line per contour). △ Surface… (also △ Surface in the ☁ panel) makes a LandXML 1.2 TIN surface from the lidar inside the polygon, with noise control: grid spacing, median/average/lowest per cell, spike removal, smoothing passes, gap filling; Surface type Adaptive TIN (default — keeps grid points only where the ground changes, within a vertical tolerance, so breaks stay sharp and flat ground uses few triangles) or Uniform grid; shaded preview with the TIN wireframe; ↓ Export LandXML for Civil 3D. 🏢 Buildings… (also 🏢 Bldg in the ☁ panel) pulls the building envelopes out of the lidar inside the polygon: the building-class (6) points — or, with no classification, everything a set height above the ground that is smooth enough to be a roof rather than a tree — are gridded, grouped into one blob per building, traced, simplified, each edge re-fitted to the outermost real returns along it, and squared up to the building\'s own dominant wall direction; courtyards big enough to have something shot inside them are kept as their own rings. Corner elevations from the eave, the roof, the ground or a set value, an eave inset for the roof overhang, preview in 2D/3D, ↓ Export DXF (layer BUILDING) or ＋ Add as linework (one closed figure per building, BLD1 B … BLD1 CLS, numbering on past any BLD<i>n</i> already in the job). 🛰 USGS lidar… downloads the free USGS 3DEP lidar inside the polygon as the point cloud; 🌐 Google 3D… shows Google\'s photorealistic 3D mesh for the polygon with your survey on top (view only — nothing is saved or exported).'],
   ['⫴ XSEC','Cross sections from the point cloud (X): click the alignment points (2D, with snap; double-click / Enter finishes) — or select a line first and use it. Set the section width (total, centred), the interval along the line, the point spacing across, the search radius and how Z is taken (nearest / average / lowest lidar point, ground class only by default). Preview the sections, then ＋ Create points (new NEZ points, one B…E line per section, at the end of the FBK; Ctrl+Z undoes) and/or ↓ Export CSV.'],
   ['➤ DIR','Toggle direction arrows on the linework (A).'],
-  ['🗺 MAP','Toggle the aerial imagery background (2D only).'],
+  ['🗺 MAP','Toggle the aerial imagery background (2D only). Which imagery is used is set by 🛰 Aerial.'],
   ['＋ / －','Zoom in / out, centered on the current view.'],
 ];
 const HELP_KEYS=[
@@ -6903,6 +6981,7 @@ $('csvInput').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new F
 window.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&$('asScrim').classList.contains('show')){e.preventDefault();closeAutosaveList();return;}
   if(e.key==='Escape'&&$('helpScrim').classList.contains('show')){e.preventDefault();closeHelp();return;}
+  if(e.key==='Escape'&&$('aerScrim').classList.contains('show')){e.preventDefault();closeAerDialog();return;}
   if(e.key==='Escape'&&$('jobScrim').classList.contains('show')){e.preventDefault();closeJobView();return;}
   if(e.key==='Escape'&&$('unkdReportScrim').classList.contains('show')){e.preventDefault();closeUnKdReport();return;}
   if(e.key==='Escape'&&$('kdReviewScrim').classList.contains('show')){e.preventDefault();closeKdReview();return;}
@@ -6911,7 +6990,7 @@ window.addEventListener('keydown',e=>{
   // undo/redo shortcuts
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();performUndo();return;}
   if((e.ctrlKey||e.metaKey)&&(e.key.toLowerCase()==='y'||e.shiftKey&&e.key.toLowerCase()==='z')){e.preventDefault();performRedo();return;}
-  if($('tsgnScrim').classList.contains('show')||$('scrim').classList.contains('show')||$('helpScrim').classList.contains('show')||$('jobScrim').classList.contains('show')||$('unkdReportScrim').classList.contains('show')||$('kdReviewScrim').classList.contains('show')||$('refKdScrim').classList.contains('show')||$('codeChkScrim').classList.contains('show')||$('lazScrim').classList.contains('show')||$('polyScrim').classList.contains('show')||$('dlnScrim').classList.contains('show')||$('xsScrim').classList.contains('show')||$('ctrScrim').classList.contains('show')||$('surfScrim').classList.contains('show')||$('crScrim').classList.contains('show')||$('bldScrim').classList.contains('show')||($('fitScrim').classList.contains('show')&&!$('fitScrim').classList.contains('panelMode')))return;
+  if($('aerScrim').classList.contains('show')||$('tsgnScrim').classList.contains('show')||$('scrim').classList.contains('show')||$('helpScrim').classList.contains('show')||$('jobScrim').classList.contains('show')||$('unkdReportScrim').classList.contains('show')||$('kdReviewScrim').classList.contains('show')||$('refKdScrim').classList.contains('show')||$('codeChkScrim').classList.contains('show')||$('lazScrim').classList.contains('show')||$('polyScrim').classList.contains('show')||$('dlnScrim').classList.contains('show')||$('xsScrim').classList.contains('show')||$('ctrScrim').classList.contains('show')||$('surfScrim').classList.contains('show')||$('crScrim').classList.contains('show')||$('bldScrim').classList.contains('show')||($('fitScrim').classList.contains('show')&&!$('fitScrim').classList.contains('panelMode')))return;
   if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();
   if(k==='v')setMode('sel');else if(k==='m')setMode('move');else if(k==='p')setMode('pan');
   else if(k==='z')setMode('zoom');else if(k==='o')setMode('orbit');else if(k==='i')setMode('inv');
@@ -7399,7 +7478,7 @@ function cloudSuggestClick(){const c=cloud;if(!c)return;
    each point takes the colour of the pixel it sits on. County tiles are in the app's own coordinates;
    Esri / NAIP tiles are Web Mercator, mapped per tile by bilinear interpolation of the 4 exact corner
    transforms (error well under 0.01 ft over a tile). Colours live in c.AER (RGB bytes) + c.aerHas. */
-const AER_SRC={ramsey:'Ramsey County 2024',esri:'Esri World Imagery',naip:'USGS NAIP'},AER_TILE_PX=2048,AER_MAX_TILES=100,AER_ADJ0={b:0,c:0,s:0,none:'elev'};
+const AER_SRC={nearmap:'Nearmap',ramsey:'Ramsey County 2024',esri:'Esri World Imagery',naip:'USGS NAIP'},AER_TILE_PX=2048,AER_MAX_TILES=100,AER_ADJ0={b:0,c:0,s:0,none:'elev'};
 let aerJob=null;
 function aerReadUI(){return{b:+$('lazAerB').value||0,c:+$('lazAerC').value||0,s:+$('lazAerS').value||0,none:$('lazAerNone').value};}
 function aerSyncUI(c){const a=c.aerAdj||AER_ADJ0;$('lazAerB').value=a.b;$('lazAerC').value=a.c;$('lazAerS').value=a.s;$('lazAerNone').value=a.none;
@@ -7421,7 +7500,9 @@ function aerTileReq(src,t){const{e0,e1,n0,n1,pw,ph}=t;
   const ew=Math.hypot(c10[0]-c00[0],c10[1]-c00[1]),nh=Math.hypot(c01[0]-c00[0],c01[1]-c00[1]);
   const w=Math.min(4096,Math.max(1,Math.ceil(pw*(mxx-mxn)/ew))),h=Math.min(4096,Math.max(1,Math.ceil(ph*(myx-myn)/nh)));
   const toUV=m=>[(m[0]-mxn)/(mxx-mxn)*w,(myx-m[1])/(myx-myn)*h],u00=toUV(c00),u10=toUV(c10),u01=toUV(c01),u11=toUV(c11);
-  const url=src==='esri'
+  const url=src==='nearmap'
+    ?nmGetMap(mxn,myn,mxx,myx,w,h)
+    :src==='esri'
     ?`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=${mxn},${myn},${mxx},${myx}&bboxSR=3857&imageSR=3857&size=${w},${h}&format=jpg&adjustAspectRatio=false&f=image`
     :`https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox=${mxn},${myn},${mxx},${myx}&bboxSR=3857&imageSR=3857&size=${w},${h}&format=jpg&adjustAspectRatio=false&f=image`;
   return{url,w,h,uv:(E,N)=>{const s=(E-e0)/(e1-e0),q=(N-n0)/(n1-n0),a=(1-s)*(1-q),b=s*(1-q),cc=(1-s)*q,d=s*q;
@@ -7463,13 +7544,13 @@ async function cloudColorFromAerial(){const c=cloud;if(!c||!c.n)return;if(aerJob
   const sample=(t,px,req)=>{const d=px.data,w=px.w,h=px.h;for(let j=start[t.k];j<start[t.k+1];j++){const i=idx[j],uv=req.uv(c.E[i],c.N[i]);
       const x=uv[0]|0,y=uv[1]|0;if(x<0||y<0||x>=w||y>=h)continue;const o=(y*w+x)*4;if(d[o+3]<8)continue;   // transparent = no photo there
       AER[i*3]=d[o];AER[i*3+1]=d[o+1];AER[i*3+2]=d[o+2];HAS[i]=1;got++;}};
-  const order=$('lazAerSrc').value==='auto'?['ramsey','esri','naip']:[$('lazAerSrc').value];let src=null;
+  const order=$('lazAerSrc').value==='auto'?mapChain():[$('lazAerSrc').value];let src=null;
   msg(`${NT>1?NT+' tiles':'1 tile'} at ${res} ft/px${note} — finding a photo source that allows colour reading…`);
   // first tile picks the source (no mixing sources — it would give a patchwork)
   if(!tiles.length){aerStop();msg('no points in that area');return;}
   for(const sname of order){if(job.cancel)return;msg(`trying ${AER_SRC[sname]}…`);const req=aerTileReq(sname,tiles[0]),px=await aerLoad(req);if(job.cancel)return;
     if(px){src=sname;sample(tiles[0],px,req);doneT=1;break;}}
-  if(!src){aerStop();msg(order.length>1?'Could not read any photo: the county, Esri and NAIP servers were all blocked or refused to share their pixels (no network, or no CORS). Try again later or pick a source by hand.'
+  if(!src){aerStop();msg(order.length>1?`Could not read any photo: ${order.map(x=>AER_SRC[x]).join(', ')} were all blocked or refused to share their pixels (no network, or no CORS). Try again later or pick a source by hand.`
       :`Could not read the ${AER_SRC[order[0]]} photo (blocked, offline, or the server does not allow its pixels to be read — no CORS). Try Auto or another source.`);return;}
   let next=1;const worker=async()=>{while(!job.cancel&&next<tiles.length){const t=tiles[next++],req=aerTileReq(src,t);let px=await aerLoad(req);if(!px&&!job.cancel)px=await aerLoad(req);
       if(job.cancel)return;if(px)sample(t,px,req);else failed++;doneT++;msg(`${AER_SRC[src]}: tile ${doneT} of ${tiles.length}${failed?` (${failed} failed)`:''}…`);}};
