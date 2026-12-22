@@ -304,6 +304,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="ref3Btn" disabled title="REF3 centre point: a vertical object you can't put the rod in the middle of (a tree, pole, post, hydrant) is shot from both sides — the coded side (e.g. TDTR 12) and a REF3 side. For every REF3 point this picks the nearest coded vertical object within 3 ft, then opens an editable review: Apply drops a new point halfway between the pair carrying the code, and both original shots become REF3 and are commented out on export (they stay in the app so you can still check them). Nothing is written until Apply.">⊛ REF3 Center</button>
     <button class="btn ghost" id="tsgnBtn" disabled title="Traffic sign rotation: every TSGN point gets TSGN &lt;angle&gt; so the Civil 3D block faces the drivers who read it — direction from the nearest *CL centerline (two-way: driver has the sign on the right; divided road: the nearest carriageway). Opens an editable review (flip, cross street, aim on canvas, preview) — nothing is written until Apply">🪧 TSGN Rotation</button>
     <button class="btn ghost" id="codeChkBtn" disabled title="Check every description for a missing space before or after a code number (H/V, RT/X/RECT, CPN/RPN, curb codes), and the value format (H0.5 V0, CPN12, RPN12, X10.1 glued; RT 6 spaced) and list them with the fix — the same check that runs before Export FBK">🔎 Check codes</button>
+    <button class="btn ghost" id="sewerBtn" disabled title="Sewer GIS code check: load the city sewer ZIP and compare every manhole code (SNMH, STMH, SCBMH, UMH, UAMH) with the GIS pipes at that spot. Wrong or doubtful codes are listed; nothing changes until you press Change. The sewer data stays in this browser.">◎ Sewer check</button>
     <button class="btn ghost" id="dupBtn" disabled title="Check for duplicate point numbers: face pairs, repeat sets and re-shots are normal and ignored; a # used for two different things (different code, different NEZ coords, or a different spot from the same setup) is listed with the next free number proposed — nothing changes until Apply">🔢 Dup #</button>
     <button class="btn ghost" id="simplCogoBtn" disabled title="Add a point by exact N/E/Z coordinates — assigned the next available point number at the end of the FBK">◈ Add Point (COGO)</button>
     <button class="btn gold" id="dlBtn" disabled>↓ Export FBK</button>
@@ -316,7 +317,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="asBtn" title="Restore work auto-saved in this browser (last 5 jobs)">🕘 Restore</button>
     <button class="btn ghost" id="helpBtn" title="Help — quick start, tool reference, description-key codes, and the built-in curb cross-section database">❓ Help</button>
     <button class="btn gold sideToggle" id="sideToggleBtn" title="Show inspector">☰ Inspector</button>
-    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🥝 KIWI</span>
+    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍋 LEMON</span>
   </div>
 
   <div class="main">
@@ -596,6 +597,25 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
       <button class="btn ghost" id="ugwReviewCancel">Cancel</button>
       <button class="btn gold" id="ugwReviewApply">Apply</button>
     </div>
+  </div>
+</div>
+
+<!-- ◎ sewer GIS code check (build 170) -->
+<style>#swScrim .modal{display:flex;flex-direction:column}#swScrim .fld{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;margin-bottom:8px}#swScrim .fld label{display:inline-flex;gap:6px;align-items:center;margin:0}
+#swList{flex:1 1 auto;min-height:60px;overflow:auto;display:flex;flex-direction:column;gap:7px}#swList .vrow{flex-shrink:0}#swList details .vrow{margin-bottom:7px}
+@media(max-width:840px){body:has(#swScrim.show) .legend{display:none}#swScrim.panelMode{place-items:end center}#swScrim.panelMode .modal{max-height:58vh}#swScrim .vb{width:40px;height:36px;font-size:16px}}</style>
+<div class="scrim panelMode" id="swScrim">
+  <div class="modal">
+    <h4>◎ Sewer GIS — Manhole Code Check</h4>
+    <div class="fld"><label class="btn gold file" style="padding:7px 12px">↥ Load sewer ZIP<input type="file" id="swInput" accept=".zip,.xml" multiple></label>
+      <span id="swZipName" style="color:var(--mut);word-break:break-all"></span><button class="btn ghost" id="swForget" style="padding:4px 10px">Remove</button></div>
+    <div class="fld"><label>Search <select id="swTol" style="background:#13213f;color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:4px 6px"><option value="5">5 ft</option><option value="10" selected>10 ft</option><option value="15">15 ft</option><option value="25">25 ft</option></select></label>
+      <label><input type="checkbox" id="swCb"> Catch basins and clean outs too</label><label><input type="checkbox" id="swShow"> Keep pipes on the map</label></div>
+    <div class="fld" style="color:var(--mut)"><span><b style="color:#5be07c">Green</b> sanitary · <b style="color:#5cdcff">blue</b> storm. The GIS can't tell a manhole from a catch basin.</span></div>
+    <div id="swMsg" role="status" style="font-size:13px;font-weight:600"></div>
+    <div class="fld" id="swSum" style="gap:16px"></div>
+    <div id="swList"></div>
+    <div class="row"><button class="btn ghost" id="swClose">Close</button><button class="btn gold" id="swApply">No changes</button></div>
   </div>
 </div>
 
@@ -1332,7 +1352,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const FRUITS=['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍌','🍐','🥥'];
 // VERSION MARKER — bumped on every push so you can confirm the page isn't cached.
 // If the badge below matches what Claude said it pushed, you have the latest build.
-const VERSION={fruit:'🥝',name:'KIWI',build:169};
+const VERSION={fruit:'🍋',name:'LEMON',build:170};
 function randomFruit(){return FRUITS[Math.floor(Math.random()*FRUITS.length)];}
 function rotateFruit(){const badge=$('fruitBadge');badge.style.transform='rotate(360deg)';setTimeout(()=>{badge.style.transform='rotate(0deg)';},200);}
 function showVersion(){const b=$('fruitBadge');b.textContent=`${VERSION.fruit} ${VERSION.name}`;b.title=`Build ${VERSION.build} · ${VERSION.name} — if this matches what Claude pushed, you're on the latest (no cache)`;}
@@ -1342,7 +1362,7 @@ window.addEventListener('load',showVersion);
 // filter on those devices — the loader reads any file as plain text anyway. iPadOS reports a desktop
 // "Macintosh" UA, so it's detected by touch support.
 (function(){const ua=navigator.userAgent||'';const iOS=/iPad|iPhone|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
-if(iOS){['fileInput','lazInput'].forEach(id=>{const fi=$(id);if(fi)fi.removeAttribute('accept');});}})();
+if(iOS){['fileInput','lazInput','swInput'].forEach(id=>{const fi=$(id);if(fi)fi.removeAttribute('accept');});}})();
 
 /* ---------- DMS ---------- */
 function dms2deg(v){const s=Math.abs(v).toFixed(6),[d,fr]=s.split('.');
@@ -1455,7 +1475,7 @@ function performUndo(){
   sel=-1;selFig=null;selSet.clear();buildLinework();inspect();draw();
   $('logn').textContent=log.length;
   $('logbox').innerHTML='';log.forEach(e=>{const d=document.createElement('div');d.className='le '+e.type;d.innerHTML=e.msg.replace(/line (\d+)/,'line <span class="ln">$1</span>');$('logbox').prepend(d);});
-  updateUndoRedoButtons();hud('undo');
+  updateUndoRedoButtons();hud('undo');if($('swScrim').classList.contains('show'))swRun();
 }
 function performRedo(){
   if(redoStack.length===0)return;
@@ -1465,7 +1485,7 @@ function performRedo(){
   sel=-1;selFig=null;selSet.clear();buildLinework();inspect();draw();
   $('logn').textContent=log.length;
   $('logbox').innerHTML='';log.forEach(e=>{const d=document.createElement('div');d.className='le '+e.type;d.innerHTML=e.msg.replace(/line (\d+)/,'line <span class="ln">$1</span>');$('logbox').prepend(d);});
-  updateUndoRedoButtons();hud('redo');
+  updateUndoRedoButtons();hud('redo');if($('swScrim').classList.contains('show'))swRun();
 }
 function updateUndoRedoButtons(){
   $('undoBtn').disabled=undoStack.length===0;
@@ -1551,7 +1571,7 @@ function parse(text){
   }
   buildLinework();
   $('jobpill').textContent=(RAW[0]||'').replace(/JOB|"/g,'').trim()||'FBK';
-  ['fitBtn','refreshBtn','dlBtn','dlRawBtn','dlCsvBtn','dlDxfBtn','gotoBtn','kdBtn','unkdBtn','refKdBtn','ugwCpnBtn','ref3Btn','tsgnBtn','dupBtn','codeChkBtn','simplCogoBtn'].forEach(b=>$(b).disabled=false);
+  ['fitBtn','refreshBtn','dlBtn','dlRawBtn','dlCsvBtn','dlDxfBtn','gotoBtn','kdBtn','unkdBtn','refKdBtn','ugwCpnBtn','ref3Btn','tsgnBtn','dupBtn','codeChkBtn','sewerBtn','simplCogoBtn'].forEach(b=>$(b).disabled=false);
   is3D=false;setMode('sel');fit();
   hud(`${PTS.length} pts · ${Object.keys(CODES).length} codes`);
 }
@@ -3066,6 +3086,219 @@ function drawRef3(proj){
   ctx.restore();
 }
 
+/* ---------- ◎ Sewer GIS code check (build 170) ----------
+   Side-loads the city sewer ZIP and compares every manhole code with the GIS pipes
+   at that spot. Reads the raw shapefile ZIP (sewers_jh.zip), the area ZIP made by
+   MHGIS.lsp / MH GIS (Sewer_A1.xml … Sewer_E4.xml), or one area's ZIP/XML.
+   THE SEWER DATA IS NEVER PART OF THIS REPO: it is read on this device and kept in
+   this browser's IndexedDB until "Remove". Nothing is uploaded.
+   The GIS holds pipes only, so it proves SANITARY / STORM / ABANDONED and nothing
+   else — never manhole vs catch basin. Codes change only on Apply.               */
+const SW_SAN=['SNMH','SNCO','SCO'],SW_STO=['STMH','SCBMH','STCB','STBH','SGRT','SI','STCO'],
+  SW_MH=['SNMH','STMH','SCBMH','UMH','UAMH'],SW_CB=['STCB','STBH','SGRT','SI','SNCO','STCO','SCO'],
+  SW_OTHER=['UEMH','UFMH','UNGMH','UPMH','UTMH','UTVMH','WIMH','WMH'],SW_OTHER_FT=3,
+  SW_PICK=['SNMH','STMH','SCBMH','STCB','UAMH','UMH'];
+const SW_NAME={SAN:'sanitary',STO:'storm',BOTH:'sanitary + storm',ABAN:'abandoned'},SW_COL={SAN:'#5be07c',STO:'#5cdcff',BOTH:'#F1B434',ABAN:'#9a9a9a'};
+const SW_GRID={e0:541300,n0:133800,w:12050,h:10550};      // area grid — MUST match MH Capture, MH GIS and MHGIS.lsp
+const swAreaOf=(N,E)=>{const c=Math.floor((E-SW_GRID.e0)/SW_GRID.w),r=Math.floor((N-SW_GRID.n0)/SW_GRID.h);return c<0||c>4||r<0||r>3?null:'ABCDE'[c]+(4-r);};
+let swZip=null,swData=null,swRows=null,swBusy=false,swChoice={},swMsg='';   // swZip=[{name,blob}] · swData={nodes,segs,have:Set|null,key}
+const swEsc=t=>String(t??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+function swDB(mode,fn){return new Promise((ok,no)=>{const q=indexedDB.open('fbkSewer',1);q.onupgradeneeded=()=>q.result.createObjectStore('zip');
+  q.onerror=()=>no(q.error);q.onsuccess=()=>{const db=q.result,t=db.transaction('zip',mode),r=fn(t.objectStore('zip'));
+    t.oncomplete=()=>{db.close();ok(r.result);};t.onerror=t.onabort=()=>{db.close();no(t.error);};};});}
+/* minimal ZIP reader (stored + deflate) — browser built-in, no library */
+async function swUnzip(blob,name){
+  const u=new Uint8Array(await blob.arrayBuffer()),d=new DataView(u.buffer);let e=u.length-22;
+  while(e>=0&&d.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw new Error(name+' is not a ZIP file this app can read.');
+  const out=[];let o=d.getUint32(e+16,true);
+  for(let k=d.getUint16(e+10,true);k>0&&o+46<=u.length&&d.getUint32(o,true)===0x02014b50;k--){
+    const m=d.getUint16(o+10,true),cs=d.getUint32(o+20,true),nl=d.getUint16(o+28,true),lo=d.getUint32(o+42,true);
+    const full=new TextDecoder().decode(u.subarray(o+46,o+46+nl));
+    o+=46+nl+d.getUint16(o+30,true)+d.getUint16(o+32,true);
+    if(/\/$|(^|\/)(__MACOSX\/|\._)/.test(full))continue;
+    out.push({full,name:full.split(/[\\/]/).pop(),read:async()=>{
+      const s=lo+30+d.getUint16(lo+26,true)+d.getUint16(lo+28,true),b=u.subarray(s,s+cs);
+      if(m===0)return b;
+      if(m!==8)throw new Error(full+': this ZIP type is not supported (is it password protected?).');
+      if(typeof DecompressionStream==='undefined')throw new Error('This browser is too old to open a ZIP. Use a current Edge or Chrome.');
+      return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());}});}
+  return out;}
+const swAreasIn=n=>/^Sewer_[A-E][1-4]/i.test(n)?(n.toUpperCase().match(/[A-E][1-4](?=[_.])/g)||[]):null;
+const swNet=t=>{const s=/SAN|COMB/i.test(t),o=/ST(O)?RM|COMB/i.test(t);return /ABAN/i.test(t)&&!s&&!o?'ABAN':s&&o?'BOTH':s?'SAN':o?'STO':null;};
+function swReadXML(txt,name,D){
+  const x=new DOMParser().parseFromString(txt,'application/xml'),all=n=>x.getElementsByTagNameNS('*',n),by=new Map();
+  if(!x.documentElement||x.documentElement.localName!=='LandXML')throw new Error(name+' is not a sewer LandXML file.');
+  for(const s of all('Struct')){const c=s.getElementsByTagNameNS('*','Center')[0];if(!c)continue;
+    const v=c.textContent.trim().split(/[\s,]+/).map(Number),nm=s.getAttribute('name')||'';if(!isFinite(v[0])||!isFinite(v[1]))continue;
+    const net=swNet((/\(([^)]*)\)\s*$/.exec(nm)||[])[1]||'')||swNet(s.getAttribute('desc')||'');if(!net)continue;
+    const k=Math.round(v[1]*10)*1e8+Math.round(v[0]*10);let q=D.nodes.get(k);
+    if(!q){q={N:v[0],E:v[1],net,pipes:new Map()};D.nodes.set(k,q);}else if(q.net!==net&&net!=='ABAN')q.net=q.net==='ABAN'?net:'BOTH';
+    by.set(nm,q);}
+  for(const p of all('Pipe')){const a=by.get(p.getAttribute('refStart')),b=by.get(p.getAttribute('refEnd')),id=p.getAttribute('name');
+    [a,b].forEach(q=>{if(q)q.pipes.set(id,p.getAttribute('desc')||'');});
+    if(a&&b&&!D.segs.has(id))D.segs.set(id,[a,b,a.net==='BOTH'?b.net:b.net==='BOTH'?a.net:a.net===b.net?a.net:a.net==='ABAN'?b.net:a.net]);}}
+const SW_COLS=['TYPE','GROUP','PIPEHEIGHT','PIPEWIDTH','MATERIAL','LINERTYPE'];
+function swReadShp(shp,dbf,name,D,box){
+  const V=u=>new DataView(u.buffer,u.byteOffset,u.byteLength),B=V(dbf),G=V(shp),dec=new TextDecoder(),cols={};
+  const nRec=B.getUint32(4,true),head=B.getUint16(8,true),rl=B.getUint16(10,true);
+  for(let o=32,at=1;o+32<=head&&dbf[o]!==13;o+=32){cols[dec.decode(dbf.subarray(o,o+11)).split('\0')[0].trim().toUpperCase()]=[at,dbf[o+16]];at+=dbf[o+16];}
+  const miss=SW_COLS.filter(c=>!cols[c]);if(miss.length)throw new Error(`${name} is not the city sewer pipe shapefile (missing ${miss.join(', ')}).`);
+  const MAT={BR:'BRICK',CAS:'CAST IRON','':'',XXX:'',ZZZ:''};let inGrid=0;
+  for(let o=100,i=0;o+12<=shp.length&&i<nRec;i++){
+    const len=G.getInt32(o+4)*2,c=o+8,ty=G.getInt32(c,true),r=head+i*rl;o=c+len;
+    if(dbf[r]===42||![3,13,23].includes(ty))continue;
+    const n=G.getInt32(c+40,true),p0=c+44+4*G.getInt32(c+36,true);if(n<2)continue;
+    const pt=k=>({E:G.getFloat64(p0+16*k,true),N:G.getFloat64(p0+16*k+8,true)}),ends=[pt(0),pt(n-1)];
+    if(swAreaOf(ends[0].N,ends[0].E))inGrid++;
+    if(!ends.some(q=>q.E>=box.e0&&q.E<=box.e1&&q.N>=box.n0&&q.N<=box.n1))continue;
+    const f=k=>dec.decode(dbf.subarray(r+cols[k][0],r+cols[k][0]+cols[k][1])).replace(/\0/g,'').trim();
+    const net=f('GROUP').toUpperCase()==='ABANDONED'?'ABAN':swNet(f('TYPE'));if(!net)continue;
+    const h=+f('PIPEHEIGHT')||0,w=+f('PIPEWIDTH')||0,m=f('MATERIAL'),host=MAT[m]??m,r3=v=>Math.round(v*1000)/1000;
+    const desc=`${h>0?(w>0&&w!==h?r3(w)+'x'+r3(h):r3(h))+'"':''} ${f('LINERTYPE')==='CIP'?'CIPP':host||'material not recorded'}`.trim();
+    const q=ends.map(e=>{let k=Math.round(e.E*10)*1e8+Math.round(e.N*10),hit=D.nodes.get(k);
+      for(const dx of[-1,0,1])for(const dy of[-1,0,1]){if(hit)break;const t=D.nodes.get(k+dx*1e8+dy);if(t&&Math.hypot(t.E-e.E,t.N-e.N)<=0.1)hit=t;}
+      if(!hit){hit={N:e.N,E:e.E,net,pipes:new Map()};D.nodes.set(k,hit);}
+      else if(hit.net!==net&&net!=='ABAN')hit.net=hit.net==='ABAN'?net:'BOTH';
+      hit.pipes.set(i,desc);return hit;});
+    D.segs.set(i,[q[0],q[1],net]);}
+  if(!inGrid)throw new Error(`${name} is not in Ramsey County US ft, so it can't be compared.`);}
+/* read only what this job needs: the area files its points fall in, or the shapefile rows near it */
+async function swLoad(pts){
+  const D={nodes:new Map(),segs:new Map(),have:new Set()};let whole=false,read=0,skipped=0;const errs=[];
+  const need=new Set(pts.map(p=>swAreaOf(p.N,p.E)).filter(Boolean));
+  const box={e0:Infinity,e1:-Infinity,n0:Infinity,n1:-Infinity};
+  pts.forEach(p=>{if(!swAreaOf(p.N,p.E))return;box.e0=Math.min(box.e0,p.E-200);box.e1=Math.max(box.e1,p.E+200);box.n0=Math.min(box.n0,p.N-200);box.n1=Math.max(box.n1,p.N+200);});
+  const xml=async(name,get)=>{
+    if(/_rims\.xml$/i.test(name)){errs.push(new Error(name+' was made from your own rim codes, so it can\'t check them. Load the sewer area ZIP instead.'));return;}
+    const a=swAreasIn(name);if(a&&!a.some(k=>need.has(k))){a.forEach(k=>D.have.add(k));skipped++;return;}
+    const t=await get();if(!/<(\w+:)?LandXML[\s>]/.test(t.slice(0,20000)))return;
+    swReadXML(t,name,D);read++;if(a)a.forEach(k=>D.have.add(k));else if(!/abandoned/i.test(name))whole=true;};
+  for(const z of swZip){
+    if(/\.xml$/i.test(z.name)){await xml(z.name,()=>z.blob.text());continue;}
+    const fs=await swUnzip(z.blob,z.name);
+    for(const s of fs.filter(f=>/\.shp$/i.test(f.name))){
+      const b=fs.find(f=>f.full.toLowerCase()===s.full.toLowerCase().replace(/shp$/,'dbf'));
+      try{if(!b)throw new Error(`${z.name}: ${s.name} has no .dbf file next to it, so there is no sewer type.`);
+        swReadShp(await s.read(),await b.read(),s.name,D,box);read++;whole=true;}catch(e){errs.push(e);}}
+    for(const f of fs.filter(f=>/\.xml$/i.test(f.name)&&!/\.(shp|dbf|gdb|lyr)\.xml$/i.test(f.name)))
+      await xml(f.name,async()=>new TextDecoder().decode(await f.read()));}
+  if(!read&&!skipped)throw errs[0]||new Error('No sewer shapefile or LandXML in '+swZip.map(z=>z.name).join(', ')+'.');
+  if(whole)D.have=null;
+  D.nodes=[...D.nodes.values()];D.segs=[...D.segs.values()];return D;}
+
+/* one row per structure shot (face-1/face-2 and exact repeats of the same point # are one row) */
+function swShots(){
+  const cb=$('swCb').checked,list=[...SW_MH,...SW_OTHER,...(cb?SW_CB:[])],by=new Map(),out=[];
+  PTS.forEach((p,i)=>{if(p.deleted||p.refCmt||!isFinite(p.N)||!isFinite(p.E))return;
+    const T=(p.desc||'').trim().split(/\s+/),k=T.findIndex(t=>list.includes(t.toUpperCase()));if(k<0)return;
+    const code=T[k].toUpperCase(),g=(by.get(p.id+'|'+code)||[]).find(r=>Math.hypot(r.E-p.E,r.N-p.N)<=1);
+    if(g){g.all.push(i);return;}
+    const r={i,all:[i],id:p.id,code,N:p.N,E:p.E,Z:p.Z,desc:p.desc,key:p.id+'|'+code+'|'+Math.round(p.E)+'|'+Math.round(p.N)};
+    const b=by.get(p.id+'|'+code)||[];b.push(r);by.set(p.id+'|'+code,b);out.push(r);});
+  return out;}
+const swCodeNet=c=>SW_SAN.includes(c)?'SAN':SW_STO.includes(c)?'STO':c==='UAMH'?'ABAN':null;
+const swFits=(net,want)=>net===want||(net==='BOTH'&&(want==='SAN'||want==='STO'));
+/* verdicts: fix = GIS plainly disagrees · look = needs eyes · ok · none = no GIS pipe end here · out = not covered by the ZIP */
+function swJudge(rows,D,tol){
+  const G=25,H=new Map(),K=(n,e)=>Math.floor(n/G)+','+Math.floor(e/G);
+  D.nodes.forEach(q=>{const k=K(q.N,q.E);H.has(k)?H.get(k).push(q):H.set(k,[q]);});
+  rows.forEach(r=>{r.near=[];for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const q of H.get(K(r.N+a*G,r.E+b*G))||[]){const d=Math.hypot(q.N-r.N,q.E-r.E);if(d<=tol)r.near.push({q,d});}
+    r.near.sort((x,y)=>x.d-y.d);});
+  // a GIS point already explained by a closer shot that carries the right code
+  const claimed=(c,r)=>{let o=null;rows.forEach(s=>{if(s===r||!swCodeNet(s.code)||!swFits(c.q.net,swCodeNet(s.code)))return;
+    const h=s.near.find(x=>x.q===c.q);if(h&&h.d<c.d&&(!o||h.d<o.d))o={id:s.id,d:h.d};});return o;};
+  const ft=c=>c.d.toFixed(1)+' ft';
+  rows.forEach(r=>{const set=(v,msg,hit,to)=>{r.v=v;r.msg=msg;r.hit=hit||null;r.to=to||'';};
+    const area=swAreaOf(r.N,r.E),want=swCodeNet(r.code);
+    if(!area)return set('out','Outside the sewer GIS area');
+    if(D.have&&!D.have.has(area))return set('out',`Area ${area} is not in the loaded ZIP`);
+    const live=r.near.filter(c=>c.q.net!=='ABAN'),ab=r.near.find(c=>c.q.net==='ABAN');
+    if(SW_OTHER.includes(r.code)){const c=live.find(c=>c.d<=SW_OTHER_FT&&!claimed(c,r));
+      return c?set('look',`GIS has a ${SW_NAME[c.q.net]} pipe end ${ft(c)} away. Is this really ${r.code}?`,c):set('ok','No sewer in the GIS at this spot',null);}
+    if(r.code==='UMH'){const free=live.filter(c=>!claimed(c,r)),c=free[0];
+      if(!c)return ab?set('look',`GIS shows an abandoned pipe ${ft(ab)} away`,ab):set('none',live.length?'The GIS sewer here belongs to another shot':'No GIS sewer here');
+      const o=free.find(x=>x.q.net!==c.q.net);
+      return c.q.net==='BOTH'||o?set('look','GIS has both sanitary and storm here',c):set('fix',`Unknown manhole. GIS says ${SW_NAME[c.q.net]}, ${ft(c)} away`,c,c.q.net==='SAN'?'SNMH':'STMH');}
+    if(r.code==='UAMH'){if(ab&&(!live[0]||ab.d<=live[0].d+2))return set('ok','GIS agrees: abandoned',ab);
+      const c=live.find(c=>!claimed(c,r));return c?set('look',`GIS shows an active ${SW_NAME[c.q.net]} pipe ${ft(c)} away`,c):set('none','No abandoned pipe here in the GIS. Most sewer ZIPs leave abandoned pipes out');}
+    const own=live.find(c=>swFits(c.q.net,want)),opp=live.find(c=>!swFits(c.q.net,want));
+    if(own&&(!opp||own.d<=opp.d+2||claimed(opp,r)))return set('ok',`GIS agrees: ${SW_NAME[own.q.net]}, ${ft(own)} away`,own);
+    if(own)return set('look',`Closest GIS pipe is ${SW_NAME[opp.q.net]} (${ft(opp)}), but there is ${SW_NAME[want]} at ${ft(own)}. Two structures, or swapped codes?`,opp);
+    if(opp){const q=claimed(opp,r);if(q)return set('none',`No ${SW_NAME[want]} here in the GIS. The ${SW_NAME[opp.q.net]} one belongs to pt ${q.id}`);
+      const mh=SW_MH.includes(r.code);
+      return set(mh?'fix':'look',`Coded ${SW_NAME[want]}, but GIS says ${SW_NAME[opp.q.net]}, ${ft(opp)} away`,opp,mh?(opp.q.net==='SAN'?'SNMH':'STMH'):'');}
+    if(ab)return set('look',`GIS shows only an abandoned pipe here, ${ft(ab)} away`,ab);
+    set('none',`No GIS sewer within ${tol} ft`);});
+  return rows;}
+
+async function swRun(){
+  if(swBusy)return;
+  if(!swZip||!PTS.length){swRows=null;swRender();draw();return;}
+  swBusy=true;swMsg='Reading the sewer GIS…';swRender();await new Promise(r=>setTimeout(r,30));
+  try{const rows=swShots(),key=[...new Set(rows.map(r=>Math.round(r.N/50)+','+Math.round(r.E/50)))].sort().join(';')+'|'+swZip.map(z=>z.name+z.blob.size).join();
+    if(!swData||swData.key!==key){swData=rows.length?await swLoad(rows):{nodes:[],segs:[],have:null};swData.key=key;}
+    swRows=swJudge(rows,swData,+$('swTol').value);swMsg='';
+  }catch(e){console.warn('sewer check:',e);swRows=null;swData=null;swMsg=e.message||'Could not read the sewer ZIP.';}
+  swBusy=false;swRender();draw();}
+const swPicked=r=>swChoice[r.key]!==undefined?swChoice[r.key]:(r.v==='fix'?r.to:'');
+function swRender(){
+  $('swZipName').textContent=swZip?swZip.map(z=>z.name).join(', '):'No sewer ZIP loaded';$('swForget').style.display=swZip?'':'none';
+  $('swMsg').textContent=swMsg||(!PTS.length?'Load an FBK first.':!swZip?'Load the sewer ZIP: the city shapefile ZIP or the MH app area ZIP.':swRows&&!swRows.length?'No manhole codes in this file.':'');
+  const R=swRows||[],n=v=>R.filter(r=>r.v===v).length;
+  $('swSum').innerHTML=R.length?[['fix','wrong code','#ff9a62'],['look','to check','#F1B434'],['ok','agree','#35c184'],['none','not in GIS','#9fb4d8'],['out','not covered','#9fb4d8']]
+    .filter(x=>n(x[0])||x[0]==='fix').map(([v,t,c])=>`<span style="color:${c}"><b style="font-size:17px">${n(v)}</b> ${t}</span>`).join(''):'';
+  const row=r=>{const P=r.hit?[...new Set(r.hit.q.pipes.values())]:[],cur=swPicked(r),opt=[...new Set([...SW_PICK,...(r.to?[r.to]:[])])].filter(c=>c!==r.code);
+    return `<div class="vrow"><div class="vhd"><span class="vpt">pt ${swEsc(r.id)} · ${swEsc(r.code)}</span>
+      <span class="vbtns"><button class="vb" data-swz="${r.i}" title="Zoom to this shot">⌖</button></span></div>
+      <div class="fbk" style="font-size:12px;word-break:normal;white-space:normal">${swEsc(r.msg)}${P.length?`<div style="color:var(--mut)">GIS pipes: ${swEsc(P.slice(0,4).join(', '))}${P.length>4?' …':''}</div>`:''}
+      ${r.v==='ok'||r.v==='out'?'':`<label style="display:flex;gap:8px;align-items:center;margin:4px 0 0">Change to <select data-swk="${swEsc(r.key)}" style="background:#13213f;color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:5px 8px;font:600 12px var(--mono)"><option value="">keep ${swEsc(r.code)}</option>${opt.map(c=>`<option${c===cur?' selected':''}>${c}</option>`).join('')}</select></label>`}</div></div>`;};
+  const grp=(v,t)=>{const L=R.filter(r=>r.v===v);return L.length?`<details><summary style="cursor:pointer;padding:6px 2px">${t} (${L.length})</summary>${L.map(row).join('')}</details>`:'';};
+  $('swList').innerHTML=R.filter(r=>r.v==='fix').map(row).join('')+R.filter(r=>r.v==='look').map(row).join('')+grp('none','Not in the GIS')+grp('out','Not covered by this ZIP')+grp('ok','GIS agrees');
+  swSyncApply();}
+function swSyncApply(){const n=(swRows||[]).filter(r=>swPicked(r)).length;$('swApply').disabled=!n;$('swApply').textContent=n?`Change ${n} code${n===1?'':'s'}`:'No changes';}
+function swApply(){
+  const L=(swRows||[]).filter(r=>swPicked(r));if(!L.length)return;saveState();
+  L.forEach(r=>{const to=swPicked(r);r.all.forEach(i=>{const p=PTS[i];if(!p)return;
+    // swap that one token only: size, notes, line codes and spacing stay exactly as shot
+    let done=false;const nd=(p.desc||'').replace(/\S+/g,t=>!done&&t.toUpperCase()===r.code?(done=true,to):t);if(!done)return;
+    logEdit('code',`pt ${p.id} line ${p.srcLine+1}: "${p.desc}" → "${nd}" (sewer GIS check)`);
+    p.desc=nd;p.code=(nd.trim().split(/\s+/)[0]||'').toUpperCase();p.edited=true;p.kdInfo=undefined;});});
+  swChoice={};buildLinework();inspect();flagDirty();hud(`sewer GIS check: ${L.length} code(s) changed`);swRun();}
+function swZoom(i){zoomToPoint(i);if(is3D)return;           // keep the shot clear of the open panel
+  const c=cv.getBoundingClientRect(),m=$('swScrim').querySelector('.modal').getBoundingClientRect();
+  if(m.width>c.width*0.7)view.y+=(Math.max(c.top+40,m.top)-c.top)/2-c.height/2;
+  else if(m.right>c.left+c.width/2-60&&m.left<c.left+c.width/2)view.x+=(m.right-c.left)/2;
+  sel=i;selFig=null;selSet.clear();draw();}
+async function openSewer(){$('swScrim').classList.add('show');swRender();
+  if(!swZip){try{swZip=(await swDB('readonly',s=>s.get('zip')))||null;}catch(e){}}
+  swRun();}
+function closeSewer(){$('swScrim').classList.remove('show');draw();}
+function swReset(){swRows=null;swData=null;swChoice={};swMsg='';$('swScrim').classList.remove('show');}
+function drawSewer(proj){
+  if(!swData||!swData.segs||!($('swScrim').classList.contains('show')||$('swShow').checked))return;
+  const z=PTS.find(p=>!p.deleted&&isFinite(p.Z)),z0=z?z.Z:0,W=cv.width/devicePixelRatio,H=cv.height/devicePixelRatio;ctx.save();ctx.lineWidth=2;ctx.globalAlpha=.75;
+  swData.segs.forEach(([a,b,net])=>{const p=proj(a.E,a.N,z0),q=proj(b.E,b.N,z0);
+    if((p[0]<0&&q[0]<0)||(p[0]>W&&q[0]>W)||(p[1]<0&&q[1]<0)||(p[1]>H&&q[1]>H))return;
+    ctx.strokeStyle=SW_COL[net];ctx.setLineDash(net==='ABAN'?[3,5]:[9,5]);ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();});
+  ctx.setLineDash([]);ctx.globalAlpha=1;
+  swData.nodes.forEach(n=>{const p=proj(n.E,n.N,z0);if(p[0]<0||p[1]<0||p[0]>W||p[1]>H)return;ctx.fillStyle=SW_COL[n.net];ctx.fillRect(p[0]-3,p[1]-3,6,6);});
+  if($('swScrim').classList.contains('show'))(swRows||[]).forEach(r=>{if(r.v!=='fix'&&r.v!=='look')return;const p=PTS[r.i];if(!p)return;const s=proj(p.E,p.N,p.Z);
+    ctx.strokeStyle=r.v==='fix'?'#ff5d52':'#F1B434';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(s[0],s[1],15,0,7);ctx.stroke();});
+  ctx.restore();}
+$('sewerBtn').onclick=openSewer;$('swClose').onclick=closeSewer;$('swApply').onclick=swApply;
+$('swTol').onchange=$('swCb').onchange=()=>{swRun();};$('swShow').onchange=()=>draw();
+$('swInput').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length||swBusy)return;
+  const old=swZip;swZip=fs.map(f=>({name:f.name,blob:f}));swData=null;swChoice={};await swRun();
+  if(swMsg){const m=swMsg;swZip=old;await swRun();swMsg=m;swRender();return;}
+  try{const keep=[];for(const f of fs)keep.push({name:f.name,blob:new Blob([await f.arrayBuffer()])});swZip=keep;await swDB('readwrite',s=>s.put(keep,'zip'));}
+  catch(err){console.warn('sewer zip not saved:',err);hud('sewer ZIP loaded for now, but this browser would not save it');}};
+$('swForget').onclick=async()=>{if(!confirm('Remove the sewer ZIP from this browser?'))return;swZip=null;swData=null;swRows=null;swChoice={};swMsg='';
+  try{await swDB('readwrite',s=>s.delete('zip'));}catch(e){}swRender();draw();};
+$('swList').addEventListener('click',e=>{const b=e.target.closest('[data-swz]');if(b)swZoom(+b.dataset.swz);});
+$('swList').addEventListener('change',e=>{const s=e.target.closest('[data-swk]');if(s){swChoice[s.dataset.swk]=s.value;swSyncApply();}});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('swScrim').classList.contains('show')){e.preventDefault();e.stopPropagation();closeSewer();}},true);
+
 /* ---------- 🪧 TSGN rotation (build 161) ----------
    Every traffic-sign point (TSGN) gets "TSGN <angle>" so the Civil 3D block faces
    the drivers who read it. Internally each sign keeps h = the travel heading of the
@@ -3710,7 +3943,7 @@ function importCSV(text){
   buildLinework();
   if(wasEmpty){
     $('jobpill').textContent='CSV import';
-    ['fitBtn','refreshBtn','dlBtn','dlRawBtn','dlCsvBtn','dlDxfBtn','gotoBtn','kdBtn','unkdBtn','refKdBtn','ugwCpnBtn','ref3Btn','tsgnBtn','dupBtn','codeChkBtn','simplCogoBtn'].forEach(b=>$(b).disabled=false);
+    ['fitBtn','refreshBtn','dlBtn','dlRawBtn','dlCsvBtn','dlDxfBtn','gotoBtn','kdBtn','unkdBtn','refKdBtn','ugwCpnBtn','ref3Btn','tsgnBtn','dupBtn','codeChkBtn','sewerBtn','simplCogoBtn'].forEach(b=>$(b).disabled=false);
     is3D=false;setMode('sel');fit();
   }else draw();
   sel=-1;selFig=null;inspect();flagDirty();
@@ -4840,7 +5073,7 @@ function draw2D(){
   if(showArrows)drawArrows((E,N)=>W2S(E,N));
   drawCircles((E,N)=>W2S(E,N));
   PTS.forEach((p,i)=>{const[x,y]=W2S(p.E,p.N);if(x<-20||x>w+20||y<-20||y>h+20)return;drawPt(p,i,x,y);});
-  drawSurfPreview();drawContours((E,N)=>W2S(E,N),false);drawCrowns((E,N)=>W2S(E,N),false);drawBldgs((E,N)=>W2S(E,N),false);drawFitMarkers((E,N)=>W2S(E,N),false);drawProfMap((E,N)=>W2S(E,N),false);drawPoly();drawXs();drawTempLines((E,N)=>W2S(E,N),false);drawInverse((E,N)=>W2S(E,N));drawSelFig();drawFlash();drawUgwPickRing();drawRef3((E,N)=>W2S(E,N));drawTsgn();drawOrdPick((E,N)=>W2S(E,N));drawNpAdd((E,N)=>W2S(E,N));drawDrawLine((E,N)=>W2S(E,N));drawMapError();drawSnapMarker();drawCircleCtrPick((E,N)=>W2S(E,N));drawRefKdPick((E,N)=>W2S(E,N));
+  drawSurfPreview();drawContours((E,N)=>W2S(E,N),false);drawCrowns((E,N)=>W2S(E,N),false);drawBldgs((E,N)=>W2S(E,N),false);drawFitMarkers((E,N)=>W2S(E,N),false);drawProfMap((E,N)=>W2S(E,N),false);drawPoly();drawXs();drawTempLines((E,N)=>W2S(E,N),false);drawInverse((E,N)=>W2S(E,N));drawSelFig();drawFlash();drawUgwPickRing();drawSewer((E,N)=>W2S(E,N));drawRef3((E,N)=>W2S(E,N));drawTsgn();drawOrdPick((E,N)=>W2S(E,N));drawNpAdd((E,N)=>W2S(E,N));drawDrawLine((E,N)=>W2S(E,N));drawMapError();drawSnapMarker();drawCircleCtrPick((E,N)=>W2S(E,N));drawRefKdPick((E,N)=>W2S(E,N));
 }
 function draw3D(){
   const w=cv.width/devicePixelRatio,h=cv.height/devicePixelRatio;ctx.clearRect(0,0,w,h);
@@ -4870,7 +5103,7 @@ function draw3D(){
     if(p.kind==='ctrl'||i===sel){ctx.fillStyle=p.kind==='ctrl'?'#ffd24a':'#cfe0ff';
       const lbl=pointLabelText(p);
       if(lbl){ctx.font=`600 ${labelSize}px ui-monospace,monospace`;ctx.fillText(lbl,x+7,y-6);}}});
-  drawTempLines((E,N,Z)=>P3(E,N,Z),true);drawInverse((E,N,Z)=>P3(E,N,Z));drawGizmo();drawSelFig();drawFlash();drawUgwPickRing();drawRef3((E,N,Z)=>P3(E,N,Z));drawTsgn();drawOrdPick((E,N,Z)=>P3(E,N,Z));drawNpAdd((E,N,Z)=>P3(E,N,Z));drawDrawLine((E,N,Z)=>P3(E,N,Z));if(npAdd||dln||tempTool)drawSnapMarker();drawRefKdPick((E,N,Z)=>P3(E,N,Z));
+  drawTempLines((E,N,Z)=>P3(E,N,Z),true);drawInverse((E,N,Z)=>P3(E,N,Z));drawGizmo();drawSelFig();drawFlash();drawUgwPickRing();drawSewer((E,N,Z)=>P3(E,N,Z));drawRef3((E,N,Z)=>P3(E,N,Z));drawTsgn();drawOrdPick((E,N,Z)=>P3(E,N,Z));drawNpAdd((E,N,Z)=>P3(E,N,Z));drawDrawLine((E,N,Z)=>P3(E,N,Z));if(npAdd||dln||tempTool)drawSnapMarker();drawRefKdPick((E,N,Z)=>P3(E,N,Z));
 }
 /* Marker-type overlay drawn AROUND a point's dot (dot stays visible in the
    center), keyed off the point's own description — square for any point
@@ -6715,6 +6948,7 @@ const HELP_TOOLBAR=[
   ['🕘 Restore','Local auto-save: after every change the job is copied into this browser (last 5 jobs). If the page closes or crashes, it offers to restore on the next open; this button opens the list any time. Only on this computer/browser — Export FBK is still the real copy.'],
   ['🔢 Dup #','Check for duplicate point numbers. Face 1/face 2 pairs, repeat sets and re-shots from other setups are normal and left alone. A # used for two different things (different code, NEZ with different coords, a different spot from the same setup, a control # reused) is listed; the control point or first in file order keeps it, the others get the next free number (editable), or tick Delete. Identical NEZ re-entries are shown as harmless. Nothing changes until Apply.'],
   ['🧭 UGW→CPN','For every UGW (guy wire) point, auto-picks the nearest ULP/UPP/UGP pole, then opens an editable review — retype the target point # or pick it on canvas — before writing the bearing + <code>CPN&lt;pole&gt;</code> tag. Deliberately separate from Knockdown.'],
+  ['◎ Sewer check','Load the city sewer ZIP (the shapefile ZIP or the MH app area ZIP) and every manhole code is compared with the GIS pipes within 10 ft. <b>Wrong code</b> = the GIS says the other sewer type, with the fix filled in; <b>to check</b> = both types are there, or it is abandoned. Pick the code for each row, then press Change. The GIS has pipes only, so it can\'t tell STMH from SCBMH or STCB. The ZIP stays in this browser until you remove it.'],
   ['⊛ REF3 Center','A vertical object you can\'t put the rod in the middle of (tree, pole, post, hydrant) is shot from both sides — the coded side (e.g. <code>TDTR 12</code>) and a <b>REF3</b> side, either one first. For every REF3 point this picks the nearest coded vertical object within 3 ft and opens an editable review (retype the point #, 📍 pick it on canvas, ⌖ zoom, or clear to skip). Apply drops a new point halfway between the pair carrying the code; both original shots become plain REF3 and are commented out on export, so CAD ignores them but the app still reads them.'],
   ['🪧 TSGN Rotation','Every TSGN (traffic sign) point gets TSGN <angle> so the Civil 3D block faces the drivers who read it (default 0 = faces traffic going south, CCW). Direction from the nearest *CL line: two-way → the driver with the sign on the right; two parallel CLs = divided road. Editable review with flags (far, on the CL, intersection, existing angle off), flip / cross street / 🎯 aim / preview — nothing is written until Apply.'],
   ['◈ Add Point (COGO)','Add a point by exact N/E/Z (or pick it on canvas with CAD object snap) at the end of the file.'],
@@ -6958,7 +7192,7 @@ function loadFbkText(text,name){
   clearTimeout(asTimer);asTimer=null;curFile=name||'';
   if(dln)cancelDrawLine('draw line cancelled (file loaded)');
   if(ref3Rows||ref3Pick!=null)closeRef3Review();                 // a REF3 review from the old job never carries over
-  refDelOn=false;parse(text);sel=-1;selFig=null;tempLines=[];tempSel=-1;if(tempTool)endTempTool(true);figOrder={};figExtra={};figNEZ={};addPt=null;ordPick=null;npAdd=null;log=[];$('logbox').innerHTML='';$('logn').textContent=0;inspect();
+  swReset();refDelOn=false;parse(text);sel=-1;selFig=null;tempLines=[];tempSel=-1;if(tempTool)endTempTool(true);figOrder={};figExtra={};figNEZ={};addPt=null;ordPick=null;npAdd=null;log=[];$('logbox').innerHTML='';$('logn').textContent=0;inspect();
   $('asStatus').textContent='';}
 $('fileInput').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();
   if(/\.job$/i.test(f.name)){rd.onload=()=>loadJobBuffer(rd.result,f.name);rd.readAsArrayBuffer(f);e.target.value='';return;}
