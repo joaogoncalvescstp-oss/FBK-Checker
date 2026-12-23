@@ -147,6 +147,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
 .vb[disabled]{opacity:.25;cursor:default}
 .fbk{font:11px/1.5 var(--mono);color:#cfe0ff;background:#0a1426;border-top:1px solid var(--rule);padding:5px 9px;white-space:pre-wrap;word-break:break-all}
 .shared{font:10px var(--mono);color:var(--warn);padding:3px 9px 5px;background:#0a1426}
+.jogaid{font:11px/1.7 var(--mono);color:var(--ink);background:#0a1426;padding:4px 9px 6px;border-top:1px dashed var(--rule)}
+.jogtag{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;font:700 10px var(--mono);margin-right:3px}
 .zwbox{position:absolute;border:1px solid var(--gold);background:rgba(241,180,52,.12);pointer-events:none;display:none}
 /* modal */
 .scrim{position:fixed;inset:0;background:rgba(4,8,16,.6);display:none;place-items:center;z-index:20}
@@ -317,7 +319,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="asBtn" title="Restore work auto-saved in this browser (last 5 jobs)">🕘 Restore</button>
     <button class="btn ghost" id="helpBtn" title="Help — quick start, tool reference, description-key codes, and the built-in curb cross-section database">❓ Help</button>
     <button class="btn gold sideToggle" id="sideToggleBtn" title="Show inspector">☰ Inspector</button>
-    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍋 LEMON</span>
+    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍌 BANANA</span>
   </div>
 
   <div class="main">
@@ -1352,7 +1354,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const FRUITS=['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍌','🍐','🥥'];
 // VERSION MARKER — bumped on every push so you can confirm the page isn't cached.
 // If the badge below matches what Claude said it pushed, you have the latest build.
-const VERSION={fruit:'🍋',name:'LEMON',build:170};
+const VERSION={fruit:'🍌',name:'BANANA',build:171};
 function randomFruit(){return FRUITS[Math.floor(Math.random()*FRUITS.length)];}
 function rotateFruit(){const badge=$('fruitBadge');badge.style.transform='rotate(360deg)';setTimeout(()=>{badge.style.transform='rotate(0deg)';},200);}
 function showVersion(){const b=$('fruitBadge');b.textContent=`${VERSION.fruit} ${VERSION.name}`;b.title=`Build ${VERSION.build} · ${VERSION.name} — if this matches what Claude pushed, you're on the latest (no cache)`;}
@@ -4742,13 +4744,26 @@ function drawMapBackground(){if(!showMap||agReady||!mapTiles.length)return;ctx.s
   mapTiles.forEach(t=>{if(t.ok){const[x,y,w,h]=rect(t);ctx.drawImage(t.img,x-0.5,y-0.5,w+1,h+1);}});
   ctx.restore();}
 
+function jogLegColor(v){return v<0?'#ff6fd8':'#43e6ff';}  // RT/X chain leg sign → color, shared by the canvas numbers and the line editor's leg legend so a value's sign (right/extend = cyan vs left/short = pink) reads the same in both places (build 171)
 function drawSelFig(){if(!selFig)return;const f=getFig(selFig);if(!f)return;
   const proj=is3D?((E,N,Z)=>P3(E,N,Z)):((E,N)=>W2S(E,N));
   ctx.lineWidth=3.5;strokeFigure(f,proj,'rgba(241,180,52,.95)');
   const vs=f.verts.map(v=>PTS[v.i]).filter(p=>!p.deleted);
   vs.forEach((p,k)=>{const s=proj(p.E,p.N,p.Z);
     ctx.beginPath();ctx.arc(s[0],s[1],4,0,7);ctx.fillStyle='#F1B434';ctx.fill();
-    ctx.fillStyle='#ffe9a8';ctx.font='700 11px ui-monospace,monospace';ctx.fillText((k+1),s[0]+6,s[1]+15);});}
+    ctx.fillStyle='#ffe9a8';ctx.font='700 11px ui-monospace,monospace';ctx.fillText((k+1),s[0]+6,s[1]+15);});
+  // RT/X chain leg numbers — the SAME number (and color-by-sign) the vertex row's leg legend
+  // shows in the line editor, dropped right on the actual turn point, so a long RT chain's
+  // turns don't get lost track of: match the number in the text to the number on the map to
+  // see exactly which leg a sign flip would move, instead of guessing (build 171).
+  const{jogMarks}=figurePolyline(f);
+  if(jogMarks&&jogMarks.length){
+    ctx.font='700 10px ui-monospace,monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+    jogMarks.forEach(m=>{const s=proj(m.E,m.N,m.Z),col=jogLegColor(m.val);
+      ctx.beginPath();ctx.arc(s[0],s[1],8,0,7);ctx.fillStyle=col;ctx.fill();
+      ctx.lineWidth=1.3;ctx.strokeStyle='#071022';ctx.stroke();
+      ctx.fillStyle='#071022';ctx.fillText(String(m.leg),s[0],s[1]+.5);});
+    ctx.textAlign='left';ctx.textBaseline='alphabetic';}}
 function cubicSpline(t,y){             // natural cubic spline 2nd-derivatives (Thomas tridiagonal solve)
   const n=t.length,M=new Array(n).fill(0);if(n<3)return M;
   const a=new Array(n).fill(0),b=new Array(n).fill(0),c=new Array(n).fill(0),d=new Array(n).fill(0);
@@ -4910,12 +4925,13 @@ function strokeFigure(f,proj,color){
    is the {E,N,Z,r} circle3() result when this figure IS a circle (so callers can offer a
    center/quadrant snap on it), else null. */
 function figurePolylineFromVerts(f,vs){
-  if(vs.length<2)return{pts:[],circle:null};
+  if(vs.length<2)return{pts:[],circle:null,jogMarks:[]};
   if(f.circle&&vs.length>=3){const c=circle3(vs[0],vs[1],vs[2]);if(c){
     const pts=[];const ST=72;for(let s=0;s<=ST;s++){const a=2*Math.PI*s/ST;
       pts.push({E:c.E+c.r*Math.cos(a),N:c.N+c.r*Math.sin(a),Z:c.Z});}
-    return{pts,circle:c};}}
+    return{pts,circle:c,jogMarks:[]};}}
   const pts=[];const put=(E,N,Z)=>pts.push({E,N,Z});
+  const jogMarks=[];      // one entry per RT/X chain leg actually drawn — {E,N,Z,vi,leg,val,type} — vi is this vertex's index in `vs` (same filtered order inspectFig's own vertex list uses), leg is 1-based within THIS point's own chain. Build 171 visual aid: numbers a chain's legs so the same leg can be matched up between the description text and the canvas, since the turn direction (RT's sign) is otherwise easy to lose track of on a long chain.
   let k=0,lastE=null,lastN=null,lastZ=null;             // actual last-drawn pen position — RT/X/RECT's "incoming direction" must be the segment really just drawn, which after a prior RT jog is FROM that jog point, not from the previous real vertex
   while(k<vs.length){const v=vs[k];
     if(v.bc){let j=k+1;while(j<vs.length&&!vs[j].ec)j++;
@@ -4937,12 +4953,13 @@ function figurePolylineFromVerts(f,vs){
       const din=unit(v.E-priorE,v.N-priorN),pR={E:din.N,N:-din.E};   // travel dir of the segment actually just drawn, right-of-travel
       if(v.jogs&&v.jogs.length){                          // RT/X chain: each value is another leg — a perpendicular turn (bare number) or a straight extend (X), off whatever direction the PREVIOUS leg ended facing (vendor: "draws perpendicular segments for each value")
         let pos={E:v.E,N:v.N},dir=din;
-        v.jogs.forEach(j=>{
+        v.jogs.forEach((j,li)=>{
           if(j.t==='x'){pos={E:pos.E+dir.E*j.v,N:pos.N+dir.N*j.v};}
           else{const perp={E:dir.N,N:-dir.E};
             pos={E:pos.E+perp.E*j.v,N:pos.N+perp.N*j.v};
             dir=unit(perp.E*(j.v<0?-1:1),perp.N*(j.v<0?-1:1));}
-          put(pos.E,pos.N,v.Z);});
+          put(pos.E,pos.N,v.Z);
+          jogMarks.push({E:pos.E,N:pos.N,Z:v.Z,vi:k,leg:li+1,val:j.v,type:j.t});});
         lastE=pos.E;lastN=pos.N;lastZ=v.Z;
         if(v.rect!=null){                                 // RECT closes the chain: a perpendicular/perpendicular line intersection back to the ORIGINAL segment (not the last leg's own direction) — corner = project the chain's endpoint onto the base line's perpendicular axis through the prior point
           const d=(pos.E-priorE)*pR.E+(pos.N-priorN)*pR.N,
@@ -4959,7 +4976,7 @@ function figurePolylineFromVerts(f,vs){
         lastE=v.E;lastN=v.N;lastZ=v.Z;}
     }
     k++;}
-  return{pts,circle:null};
+  return{pts,circle:null,jogMarks};
 }
 function figurePolyline(f){return figurePolylineFromVerts(f,figureVerts(f));}
 function strokeFigureMain(f,vs,proj,color){
@@ -5458,9 +5475,15 @@ function multiDelete(del){const ids=[...selSet].filter(i=>PTS[i]&&PTS[i].deleted
   logEdit('del',`${del?'deleted':'restored'} ${ids.length} selected pt(s)`);
   buildLinework();draw();inspectMulti();flagDirty();
   hud(`${del?'deleted':'restored'} ${ids.length} point(s)`);}
+function jogLegsHtml(jogs){                                // RT/X chain leg legend — one numbered, sign-colored badge per value, same number+color drawSelFig drops on the map at that exact turn point, so a long chain's turns (and which way a sign flip moves) are never just "which one was that again" (build 171)
+  if(!jogs||!jogs.length)return'';
+  const rows=jogs.map((j,li)=>{const col=jogLegColor(j.v);
+    const dir=j.t==='x'?(j.v<0?'short':'extend'):(j.v<0?'left':'right');
+    return `<span class="jogtag" style="background:${col};color:#071022">${li+1}</span>${j.t==='x'?'X':'RT'} ${j.v} <span style="color:var(--mut)">(${dir})</span>`;}).join('&nbsp;&nbsp;');
+  return `<div class="jogaid">${rows}</div>`;}
 function inspectFig(f){const box=$('insp');if(!f){box.innerHTML='<div class="empty">Figure not found.</div>';return;}
   openSideMobile();
-  const vs=f.verts.map(v=>({p:PTS[v.i],i:v.i,bc:v.bc,ec:v.ec,added:v.added})).filter(o=>o.p&&!o.p.deleted);
+  const vs=f.verts.map(v=>({p:PTS[v.i],i:v.i,bc:v.bc,ec:v.ec,added:v.added,jogs:v.jogs})).filter(o=>o.p&&!o.p.deleted);
   const moved=!!figOrder[f.id];
   const adding=addPt&&addPt.figId===f.id;
   const linksHtml=(f.links||[]).map(l=>{
@@ -5493,6 +5516,7 @@ function inspectFig(f){const box=$('insp');if(!f){box.innerHTML='<div class="emp
         </span>
       </div>
       <div class="fbk">${raw.replace(/</g,'&lt;')}</div>
+      ${jogLegsHtml(o.jogs)}
       ${shared.length?`<div class="shared">also on ${shared.join(', ')}</div>`:''}
     </div>`;});
   box.innerHTML=`
@@ -6995,7 +7019,7 @@ const HELP_CODES=[
   ['CIR / CIRCLE','Draws the full circle through 3 points — the one figure code that doesn\'t need a B; a 3-point CIR cluster implicitly begins and auto-closes its own circle.'],
   ['H&lt;value&gt; V&lt;value&gt;','Parallel curb/edge offset line at that horizontal and vertical distance from the base line — persists along the run until changed or stopped by SO.'],
   ['SO','Stops the current H/V offset line after this point (the base line keeps going); a later H/V restarts the offset.'],
-  ['RT&lt;value&gt;','Right-turn jog: turns 90° off the current travel direction and draws a perpendicular segment (sign = right/left of travel). Several RT/X values can chain on one point.'],
+  ['RT&lt;value&gt;','Right-turn jog: turns 90° off the current travel direction and draws a perpendicular segment (sign = right/left of travel). Several RT/X values can chain on one point — select the line to see each leg numbered (cyan = right/extend, pink = left/short) in both the vertex row and on the map, so a long chain\'s turns and their sign are never lost track of.'],
   ['X&lt;value&gt;','Extends the current segment straight through this point by value.'],
   ['RECT&lt;value&gt;','Closes an RT jog — or a plain 3-shot L with no RT at all — into a full closed rectangle.'],
   ['CPN&lt;n&gt;','Connect-to-point — ties this point with its own single connector line directly to previously-shot point n (used when beginning a feature).'],
