@@ -319,7 +319,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
     <button class="btn ghost" id="asBtn" title="Restore work auto-saved in this browser (last 5 jobs)">🕘 Restore</button>
     <button class="btn ghost" id="helpBtn" title="Help — quick start, tool reference, description-key codes, and the built-in curb cross-section database">❓ Help</button>
     <button class="btn gold sideToggle" id="sideToggleBtn" title="Show inspector">☰ Inspector</button>
-    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍌 BANANA</span>
+    <span id="fruitBadge" style="font-size:14px;font-weight:700;letter-spacing:.06em;margin-left:12px;cursor:pointer;transition:transform 0.2s;white-space:nowrap" title="version" onclick="rotateFruit()">🍇 GRAPE</span>
   </div>
 
   <div class="main">
@@ -1354,7 +1354,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const FRUITS=['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍌','🍐','🥥'];
 // VERSION MARKER — bumped on every push so you can confirm the page isn't cached.
 // If the badge below matches what Claude said it pushed, you have the latest build.
-const VERSION={fruit:'🍌',name:'BANANA',build:171};
+const VERSION={fruit:'🍇',name:'GRAPE',build:172};
 function randomFruit(){return FRUITS[Math.floor(Math.random()*FRUITS.length)];}
 function rotateFruit(){const badge=$('fruitBadge');badge.style.transform='rotate(360deg)';setTimeout(()=>{badge.style.transform='rotate(0deg)';},200);}
 function showVersion(){const b=$('fruitBadge');b.textContent=`${VERSION.fruit} ${VERSION.name}`;b.title=`Build ${VERSION.build} · ${VERSION.name} — if this matches what Claude pushed, you're on the latest (no cache)`;}
@@ -1380,6 +1380,8 @@ let view={x:0,y:0,s:1};                                  // 2D world->screen
 let orbit={az:0.6,el:1.0,s:1,ox:0,oy:0,ve:3,cx:0,cy:0,cz:0}; // 3D
 const ORBIT_EL_MAX=Math.PI/2-0.003;   // build 157: tilt runs freely from straight below (−) through the horizon to straight above (+)
 let is3D=false, mode='sel', sel=-1, selFig=null, log=[];
+let jogHits=[];                                           // screen-space RT/X jog-leg badges drawn for the currently selected figure (drawSelFig repopulates every draw) — {sx,sy,pt,leg} — clicking one flips that leg's sign (build 172)
+let jogHoverIdx=-1;                                        // index into jogHits currently under the cursor, or -1 — drives the hover highlight ring (build 172)
 let selSet=new Set();                                     // box-selected point indices (marquee multi-select)
 let figOrder={};                                          // figId -> [ptIdx,...] override
 let figExtra={};                                          // figId -> [{i,after}] existing pts pulled into the figure
@@ -4745,7 +4747,7 @@ function drawMapBackground(){if(!showMap||agReady||!mapTiles.length)return;ctx.s
   ctx.restore();}
 
 function jogLegColor(v){return v<0?'#ff6fd8':'#43e6ff';}  // RT/X chain leg sign → color, shared by the canvas numbers and the line editor's leg legend so a value's sign (right/extend = cyan vs left/short = pink) reads the same in both places (build 171)
-function drawSelFig(){if(!selFig)return;const f=getFig(selFig);if(!f)return;
+function drawSelFig(){jogHits=[];if(!selFig)return;const f=getFig(selFig);if(!f)return;
   const proj=is3D?((E,N,Z)=>P3(E,N,Z)):((E,N)=>W2S(E,N));
   ctx.lineWidth=3.5;strokeFigure(f,proj,'rgba(241,180,52,.95)');
   const vs=f.verts.map(v=>PTS[v.i]).filter(p=>!p.deleted);
@@ -4755,11 +4757,16 @@ function drawSelFig(){if(!selFig)return;const f=getFig(selFig);if(!f)return;
   // RT/X chain leg numbers — the SAME number (and color-by-sign) the vertex row's leg legend
   // shows in the line editor, dropped right on the actual turn point, so a long RT chain's
   // turns don't get lost track of: match the number in the text to the number on the map to
-  // see exactly which leg a sign flip would move, instead of guessing (build 171).
+  // see exactly which leg a sign flip would move, instead of guessing (build 171). Build 172:
+  // each badge is also a live pick target (jogHits, screen-space) — clicking it on the plan
+  // flips that leg's sign (right↔left / extend↔short) directly, no need to retype the number
+  // in the line editor.
   const{jogMarks}=figurePolyline(f);
   if(jogMarks&&jogMarks.length){
     ctx.font='700 10px ui-monospace,monospace';ctx.textAlign='center';ctx.textBaseline='middle';
-    jogMarks.forEach(m=>{const s=proj(m.E,m.N,m.Z),col=jogLegColor(m.val);
+    jogMarks.forEach(m=>{const s=proj(m.E,m.N,m.Z),col=jogLegColor(m.val),hov=jogHoverIdx===jogHits.length;
+      jogHits.push({sx:s[0],sy:s[1],pt:m.pt,leg:m.leg});
+      if(hov){ctx.beginPath();ctx.arc(s[0],s[1],11,0,7);ctx.fillStyle='rgba(255,255,255,.35)';ctx.fill();}
       ctx.beginPath();ctx.arc(s[0],s[1],8,0,7);ctx.fillStyle=col;ctx.fill();
       ctx.lineWidth=1.3;ctx.strokeStyle='#071022';ctx.stroke();
       ctx.fillStyle='#071022';ctx.fillText(String(m.leg),s[0],s[1]+.5);});
@@ -4898,7 +4905,7 @@ function offsetTangentArc(A,B,C,D,OC,Boff,Coff){   // the offset lane's own tang
   const T1p=foot(g.center,Boff,d1),T2p=foot(g.center,Coff,d2);
   return arcSamplesCenter(g.center,T1p,T2p,OC,Boff.Z,Coff.Z);}
 function figureVerts(f){                              // filtered/annotated vertex list — single source shared by drawing (strokeFigure) and the snap engine (figurePolyline, build 107)
-  return f.verts.map(v=>{const p=PTS[v.i];return p.deleted?null:{E:p.E,N:p.N,Z:p.Z,bc:v.bc,ec:v.ec,oc:v.oc,pcc:v.pcc,prc:v.prc,so:v.so,rect:v.rect,jogs:v.jogs,closeL:v.closeL};}).filter(Boolean);
+  return f.verts.map(v=>{const p=PTS[v.i];return p.deleted?null:{i:v.i,E:p.E,N:p.N,Z:p.Z,bc:v.bc,ec:v.ec,oc:v.oc,pcc:v.pcc,prc:v.prc,so:v.so,rect:v.rect,jogs:v.jogs,closeL:v.closeL};}).filter(Boolean);
 }
 function strokeFigure(f,proj,color){
   const vs=figureVerts(f);
@@ -4931,7 +4938,7 @@ function figurePolylineFromVerts(f,vs){
       pts.push({E:c.E+c.r*Math.cos(a),N:c.N+c.r*Math.sin(a),Z:c.Z});}
     return{pts,circle:c,jogMarks:[]};}}
   const pts=[];const put=(E,N,Z)=>pts.push({E,N,Z});
-  const jogMarks=[];      // one entry per RT/X chain leg actually drawn — {E,N,Z,vi,leg,val,type} — vi is this vertex's index in `vs` (same filtered order inspectFig's own vertex list uses), leg is 1-based within THIS point's own chain. Build 171 visual aid: numbers a chain's legs so the same leg can be matched up between the description text and the canvas, since the turn direction (RT's sign) is otherwise easy to lose track of on a long chain.
+  const jogMarks=[];      // one entry per RT/X chain leg actually drawn — {E,N,Z,vi,pt,leg,val,type} — vi is this vertex's index in `vs` (same filtered order inspectFig's own vertex list uses), pt is that vertex's real PTS index (build 172: lets a canvas click on the badge find the point/segment to flip), leg is 1-based within THIS point's own chain. Build 171 visual aid: numbers a chain's legs so the same leg can be matched up between the description text and the canvas, since the turn direction (RT's sign) is otherwise easy to lose track of on a long chain. Build 172: clicking a badge on the plan flips that leg's sign.
   let k=0,lastE=null,lastN=null,lastZ=null;             // actual last-drawn pen position — RT/X/RECT's "incoming direction" must be the segment really just drawn, which after a prior RT jog is FROM that jog point, not from the previous real vertex
   while(k<vs.length){const v=vs[k];
     if(v.bc){let j=k+1;while(j<vs.length&&!vs[j].ec)j++;
@@ -4959,7 +4966,7 @@ function figurePolylineFromVerts(f,vs){
             pos={E:pos.E+perp.E*j.v,N:pos.N+perp.N*j.v};
             dir=unit(perp.E*(j.v<0?-1:1),perp.N*(j.v<0?-1:1));}
           put(pos.E,pos.N,v.Z);
-          jogMarks.push({E:pos.E,N:pos.N,Z:v.Z,vi:k,leg:li+1,val:j.v,type:j.t});});
+          jogMarks.push({E:pos.E,N:pos.N,Z:v.Z,vi:k,pt:v.i,leg:li+1,val:j.v,type:j.t});});
         lastE=pos.E;lastN=pos.N;lastZ=v.Z;
         if(v.rect!=null){                                 // RECT closes the chain: a perpendicular/perpendicular line intersection back to the ORIGINAL segment (not the last leg's own direction) — corner = project the chain's endpoint onto the base line's perpendicular axis through the prior point
           const d=(pos.E-priorE)*pR.E+(pos.N-priorN)*pR.N,
@@ -5481,6 +5488,56 @@ function jogLegsHtml(jogs){                                // RT/X chain leg leg
     const dir=j.t==='x'?(j.v<0?'short':'extend'):(j.v<0?'left':'right');
     return `<span class="jogtag" style="background:${col};color:#071022">${li+1}</span>${j.t==='x'?'X':'RT'} ${j.v} <span style="color:var(--mut)">(${dir})</span>`;}).join('&nbsp;&nbsp;');
   return `<div class="jogaid">${rows}</div>`;}
+function pickJogHit(sx,sy){                                // nearest jog badge within range, or -1 (build 172)
+  let best=-1,bd=10;jogHits.forEach((h,idx)=>{const d=Math.hypot(h.sx-sx,h.sy-sy);if(d<bd){bd=d;best=idx;}});return best;}
+/* Mirrors parseDesc's own RT/X/pend/inJog state machine just far enough to find which ORIGINAL
+   (not uppercased) token in a point's raw description produced the `legIdx`-th (0-based) RT/X
+   chain leg of the marker segment named `targetCode` — so a canvas click on a numbered jog badge
+   (figurePolylineFromVerts' jogMarks, same leg numbering jogLegsHtml shows) can flip that exact
+   value's sign in place without disturbing any other token on the line (build 172). */
+function findJogToken(toks,targetCode,legIdx){
+  let cur=null,pend=null,inJog=false,n=0;
+  const num=t=>/^-?(?:\d+\.?\d*|\.\d+)$/.test(t);
+  for(let ti=0;ti<toks.length;ti++){const tok=toks[ti];if(!tok)continue;const T=tok.toUpperCase();
+    let handled=false;
+    if(pend&&cur){
+      if(num(T)){
+        if(pend==='rt'||pend==='x'){if(cur===targetCode){if(n===legIdx)return ti;n++;}}
+        pend=null;handled=true;}
+      else pend=null;}
+    if(handled)continue;
+    if(inJog&&num(T)){if(cur===targetCode){if(n===legIdx)return ti;n++;}continue;}
+    const hv=T.match(/^([HV])(-?[0-9.]+)$/);if(hv&&cur){inJog=false;continue;}
+    if((T==='H'||T==='V')&&cur){pend='hv';inJog=false;continue;}
+    const rx=T.match(/^(RECT|RT|X)(-?[0-9.]+)?$/);
+    if(rx&&cur){const key=rx[1]==='RECT'?'rect':rx[1]==='RT'?'rt':'x';
+      if(key==='rect'){inJog=false;if(rx[2]===undefined||rx[2]==='')pend='rect';continue;}
+      if(key==='rt')inJog=true;
+      if(rx[2]!==undefined&&rx[2]!==''){if(cur===targetCode){if(n===legIdx)return ti;n++;}}
+      else pend=key;
+      continue;}
+    inJog=false;
+    if(T==='B'||T==='E'||T==='CLS'||T==='CL'||T==='BC'||T==='PC'||T==='EC'||T==='PT'||T==='OC'||T==='POC'||T==='PCC'||T==='PRC'||T==='CIR'||T==='CIRCLE'||T==='SO')continue;
+    if(/^(CPN|RPN)(\d+)?$/.test(T)){if(!/\d/.test(T))pend=T.toLowerCase();continue;}
+    if(/^[A-Z]/.test(T))cur=T;}
+  return -1;}
+function negateJogToken(tok){                              // flip the sign of a jog-leg token's own number, keeping any RT/X letter prefix (build 172)
+  const m=tok.match(/^([A-Za-z]*)(-?[0-9.]+)$/);if(!m)return tok;
+  return m[1]+String(-(+m[2]));}
+function flipJogLeg(pt,leg){                                // click-to-flip a numbered RT/X badge's sign, right off the plan (build 172)
+  const p=PTS[pt],f=selFig?getFig(selFig):null;if(!p||!f){hud('select the line first');return;}
+  const toks=p.desc.split(/\s+/);
+  const ti=findJogToken(toks,f.code.toUpperCase(),leg-1);
+  if(ti<0){hud('couldn\'t find that leg in the point\'s description — try again after it redraws');return;}
+  const before=p.desc;
+  saveState();
+  toks[ti]=negateJogToken(toks[ti]);
+  const after=toks.join(' ');
+  logEdit('code',`pt ${p.id} leg ${leg}: "${before}" → "${after}"`);
+  p.desc=after;p.code=(after.split(/\s+/)[0]||'').toUpperCase();p.edited=true;p.kdInfo=undefined;
+  buildLinework();draw();flagDirty();
+  if(selFig)inspectFig(getFig(selFig));
+  hud(`pt ${p.id} leg ${leg} flipped → ${toks[ti]}`);}
 function inspectFig(f){const box=$('insp');if(!f){box.innerHTML='<div class="empty">Figure not found.</div>';return;}
   openSideMobile();
   const vs=f.verts.map(v=>({p:PTS[v.i],i:v.i,bc:v.bc,ec:v.ec,added:v.added,jogs:v.jogs})).filter(o=>o.p&&!o.p.deleted);
@@ -6597,6 +6654,8 @@ cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),sx=e.cl
       else hud('pick a point already ON the line as the anchor');
       inspectFig(getFig(addPt.figId));draw();return;}
     addPointToFig(addPt.figId,addPt.anchor,i);addPt=null;return;}
+  if(selFig&&e.button===0){                           // RT/X jog badge pick — click the numbered dot on the plan to flip its sign (build 172), 2D and 3D alike since both share the same jogHits list; not gated to mode==='sel' since 3D leaves mode at 'orbit' while a line is selected (build 83/104)
+    const hj=pickJogHit(sx,sy);if(hj>=0){flipJogLeg(jogHits[hj].pt,jogHits[hj].leg);return;}}
   if(is3D&&(tempTool||mode==='inv')&&e.button===0){   // build 158: in 3D a click picks (temp line end / inverse point), a drag orbits
     if(!e.shiftKey){const pi=pick(sx,sy);retargetOrbitPivot(sx,sy,pi>=0?PTS[pi]:null);}
     drag={orbit:true,sx,sy,az:orbit.az,el:orbit.el,ox:orbit.ox,oy:orbit.oy,shift:e.shiftKey,clickFn:tempTool?tempClick:invClick};return;}
@@ -6656,6 +6715,8 @@ cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),sx=e.cl
   else{sel=-1;selFig=null;selSet.clear();inspect();draw();}});
 cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
   if(pointers.has(e.pointerId))pointers.set(e.pointerId,{sx,sy});
+  if(selFig&&!drag&&!pinch){const hj=pickJogHit(sx,sy);                 // hover a jog badge → highlight it (build 172)
+    if(hj!==jogHoverIdx){jogHoverIdx=hj;draw();}}
   if(cogoPick){cogoSnap=snapPoint(sx,sy);
     if(cogoSnap)hud(`${cogoSnap.label} · E ${cogoSnap.E.toFixed(2)} N ${cogoSnap.N.toFixed(2)}${isFinite(cogoSnap.Z)?' Z '+cogoSnap.Z.toFixed(2):''}`);
     else{const[E,N]=S2W(sx,sy);hud(`free · E ${E.toFixed(2)} N ${N.toFixed(2)} · Esc to cancel`);}
